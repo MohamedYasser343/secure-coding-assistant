@@ -1,8 +1,14 @@
 import type ts from "typescript";
+import type { Origins } from "../project/origin.ts";
 import type { Explain, RuleId, Severity } from "../types.ts";
 
 export interface SinkContext {
-  node: ts.CallExpression | ts.NewExpression;
+  /** The call, assignment or JSX attribute that is the sink. */
+  node: ts.Node;
+  arguments: readonly ts.Expression[];
+  /** The dangerous expression being checked. */
+  value: ts.Expression;
+  origins: Origins;
 }
 
 export type SinkSpec = {

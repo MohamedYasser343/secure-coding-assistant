@@ -8,6 +8,9 @@ const ROUTE = /^express:(?:Router\.)?(?:route\.)?(?:get|post|put|patch|delete|us
 const REQUEST_PARTS = new Set(["body", "query", "params", "headers", "cookies"]);
 const GLOBALS =
   /^global:(?:location(?:\.|$)|document\.(?:URL|cookie|location|documentURI|referrer)(?:\.|$)|process\.argv(?:\.|$))/;
+const ANGULAR =
+  /^@angular\/router:ActivatedRoute\.(?:snapshot\.)?(?:queryParams|params|queryParamMap|paramMap|fragment)(?:\.|$)/;
+const RESPONSE_CHAIN = new Set(["status", "type", "set", "header", "contentType", "cookie"]);
 const BROWSER = /^global:(?:addEventListener|document\.addEventListener)$/;
 
 export interface Source {
@@ -48,21 +51,46 @@ export function createSources(project: Project, origins: Origins) {
   /** How sure we are that `parameter` receives an HTTP request. */
   function requestConfidence(parameter: ts.ParameterDeclaration): Confidence | undefined {
     const fn = parameter.parent;
-    if (handlers.has(fn) && fn.parameters.indexOf(parameter) === 0) return "high";
-    const type = parameter.type;
-    if (type && ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName)) {
-      const value = origins.resolveValue(type.typeName);
-      if (value?.kind === "external" && value.module === "express" && value.chain.at(-1) === "Request")
-        return "high";
-    }
+    // error handlers take (error, request, response, next)
+    const position = fn.parameters.length === 4 ? 1 : 0;
+    if (handlers.has(fn) && fn.parameters.indexOf(parameter) === position) return "high";
+    if (isExpressType(parameter, "Request")) return "high";
     if (ts.isIdentifier(parameter.name) && /^(req|request)$/.test(parameter.name.text)) return "medium";
     return undefined;
   }
 
+  function isExpressType(parameter: ts.ParameterDeclaration, name: string): boolean {
+    const type = parameter.type;
+    if (!type || !ts.isTypeReferenceNode(type) || !ts.isIdentifier(type.typeName)) return false;
+    const value = origins.resolveValue(type.typeName);
+    return value?.kind === "external" && value.module === "express" && value.chain.at(-1) === name;
+  }
+
+  /** How sure we are that `expression` is the response, looking through `res.status(400)` and the like. */
+  function responseConfidence(expression: ts.Expression): Confidence | undefined {
+    let node = unwrap(expression);
+    while (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      RESPONSE_CHAIN.has(node.expression.name.text)
+    )
+      node = unwrap(node.expression.expression);
+    if (!ts.isIdentifier(node)) return undefined;
+    const declaration = origins.declarationOf(node);
+    if (!declaration || !ts.isParameter(declaration)) return undefined;
+    const fn = declaration.parent;
+    const position = fn.parameters.length === 4 ? 2 : 1;
+    if (handlers.has(fn) && fn.parameters.indexOf(declaration) === position) return "high";
+    if (isExpressType(declaration, "Response")) return "high";
+    if (ts.isIdentifier(declaration.name) && /^(res|response)$/.test(declaration.name.text)) return "medium";
+    return undefined;
+  }
+
   /** The source an expression reads from, if it is one. */
-  return function sourceOf(expression: ts.Expression): Source | undefined {
+  function sourceOf(expression: ts.Expression): Source | undefined {
     const origin = origins.originOf(expression);
     if (origin?.startsWith("global:")) return GLOBALS.test(origin) ? { confidence: "high" } : undefined;
+    if (origin && ANGULAR.test(origin)) return { confidence: "high" };
 
     const parts: string[] = [];
     let node = unwrap(expression);
@@ -86,5 +114,7 @@ export function createSources(project: Project, origins: Origins) {
       return confidence && { confidence };
     }
     return undefined;
-  };
+  }
+
+  return { sourceOf, responseConfidence };
 }

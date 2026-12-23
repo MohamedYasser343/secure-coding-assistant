@@ -11,8 +11,8 @@ const code = (callee: string, args: number[], when?: SinkSpec["when"]): SinkSpec
 });
 
 /** `fn.bind(...)` is a function, not a string of code. */
-const notBound: SinkSpec["when"] = ({ node }) => {
-  const first = node.arguments?.[0];
+const notBound: SinkSpec["when"] = (context) => {
+  const first = context.arguments[0];
   return !(
     first &&
     ts.isCallExpression(first) &&

@@ -2,7 +2,7 @@ import ts from "typescript";
 import { stepAt } from "../findings/collector.ts";
 import { propertyName, unwrap } from "../project/origin.ts";
 import type { Confidence, PathStep } from "../types.ts";
-import type { Context } from "./context.ts";
+import type { Context, Sink } from "./context.ts";
 import { assign, type Flow, join, lookup, lowest, type State, sameState, union } from "./flow.ts";
 import type { Clear } from "./guards.ts";
 
@@ -17,7 +17,18 @@ const KNOWN_METHODS = new Set([
   "join",
   "toString",
 ]); // prettier-ignore
-const KNOWN_FUNCTIONS = new Set(["global:String", "path:join", "path:resolve", "path:normalize"]);
+const KNOWN_FUNCTIONS = new Set([
+  "global:String",
+  "global:URL",
+  "global:URLSearchParams",
+  "global:URLSearchParams.get",
+  "global:URLSearchParams.getAll",
+  "path:join",
+  "path:resolve",
+  "path:normalize",
+]); // prettier-ignore
+const SUBSCRIBED_SOURCE =
+  /ActivatedRoute\.(?:queryParams|params|queryParamMap|paramMap|fragment)\.subscribe$/;
 const ELEMENT_CALLBACKS = new Set(["map", "forEach", "filter", "reduce", "then"]);
 const MUTATORS = new Set(["push", "unshift", "add", "set", "append"]);
 const MAX_LOOP_PASSES = 5;
@@ -89,6 +100,36 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
   const fallback = (key: string) => sourceFlows.get(key) ?? [];
   const merge = (a: State, b: State) => join(a, b, fallback);
 
+  function sourceFlow(node: ts.Node, confidence: Confidence, suffix = ""): Flow[] {
+    const step = stepAt(node);
+    const id = `${step.file}:${step.line}:${step.text}${suffix}`;
+    return [{ source: { kind: "external", id }, cleared: new Set(), confidence, steps: [step] }];
+  }
+
+  /** Records a finding for every flow that is still dangerous for this rule. */
+  function report(
+    { rule, sink }: Sink,
+    node: ts.Node,
+    flows: Flow[],
+    value: ts.Expression,
+    sinkArguments: readonly ts.Expression[],
+    ceiling: Confidence = "high",
+  ): void {
+    const live = flows.filter((flow) => !flow.cleared.has(rule.id) && flow.source.kind === "external");
+    if (live.length === 0) return;
+    const applies = sink.when?.({ node, value, arguments: sinkArguments, origins }) ?? true;
+    if (applies === false) return;
+    for (const flow of live) {
+      context.collector.add({
+        rule,
+        sink,
+        node,
+        confidence: applies === "unknown" ? "low" : lowest(flow.confidence, ceiling),
+        path: capped([...flow.steps, stepAt(node)]),
+      });
+    }
+  }
+
   function read(node: ts.Expression): Flow[] {
     const key = keyOf(node);
     if (key !== undefined) {
@@ -100,17 +141,9 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
         if (outer?.length) return outer;
       }
     }
-    const source = context.sourceOf(node);
+    const source = context.sources.sourceOf(node);
     if (source) {
-      const step = stepAt(node);
-      const flows: Flow[] = [
-        {
-          source: { kind: "external", id: `${step.file}:${step.line}:${step.text}` },
-          cleared: new Set(),
-          confidence: source.confidence,
-          steps: [step],
-        },
-      ];
+      const flows = sourceFlow(node, source.confidence);
       if (key !== undefined) sourceFlows.set(key, flows);
       return flows;
     }
@@ -122,7 +155,8 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
 
   /** Applies what a condition proved about the values it checked. */
   function clear(clears: Clear[]): void {
-    for (const { target, rules } of clears) {
+    for (const { target, rules, fact } of clears) {
+      if (fact) continue;
       const key = keyOf(target);
       if (key === undefined) continue;
       const flows = read(target);
@@ -160,7 +194,7 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
         ? propertyName(element.propertyName ?? element.name)
         : String(index);
       if (from && property !== undefined && !element.dotDotDotToken) {
-        const source = context.sourceOf(from);
+        const source = context.sources.sourceOf(from);
         const known = base === undefined ? undefined : state.get(`${base}.${property}`);
         if (known) value = known;
         else if (!source && flows.length === 0 && ts.isObjectBindingPattern(name)) {
@@ -179,17 +213,9 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
     const access = ts.factory.createPropertyAccessExpression(from, property);
     ts.setTextRange(access, from);
     (access as { parent: ts.Node }).parent = from.parent;
-    const source = context.sourceOf(access);
+    const source = context.sources.sourceOf(access);
     if (!source) return undefined;
-    const step = stepAt(from);
-    return [
-      {
-        source: { kind: "external", id: `${step.file}:${step.line}:${step.text}.${property}` },
-        cleared: new Set(),
-        confidence: source.confidence,
-        steps: [step],
-      },
-    ];
+    return sourceFlow(from, source.confidence, `.${property}`);
   }
 
   function write(target: ts.Expression, flows: Flow[], at: ts.Node): void {
@@ -204,12 +230,33 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
         else if (ts.isPropertyAssignment(property)) write(property.initializer, flows, at);
       return;
     }
+    propertyWrite(node, flows, at);
     const key = keyOf(node);
     if (key !== undefined) assign(state, key, extend(flows, at));
     else if (ts.isElementAccessExpression(node)) {
       // list[i] = value taints the whole container
       const base = keyOf(node.expression);
       if (base !== undefined) assign(state, base, union(lookup(state, base) ?? [], extend(flows, at)));
+    }
+  }
+
+  /** `element.innerHTML = x`, `location.href = x`, `window.location = x`. */
+  function propertyWrite(target: ts.Expression, flows: Flow[], at: ts.Node): void {
+    const name = ts.isPropertyAccessExpression(target)
+      ? target.name.text
+      : ts.isIdentifier(target)
+        ? target.text
+        : undefined;
+    for (const entry of (name && context.propertySinks.get(name)) || []) {
+      const { object, property } = entry.sink;
+      const matches =
+        object === undefined
+          ? ts.isPropertyAccessExpression(target)
+          : object === "global"
+            ? origins.originOf(target) === `global:${property}`
+            : ts.isPropertyAccessExpression(target) && origins.originOf(target.expression) === object;
+      if (!matches || !ts.isBinaryExpression(at)) continue;
+      report(entry, at, flows, at.right, [at.right]);
     }
   }
 
@@ -244,29 +291,33 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
 
     const nodes = [...(node.arguments ?? [])];
     const origin = origins.originOf(callee);
+    // Response methods are recognised by what they are called on, not by an import.
+    const response = ts.isPropertyAccessExpression(callee)
+      ? context.sources.responseConfidence(callee.expression)
+      : undefined;
+    const sinkKey = response ? `express:response.${method}` : origin;
+    const subscribed = !!origin && SUBSCRIBED_SOURCE.test(origin);
     const elementCallback = method !== undefined && ELEMENT_CALLBACKS.has(method);
 
     const args = nodes.map((argument) => {
       const value = unwrap(argument);
       if (!ts.isArrowFunction(value) && !ts.isFunctionExpression(value)) return evaluate(argument);
-      const parameters = !elementCallback ? [] : method === "reduce" ? [[], receiver] : [receiver];
+      const parameters = subscribed
+        ? [sourceFlow(node, "high")]
+        : !elementCallback
+          ? []
+          : method === "reduce"
+            ? [[], receiver]
+            : [receiver];
       walkFunction(value, parameters);
       return [];
     });
 
-    for (const { rule, sink } of (origin && context.callSinks.get(origin)) || []) {
-      const applies = sink.when?.({ node }) ?? true;
-      if (applies === false) continue;
-      for (const index of sink.args) {
-        for (const flow of args[index] ?? []) {
-          if (flow.cleared.has(rule.id) || flow.source.kind !== "external") continue;
-          context.collector.add({
-            rule,
-            sink,
-            node,
-            confidence: applies === "unknown" ? "low" : flow.confidence,
-            path: capped([...flow.steps, stepAt(node)]),
-          });
+    for (const key of [sinkKey, method && `*.${method}`]) {
+      for (const entry of (key && context.callSinks.get(key)) || []) {
+        for (const index of entry.sink.args) {
+          const value = nodes[index];
+          if (value) report(entry, node, args[index]!, value, nodes, response ?? "high");
         }
       }
     }
@@ -277,6 +328,8 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
       const added = union(...args);
       if (key !== undefined && added.length) assign(state, key, union(receiver, added));
     }
+    const source = context.sources.sourceOf(node);
+    if (source) return sourceFlow(node, source.confidence);
     if (origin && CONVERSIONS.has(origin)) return [];
     const escapes = origin ? context.sanitizers.get(origin) : undefined;
     if (escapes)
@@ -354,6 +407,10 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
       );
     }
     if (ts.isArrayLiteralExpression(node)) return union(...node.elements.map(evaluate));
+    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxFragment(node)) {
+      jsx(node);
+      return [];
+    }
     if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
       walkFunction(node);
       return [];
@@ -367,6 +424,18 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
       if (ts.isExpression(child)) evaluate(child);
     });
     return [];
+  }
+
+  function jsx(node: ts.Node): void {
+    if (ts.isJsxAttribute(node)) {
+      const value = node.initializer && ts.isJsxExpression(node.initializer) && node.initializer.expression;
+      if (!value) return;
+      const flows = evaluate(value);
+      for (const entry of context.jsxSinks.get(node.name.getText()) ?? [])
+        report(entry, node, flows, value, [value]);
+    } else if (ts.isJsxExpression(node) || ts.isJsxSpreadAttribute(node)) {
+      if (node.expression) evaluate(node.expression);
+    } else ts.forEachChild(node, jsx);
   }
 
   /** Runs one of the branches from a copy of the current state; undefined means it left. */

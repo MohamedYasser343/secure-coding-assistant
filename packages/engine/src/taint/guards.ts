@@ -8,6 +8,8 @@ export type GuardKind = "allowlist" | "regex" | "path-prefix" | "url-host" | "re
 export interface Clear {
   target: ts.Expression;
   rules: RuleId[] | "all";
+  /** Half of a two-part check; it proves nothing until both halves hold. */
+  fact?: "leading-slash" | "not-double-slash";
 }
 
 export interface GuardEffect {
@@ -47,6 +49,28 @@ export function createGuards(origins: Origins) {
     );
   }
 
+  const URL_RULES: RuleId[] = ["open-redirect", "ssrf"];
+
+  /** `new URL(x).hostname`, or `url.host` where `url = new URL(x)`: what an allowlist on it vouches for. */
+  function urlHostTargets(expression: ts.Expression): ts.Expression[] {
+    const node = unwrap(expression);
+    if (!ts.isPropertyAccessExpression(node) || !/^(?:hostname|host|origin)$/.test(node.name.text)) return [];
+    let url = unwrap(node.expression);
+    const targets: ts.Expression[] = [];
+    if (ts.isIdentifier(url)) {
+      const declaration = origins.declarationOf(url);
+      if (!declaration || !ts.isVariableDeclaration(declaration) || !declaration.initializer) return [];
+      targets.push(url);
+      url = unwrap(declaration.initializer);
+    }
+    if (!ts.isNewExpression(url) || origins.originOf(url.expression) !== "global:URL") return [];
+    const [address] = url.arguments ?? [];
+    return address ? [...targets, address] : [];
+  }
+
+  const hostChecked = (expression: ts.Expression): Clear[] =>
+    urlHostTargets(expression).map((target) => ({ target, rules: URL_RULES }));
+
   const all = (target: ts.Expression): Clear => ({ target, rules: "all" });
   const whenTrue = (...clears: Clear[]): GuardEffect => ({ whenTrue: clears, whenFalse: [] });
 
@@ -57,7 +81,13 @@ export function createGuards(origins: Origins) {
     const method = callee.name.text;
     if (!first) return NONE;
     if ((method === "includes" || method === "has") && isConstantCollection(callee.expression))
-      return whenTrue(all(first));
+      return whenTrue(all(first), ...hostChecked(first));
+    if (method === "startsWith" && ts.isStringLiteralLike(first)) {
+      const target = callee.expression;
+      if (first.text === "/") return whenTrue({ target, rules: [], fact: "leading-slash" });
+      if (first.text === "//")
+        return { whenTrue: [], whenFalse: [{ target, rules: [], fact: "not-double-slash" }] };
+    }
     if (method === "hasOwn" && second && origins.originOf(callee) === "global:Object.hasOwn")
       return isConstantCollection(first) ? whenTrue(all(second)) : NONE;
     if (method === "test") {
@@ -78,13 +108,24 @@ export function createGuards(origins: Origins) {
   /** Clears that hold whichever of the two sides was taken. */
   function both(a: Clear[], b: Clear[]): Clear[] {
     return a.flatMap((clear) => {
-      const other = b.find((c) => textOf(c.target) === textOf(clear.target));
+      const other = b.find((c) => textOf(c.target) === textOf(clear.target) && c.fact === clear.fact);
       if (!other) return [];
       if (clear.rules === "all") return [other];
       if (other.rules === "all") return [clear];
       const rules = clear.rules.filter((rule) => other.rules.includes(rule));
       return rules.length ? [{ target: clear.target, rules }] : [];
     });
+  }
+
+  /** Two halves about the same value make a local address. */
+  function conclude(clears: Clear[]): Clear[] {
+    const extra = clears
+      .filter((clear) => clear.fact === "leading-slash")
+      .filter((clear) =>
+        clears.some((c) => c.fact === "not-double-slash" && textOf(c.target) === textOf(clear.target)),
+      )
+      .map((clear): Clear => ({ target: clear.target, rules: ["open-redirect"] }));
+    return [...clears, ...extra];
   }
 
   return function guardEffect(condition: ts.Expression): GuardEffect {
@@ -100,7 +141,7 @@ export function createGuards(origins: Origins) {
       const left = guardEffect(node.left);
       const right = guardEffect(node.right);
       return {
-        whenTrue: [...left.whenTrue, ...right.whenTrue],
+        whenTrue: conclude([...left.whenTrue, ...right.whenTrue]),
         whenFalse: both(left.whenFalse, right.whenFalse),
       };
     }
@@ -109,12 +150,13 @@ export function createGuards(origins: Origins) {
       const right = guardEffect(node.right);
       return {
         whenTrue: both(left.whenTrue, right.whenTrue),
-        whenFalse: [...left.whenFalse, ...right.whenFalse],
+        whenFalse: conclude([...left.whenFalse, ...right.whenFalse]),
       };
     }
     const literal = isLiteral(node.right) ? node.left : isLiteral(node.left) ? node.right : undefined;
-    if (literal && EQUALS.has(operator)) return whenTrue(all(literal));
-    if (literal && DIFFERS.has(operator)) return { whenTrue: [], whenFalse: [all(literal)] };
+    if (literal && EQUALS.has(operator)) return whenTrue(all(literal), ...hostChecked(literal));
+    if (literal && DIFFERS.has(operator))
+      return { whenTrue: [], whenFalse: [all(literal), ...hostChecked(literal)] };
     return NONE;
   };
 }

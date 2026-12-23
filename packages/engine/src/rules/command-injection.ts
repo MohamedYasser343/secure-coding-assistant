@@ -11,8 +11,8 @@ const command = (callee: string, args: number[], when?: SinkSpec["when"]): SinkS
 });
 
 /** An options object that turns the shell on. */
-const usesShell = ({ node }: SinkContext) =>
-  !!node.arguments?.some(
+const usesShell = (context: SinkContext) =>
+  context.arguments.some(
     (argument) =>
       ts.isObjectLiteralExpression(argument) &&
       argument.properties.some(

@@ -7,16 +7,23 @@ import type { Limits, RuleId } from "../types.ts";
 import { createGuards } from "./guards.ts";
 import { createSources } from "./sources.ts";
 
+export interface Sink<K extends SinkSpec["kind"] = SinkSpec["kind"]> {
+  rule: Rule;
+  sink: SinkSpec & { kind: K };
+}
+
 export interface Context {
   origins: Origins;
   checker: ts.TypeChecker;
-  sourceOf: ReturnType<typeof createSources>;
+  sources: ReturnType<typeof createSources>;
   guardEffect: ReturnType<typeof createGuards>;
   /** Library escapers, by callee, and the rules each one makes a value safe for. */
   sanitizers: Map<string, RuleId[]>;
   limits: Limits;
   collector: Collector;
-  callSinks: Map<string, { rule: Rule; sink: SinkSpec & { kind: "call" } }[]>;
+  callSinks: Map<string, Sink<"call">[]>;
+  propertySinks: Map<string, Sink<"property-write">[]>;
+  jsxSinks: Map<string, Sink<"jsx-attribute">[]>;
   /** A stable number per variable, used in state keys. */
   idOf(node: ts.Node): number;
 }
@@ -29,12 +36,15 @@ export function createContext(
 ): Context {
   const origins = createOrigins(project);
   const callSinks: Context["callSinks"] = new Map();
+  const propertySinks: Context["propertySinks"] = new Map();
+  const jsxSinks: Context["jsxSinks"] = new Map();
+  const add = <T>(map: Map<string, T[]>, key: string, value: T) =>
+    map.set(key, [...(map.get(key) ?? []), value]);
   for (const rule of rules) {
     for (const sink of rule.detect.sinks) {
-      if (sink.kind !== "call") continue;
-      const list = callSinks.get(sink.callee) ?? [];
-      list.push({ rule, sink });
-      callSinks.set(sink.callee, list);
+      if (sink.kind === "call") add(callSinks, sink.callee, { rule, sink });
+      else if (sink.kind === "property-write") add(propertySinks, sink.property, { rule, sink });
+      else if (sink.kind === "jsx-attribute") add(jsxSinks, sink.attribute, { rule, sink });
     }
   }
   const sanitizers: Context["sanitizers"] = new Map();
@@ -46,12 +56,14 @@ export function createContext(
   return {
     origins,
     checker: project.checker,
-    sourceOf: createSources(project, origins),
+    sources: createSources(project, origins),
     guardEffect: createGuards(origins),
     sanitizers,
     limits,
     collector,
     callSinks,
+    propertySinks,
+    jsxSinks,
     idOf(node) {
       let id = ids.get(node);
       if (id === undefined) {
