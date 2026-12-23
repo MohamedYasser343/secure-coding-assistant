@@ -1,11 +1,11 @@
 import { parseArgs } from "node:util";
 import { analyze, type ScanResult, type Severity } from "@sca/engine";
-import { toJson } from "@sca/report";
+import { toHtml, toJson } from "@sca/report";
 import { readProject } from "./read-files.ts";
 
-const USAGE = "usage: sca scan <dir> [--format text|json] [--fail-on critical|high|medium|low]";
+const USAGE = "usage: sca scan <dir> [--format text|json|html] [--fail-on critical|high|medium|low]";
 const SEVERITIES: Severity[] = ["low", "medium", "high", "critical"];
-const FORMATS: Record<string, (result: ScanResult) => string> = { text: toText, json: toJson };
+const FORMATS: Record<string, (result: ScanResult) => string> = { text: toText, json: toJson, html: toHtml };
 
 /** Analysed code must not be able to drive the terminal. */
 const printable = (text: string) => text.replace(/[^\P{Cc}\n\t]/gu, "?");
