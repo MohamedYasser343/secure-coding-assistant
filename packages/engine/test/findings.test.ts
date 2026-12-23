@@ -46,3 +46,14 @@ describe("resolvedSince", () => {
     expect(resolved(after())).toEqual([]);
   });
 });
+
+describe("resolvedSince and rewritten sinks", () => {
+  const code = (sql: string) =>
+    analyze([
+      { path: "a.ts", content: `import { Pool } from "pg";\nnew Pool().query(${sql} + location.hash);\n` },
+    ]);
+
+  it("does not call a finding resolved while the file has a new one of the same rule", () => {
+    expect(resolvedSince(code('"b"'), code('"a"'))).toEqual([]);
+  });
+});
