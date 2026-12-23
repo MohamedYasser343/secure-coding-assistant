@@ -14,7 +14,20 @@ export const sqlInjection: Rule = {
   owasp: "A05:2025 Injection",
   detect: {
     kind: "taint",
-    sinks: ["pg:Pool.query", "pg:Client.query", "pg:Pool.connect.query"].map(sql),
+    sinks: [
+      ...["pg:Pool", "pg:Client", "pg:Pool.connect"].map((client) => `${client}.query`),
+      ...["mysql", "mysql2", "mysql2/promise"].flatMap((driver) =>
+        ["createConnection", "createPool", "createPool.getConnection"].flatMap((factory) =>
+          ["query", "execute"].map((method) => `${driver}:${factory}.${method}`),
+        ),
+      ),
+      "sequelize:query",
+      "sequelize:Sequelize.query",
+      "@prisma/client:PrismaClient.$queryRawUnsafe",
+      "@prisma/client:PrismaClient.$executeRawUnsafe",
+      "knex:raw",
+      "knex:knex.raw",
+    ].map(sql),
     sanitizers: [],
   },
   explain: {

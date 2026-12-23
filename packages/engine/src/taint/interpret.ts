@@ -255,6 +255,8 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
     });
 
     for (const { rule, sink } of (origin && context.callSinks.get(origin)) || []) {
+      const applies = sink.when?.({ node }) ?? true;
+      if (applies === false) continue;
       for (const index of sink.args) {
         for (const flow of args[index] ?? []) {
           if (flow.cleared.has(rule.id) || flow.source.kind !== "external") continue;
@@ -262,7 +264,7 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
             rule,
             sink,
             node,
-            confidence: flow.confidence,
+            confidence: applies === "unknown" ? "low" : flow.confidence,
             path: capped([...flow.steps, stepAt(node)]),
           });
         }

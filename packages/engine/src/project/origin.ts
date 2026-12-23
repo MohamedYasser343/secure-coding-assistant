@@ -247,6 +247,9 @@ export function createOrigins(project: Project) {
       const specifier = requireSpecifier(node);
       if (specifier !== undefined) return imported(specifier, "*", node);
       const callee = resolveValue(node.expression);
+      // promisify(exec) behaves like exec
+      if (callee?.kind === "external" && callee.module === "util" && callee.chain.join() === "promisify")
+        return node.arguments[0] && resolveValue(node.arguments[0]);
       if (callee?.kind === "external") return callee;
       if (callee?.kind !== "node" || !ts.isFunctionLike(callee.node)) return undefined;
       const body = (callee.node as ts.FunctionLikeDeclaration).body;

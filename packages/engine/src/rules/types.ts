@@ -2,7 +2,7 @@ import type ts from "typescript";
 import type { Explain, RuleId, Severity } from "../types.ts";
 
 export interface SinkContext {
-  node: ts.Node;
+  node: ts.CallExpression | ts.NewExpression;
 }
 
 export type SinkSpec = {
