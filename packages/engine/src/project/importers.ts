@@ -45,24 +45,9 @@ function identifiersOf(source: ts.SourceFile): ts.Identifier[] {
   return identifiers;
 }
 
-/** The names a script makes global. */
-function declaredBy(script: ts.SourceFile): Set<string> {
-  const names = new Set<string>();
-  const add = (name: ts.Node) => {
-    if (ts.isIdentifier(name)) names.add(name.text);
-    else if (ts.isObjectBindingPattern(name) || ts.isArrayBindingPattern(name))
-      for (const element of name.elements) if (ts.isBindingElement(element)) add(element.name);
-  };
-  for (const statement of script.statements) {
-    if (ts.isVariableStatement(statement))
-      for (const declaration of statement.declarationList.declarations) add(declaration.name);
-    else {
-      const { name } = statement as ts.FunctionDeclaration;
-      if (name) add(name);
-    }
-  }
-  return names;
-}
+/** The names a script makes global: the binder's, which include a `var` inside a block or a loop. */
+const declaredBy = (script: ts.SourceFile): string[] =>
+  [...((script as { locals?: ts.SymbolTable }).locals?.keys() ?? [])].map(String);
 
 /** Which files use a global that a script declares; identifiers are read once, and only if asked. */
 function globalUsers(project: Project) {
@@ -70,7 +55,7 @@ function globalUsers(project: Project) {
   return (script: ts.SourceFile): Set<ts.SourceFile> => {
     const names = declaredBy(script);
     const users = new Set<ts.SourceFile>();
-    if (!names.size) return users;
+    if (!names.length) return users;
     if (!identifiers) {
       identifiers = new Map();
       for (const source of project.sources)

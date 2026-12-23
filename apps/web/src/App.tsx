@@ -202,7 +202,8 @@ export function App() {
       if (!focus) fullScanMs.current = result.durationMs;
       result.skipped.push(...target.uploadSkipped);
       setResults((r) => applyLive(r, result, focus));
-      setChecked({ files: target.files, language });
+      // a check of one file has not looked at the rest: what was last fully checked stays as it was
+      if (!focus) setChecked({ files: target.files, language });
     } catch (reason) {
       if (message(reason) !== "cancelled") setError(message(reason));
     }
@@ -379,7 +380,11 @@ export function App() {
                   ))}
                 </ul>
               </div>
-              {outdated && <p className="high m-0">The code changed since these results. Press Scan.</p>}
+              {outdated && (
+                <p className="high m-0">
+                  The code changed since the last full check; other results may be out of date. Press Scan.
+                </p>
+              )}
               <List
                 result={results.current}
                 resolved={gone}

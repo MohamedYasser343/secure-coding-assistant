@@ -8,7 +8,7 @@ const paste = async (page: import("@playwright/test").Page, name: string, code: 
 };
 const file = (name: string, text: string) => ({ name, mimeType: "text/plain", buffer: Buffer.from(text) });
 const files = (page: import("@playwright/test").Page) => page.getByRole("list", { name: "Files" });
-const changed = "The code changed since these results";
+const changed = "The code changed since the last full check";
 
 test("a slow upload does not replace what was opened after it", async ({ page }) => {
   await page.addInitScript(() => {

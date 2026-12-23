@@ -160,3 +160,19 @@ describe("parse cache", () => {
     }
   });
 });
+
+describe("globals a script declares below the top level", () => {
+  it.each([
+    ["a var inside a block", "if (ready) {\n  var run = (c) => eval(c);\n}\n"],
+    ["a var in a loop", "for (var run = (c) => eval(c); ready; ) break;\n"],
+  ])("are seen by focus: %s", (_name, script) => {
+    expectSame(project({ "a.js": script, "b.js": "run(location.hash);\n" }));
+    expectSame(
+      project({
+        "sink.js": "exports.go = (c) => eval(c);\n",
+        "mid.ts": `if (ready) { var run = (c: string) => require("./sink").go(c); }\n`,
+        "main.ts": "run(location.hash);\n",
+      }),
+    );
+  });
+});
