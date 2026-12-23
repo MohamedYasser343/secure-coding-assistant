@@ -5,20 +5,20 @@ import { fixedDestination } from "./url.ts";
 /** `axios({ url, data })`: a fixed `url` leaves input nowhere to choose from. */
 const chosenByInput = (context: SinkContext) => {
   const value = context.value;
-  if (!ts.isObjectLiteralExpression(value)) return !fixedDestination(context);
+  if (!ts.isObjectLiteralExpression(value)) return !fixedDestination(context, true);
   const address = value.properties.find(
     (property) => ts.isPropertyAssignment(property) && property.name.getText() === "url",
   ) as ts.PropertyAssignment | undefined;
   if (!address) return true;
   const { initializer } = address;
-  return !ts.isStringLiteralLike(initializer) && !fixedDestination({ ...context, value: initializer });
+  return !ts.isStringLiteralLike(initializer) && !fixedDestination({ ...context, value: initializer }, true);
 };
 
 const request = (callee: string): SinkSpec => ({
   kind: "call",
   callee,
   args: [0],
-  pick: ["url", "host", "hostname", "baseURL"],
+  pick: ["url", "uri", "host", "hostname", "baseURL"],
   cwe: 918,
   severity: "high",
   when: chosenByInput,

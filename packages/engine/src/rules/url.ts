@@ -31,7 +31,7 @@ function parts(node: ts.Expression, context: SinkContext, depth = 0): (string | 
 }
 
 /** True when input cannot choose where the address points: a fixed host, or a fixed local path. */
-export function fixedDestination(context: SinkContext): boolean {
+export function fixedDestination(context: SinkContext, bareSlash = false): boolean {
   const pieces = parts(context.value, context).filter((piece) => piece !== "");
   let text = "";
   let index = 0;
@@ -43,6 +43,7 @@ export function fixedDestination(context: SinkContext): boolean {
   const next = pieces[index + 1];
   if (unknown === undefined || typeof unknown === "string" || context.isInput(unknown)) return false;
   if (typeof next !== "string") return false;
-  if (text === "") return /^\/[^/\\]/.test(next);
+  // a lone "/" keeps a request on the base; a redirect with an empty base would get "//evil" from it
+  if (text === "") return (bareSlash ? /^\/(?![/\\])/ : /^\/[^/\\]/).test(next);
   return /^https?:\/\/[^/?#]*$/i.test(text) && /^[/?#]/.test(next);
 }

@@ -4,7 +4,7 @@ const sql = (callee: string): SinkSpec => ({
   kind: "call",
   callee,
   args: [0],
-  pick: ["text", "sql"],
+  pick: ["text", "sql", "query"],
   cwe: 89,
   severity: "critical",
 });

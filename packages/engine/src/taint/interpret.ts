@@ -509,15 +509,19 @@ export function createInterpreter(context: Context) {
     callback: ts.Expression,
     walked: Frame | undefined,
     receiver: Flow[],
+    given: Flow[][],
     node: ts.Node,
   ): Flow[] {
     if (walked) return union(walked.returns);
     const origin = origins.originOf(callback);
     if (origin && CONVERSIONS.has(origin)) return [];
     if (origin === "global:String") return receiver;
+    const escapes = origin ? context.sanitizers.get(origin) : undefined;
+    if (escapes)
+      return receiver.map((flow) => ({ ...flow, cleared: new Set([...flow.cleared, ...escapes]) }));
     const fn = localFunction(callback);
     const summary = fn && summarize(fn);
-    if (summary) return applySummary(summary, node, [receiver], [callback]);
+    if (summary) return applySummary(summary, node, given, []);
     return degrade(receiver, "low");
   }
 
@@ -639,9 +643,12 @@ export function createInterpreter(context: Context) {
     if (origin && KNOWN_FUNCTIONS.has(origin)) return everything;
     const [callback] = nodes;
     if (elementCallback && callback) {
-      if (method === "forEach") return [];
       if (method === "filter") return filtered(callback, receiver);
-      const answered = answerOf(callback, walked, receiver, node);
+      // `reduce` hands each element to its second parameter, after what it has collected so far
+      const given = method === "reduce" ? [args[1] ?? [], receiver] : [receiver];
+      // a named callback still runs, and reaches its sinks, when nothing is done with its answer
+      const answered = answerOf(callback, walked, receiver, given, node);
+      if (method === "forEach") return [];
       // `then(ok, failed)` and `reduce(step, initial)` pass their other argument on
       return method === "map" || method === "flatMap" ? answered : union(answered, ...args.slice(1));
     }
@@ -721,6 +728,9 @@ export function createInterpreter(context: Context) {
         const name = ts.isSpreadAssignment(property) ? undefined : propertyName(property.name!);
         if (name === undefined) shape.rest = union(shape.rest, flows);
         else shape.properties.set(name, flows);
+        // a spread or a computed key can replace anything written before it
+        if (name === undefined)
+          for (const [known, value] of shape.properties) shape.properties.set(known, union(value, flows));
       }
       shapes.set(node, shape);
       return union(shape.rest, ...shape.properties.values());

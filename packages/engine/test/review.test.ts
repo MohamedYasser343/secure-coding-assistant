@@ -271,3 +271,57 @@ describe("secrets and password hashes", () => {
     ]);
   });
 });
+
+describe("misses introduced or left by the fixes themselves", () => {
+  it.each([
+    [
+      "a spread over defaults",
+      'const o = { sort: "id", ...req.query };\npool.query("order by " + o.sort);',
+      "sql-injection",
+    ],
+    [
+      "a computed key over defaults",
+      'const o = { sort: "id", [req.query.k]: x };\npool.query("order by " + o.sort);',
+      "sql-injection",
+    ],
+    ["a hex escape in a pattern", "if (!/^[a-z\\x27]+$/.test(x)) return;\npool.query(x);", "sql-injection"],
+    [
+      "a newline escape in a pattern",
+      'if (!/^[\\w\\n]+$/.test(x)) return;\nrequire("child_process").exec("ls " + x);',
+      "command-injection",
+    ],
+    [
+      "an escaped range endpoint",
+      'if (!/^[\\.-9]+$/.test(x)) return;\nfs.readFileSync("/srv/" + x);',
+      "path-traversal",
+    ],
+    [
+      "a sequelize query object",
+      'const { Sequelize } = require("sequelize");\nnew Sequelize().query({ query: x, values: [] });',
+      "sql-injection",
+    ],
+    ["a named forEach callback", "function run(v) { pool.query(v); }\n[x].forEach(run);", "sql-injection"],
+    [
+      "a named reduce callback",
+      'function add(acc, v) { pool.query(v); return acc; }\n[x].reduce(add, "");',
+      "sql-injection",
+    ],
+  ])("reports %s", (_name, body, rule) => {
+    expect(rules(body)).toEqual([rule]);
+  });
+
+  it.each([
+    ["an escaper passed to map", "res.send(req.query.tags.map(escapeHtml).join());"],
+    ["a configured base with a short path", "fetch(`${process.env.API_URL}/${x}`);"],
+    [
+      "a property written after a spread",
+      'const o = { ...req.query, sort: "id" };\npool.query("order by " + o.sort);',
+    ],
+  ])("stays quiet for %s", (_name, body) => {
+    expect(rules(body)).toEqual([]);
+  });
+
+  it("still reports a redirect behind an empty base", () => {
+    expect(rules("res.redirect(`${process.env.BASE}/${x}`);")).toEqual(["open-redirect"]);
+  });
+});

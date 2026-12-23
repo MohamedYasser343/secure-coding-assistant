@@ -42,34 +42,55 @@ function isStrictPattern(literal: string): boolean {
   return !/\\[SWD]|\[\^|[.|]/.test(unescaped);
 }
 
-/** The characters other than letters and digits that a strict pattern lets through. */
-function punctuation(source: string): Set<string> {
+/** What an escape other than a plain punctuation mark stands for. */
+const ESCAPES: Record<string, string> = {
+  d: "",
+  b: "",
+  B: "",
+  w: "_",
+  s: " \n\r\t",
+  n: "\n",
+  r: "\r",
+  t: "\t",
+  f: "\f",
+  v: "\v",
+};
+
+/**
+ * The characters other than letters and digits that a strict pattern lets through. Nothing when the
+ * pattern uses something this does not read (`\x27`, `\p{..}`, an escaped range end), since a character
+ * it admits could then go unnoticed.
+ */
+function punctuation(source: string): Set<string> | undefined {
   const admitted = new Set<string>();
   const add = (char: string) => {
     if (!/[A-Za-z0-9]/.test(char)) admitted.add(char);
   };
+  const startsRange = (at: number) => source[at] === "-" && source[at + 1] !== "]";
   let inClass = false;
   for (let i = 1; i < source.length - 1; i++) {
     const char = source[i]!;
     if (char === "\\") {
       const next = source[++i]!;
-      if (next === "w") add("_");
-      else if (next === "s") {
-        add(" ");
-        add("\n");
-      } else if (!/[dbBnrt0-9]/.test(next)) add(next);
+      const meant = ESCAPES[next];
+      if (meant !== undefined) for (const one of meant) add(one);
+      else if (/[A-Za-z0-9]/.test(next)) return undefined;
+      else add(next);
+      if (inClass && startsRange(i + 1)) return undefined;
     } else if (inClass) {
       if (char === "]") inClass = false;
-      else if (source[i + 1] === "-" && source[i + 2] !== "]" && source[i + 2] !== "\\") {
+      else if (startsRange(i + 1)) {
+        if (source[i + 2] === "\\") return undefined;
         for (let code = char.charCodeAt(0); code <= source.charCodeAt(i + 2); code++)
           add(String.fromCharCode(code));
         i += 2;
       } else add(char);
     } else if (char === "[") inClass = true;
-    else if (char === "{") i = source.indexOf("}", i);
-    else if (char === "(" && source[i + 1] === "?") i += 2;
+    else if (char === "{") {
+      i = source.indexOf("}", i);
+      if (i < 0) return undefined;
+    } else if (char === "(" && source[i + 1] === "?") i += 2;
     else if (!"()*+?^$]}".includes(char)) add(char);
-    if (i < 0) break;
   }
   return admitted;
 }
@@ -92,6 +113,7 @@ function protectedBy(literal: string): RuleId[] {
   const end = literal.lastIndexOf("/");
   const source = literal.slice(1, end);
   const admitted = punctuation(source);
+  if (!admitted) return [];
   const rules = NEEDS.filter(([, needed]) => ![...needed].some((char) => admitted.has(char))).map(
     ([rule]) => rule,
   );
