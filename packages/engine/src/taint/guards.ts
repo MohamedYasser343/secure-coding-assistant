@@ -71,6 +71,48 @@ export function createGuards(origins: Origins) {
   const hostChecked = (expression: ts.Expression): Clear[] =>
     urlHostTargets(expression).map((target) => ({ target, rules: URL_RULES }));
 
+  /** The declared value behind a name, or the expression itself. */
+  function meaning(expression: ts.Expression): ts.Expression {
+    const node = unwrap(expression);
+    if (!ts.isIdentifier(node)) return node;
+    const declaration = origins.declarationOf(node);
+    return declaration && ts.isVariableDeclaration(declaration) && declaration.initializer
+      ? unwrap(declaration.initializer)
+      : node;
+  }
+
+  const calledAs = (node: ts.Expression, pattern: RegExp) =>
+    ts.isCallExpression(node) && pattern.test(origins.originOf(node.expression) ?? "");
+
+  /** `..` segments are already folded away. */
+  const isNormalised = (expression: ts.Expression) =>
+    calledAs(meaning(expression), /^(?:path:(?:resolve|join|normalize)|fs:realpathSync)$/);
+
+  function endsWithSeparator(expression: ts.Expression, depth = 0): boolean {
+    const node = unwrap(expression);
+    if (depth > 4) return false;
+    if (origins.originOf(node) === "path:sep") return true;
+    if (ts.isStringLiteralLike(node)) return node.text.endsWith("/");
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken)
+      return endsWithSeparator(node.right, depth + 1);
+    if (ts.isTemplateExpression(node)) {
+      const last = node.templateSpans.at(-1)!;
+      return last.literal.text
+        ? last.literal.text.endsWith("/")
+        : endsWithSeparator(last.expression, depth + 1);
+    }
+    const declared = meaning(node);
+    return declared !== node && endsWithSeparator(declared, depth + 1);
+  }
+
+  /** `path.relative(root, p)`, possibly held in a variable: returns `p`. */
+  function relativeTarget(expression: ts.Expression): ts.Expression | undefined {
+    const node = meaning(expression);
+    if (!ts.isCallExpression(node) || !calledAs(node, /^path:relative$/)) return undefined;
+    const target = node.arguments[1];
+    return target && isNormalised(target) ? target : undefined;
+  }
+
   const all = (target: ts.Expression): Clear => ({ target, rules: "all" });
   const whenTrue = (...clears: Clear[]): GuardEffect => ({ whenTrue: clears, whenFalse: [] });
 
@@ -82,6 +124,13 @@ export function createGuards(origins: Origins) {
     if (!first) return NONE;
     if ((method === "includes" || method === "has") && isConstantCollection(callee.expression))
       return whenTrue(all(first), ...hostChecked(first));
+    if (method === "startsWith") {
+      const climbs = ts.isStringLiteralLike(first) && first.text.startsWith("..");
+      const inside = climbs ? relativeTarget(callee.expression) : undefined;
+      if (inside) return { whenTrue: [], whenFalse: [{ target: inside, rules: ["path-traversal"] }] };
+      if (isNormalised(callee.expression) && endsWithSeparator(first))
+        return whenTrue({ target: callee.expression, rules: ["path-traversal"] });
+    }
     if (method === "startsWith" && ts.isStringLiteralLike(first)) {
       const target = callee.expression;
       if (first.text === "/") return whenTrue({ target, rules: [], fact: "leading-slash" });
