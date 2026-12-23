@@ -4,7 +4,7 @@
  * shows as resolved when it is typed and stays so.
  */
 import type { Finding, ScanResult } from "@sca/engine";
-import { resolvedSince } from "@sca/engine/baseline";
+import { pathScanned, resolvedSince } from "@sca/engine/baseline";
 
 export interface Results {
   current?: ScanResult;
@@ -21,10 +21,13 @@ export const EMPTY: Results = { known: [], stale: new Set() };
 const broken = (next: ScanResult) =>
   new Set(next.skipped.filter((s) => s.reason === "syntax error").map((s) => s.file));
 
-const kept = (previous: ScanResult | undefined, files: ReadonlySet<string>) => ({
-  findings: previous?.findings.filter((f) => files.has(f.file)) ?? [],
-  suppressed: previous?.suppressed.filter((f) => files.has(f.file)) ?? [],
-});
+/** What was known through one of `files`, and is not reported now. */
+function kept(previous: ScanResult | undefined, next: ScanResult, files: ReadonlySet<string>) {
+  const present = new Set([...next.findings, ...next.suppressed].map((f) => f.fingerprint));
+  const lost = <T extends Finding>(list: T[] | undefined) =>
+    list?.filter((f) => !present.has(f.fingerprint) && f.path.some((step) => files.has(step.file))) ?? [];
+  return { findings: lost(previous?.findings), suppressed: lost(previous?.suppressed) };
+}
 
 /** An explicit Scan. */
 export function applyScan(results: Results, next: ScanResult): Results {
@@ -35,7 +38,7 @@ export function applyScan(results: Results, next: ScanResult): Results {
   );
   // what a new finding of the same rule replaced is forgotten: it was rewritten, not fixed
   const earlier = results.known.filter(
-    (f) => !present.has(f.fingerprint) && (resolvedNow.has(f.fingerprint) || !scanned.has(f.file)),
+    (f) => !present.has(f.fingerprint) && (resolvedNow.has(f.fingerprint) || !pathScanned(f, scanned)),
   );
   return { ...results, current: next, known: [...next.findings, ...earlier], stale: new Set() };
 }
@@ -45,7 +48,7 @@ export function applyLive(results: Results, next: ScanResult, file?: string): Re
   const previous = results.current;
   const unparsed = broken(next);
   if (!file || !previous) {
-    const old = kept(previous, unparsed);
+    const old = kept(previous, next, unparsed);
     const current = {
       ...next,
       findings: [...next.findings, ...old.findings],
@@ -59,7 +62,7 @@ export function applyLive(results: Results, next: ScanResult, file?: string): Re
     ...previous,
     findings: [...previous.findings.filter(others), ...next.findings],
     suppressed: [...previous.suppressed.filter(others), ...next.suppressed],
-    scannedFiles: [...new Set([...previous.scannedFiles, ...next.scannedFiles])],
+    scannedFiles: [...new Set([...previous.scannedFiles.filter((f) => f !== file), ...next.scannedFiles])],
     skipped: [
       ...previous.skipped.filter((s) => s.file !== file),
       ...next.skipped.filter((s) => s.file === file),

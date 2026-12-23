@@ -23,3 +23,15 @@ test("findings follow what is typed, and a half-typed line keeps them", async ({
   await expect(underline).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Resolved" }).getByRole("listitem")).toHaveCount(1);
 });
+
+test("fast typing is not undone by the screen catching up", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("File name").fill("a.js");
+  await page.getByLabel("Code", { exact: true }).fill("1;");
+  await page.getByRole("button", { name: "Open pasted code" }).click();
+  await page.locator(".view-line").first().click();
+  await page.keyboard.press("End");
+  const typed = " /* abcdefghijklmnopqrstuvwxyz abcdefghijklmnopqrstuvwxyz */";
+  await page.keyboard.type(typed);
+  await expect(page.locator(".view-line").first()).toHaveText(`1;${typed}`);
+});

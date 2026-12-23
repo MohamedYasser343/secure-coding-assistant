@@ -20,6 +20,7 @@ const scanner = createScanner(
 type Language = NonNullable<AnalyzeOptions["language"]>;
 interface Opened extends Project {
   id: number;
+  revision: number;
   example?: Example;
 }
 
@@ -52,6 +53,8 @@ export function App() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [tab, setTab] = useState<(typeof TABS)[number]>("findings");
   const [busy, setBusy] = useState(0);
+  /** What the results on screen were computed from. */
+  const [checked, setChecked] = useState<{ files: Project["files"]; language: Language }>();
   const [error, setError] = useState("");
 
   /** The project as it is now, for work that finishes after it changed. */
@@ -64,10 +67,8 @@ export function App() {
   const pending = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const fullScanMs = useRef(0);
-  const settle = () => {
-    clearTimeout(timer.current);
-    pending.current.clear();
-  };
+  /** Only the newest upload, or choice of an example, may take effect. */
+  const uploads = useRef(0);
 
   useEffect(() => {
     document.documentElement.dataset["theme"] = theme;
@@ -78,13 +79,26 @@ export function App() {
     setProject(next);
   };
 
+  const requireCode = (upload: Upload) => {
+    if (![...upload.files.keys()].some((path) => CODE.test(path)))
+      throw new Error("no JavaScript or TypeScript file was found");
+  };
+
   const open = (upload: Upload, example?: Example) => {
-    if (!upload.files.size) throw new Error("no JavaScript or TypeScript file was found");
+    requireCode(upload);
     scanner.cancel();
-    settle();
+    clearTimeout(timer.current);
+    pending.current.clear();
+    setChecked(undefined);
     fullScanMs.current = 0;
     const id = ++projects.current;
-    change({ id, files: upload.files, uploadSkipped: upload.skipped, ...(example ? { example } : {}) });
+    change({
+      id,
+      revision: 0,
+      files: upload.files,
+      uploadSkipped: upload.skipped,
+      ...(example ? { example } : {}),
+    });
     scanned.current = undefined;
     setResults(EMPTY);
     setFile([...upload.files.keys()].find((path) => CODE.test(path)));
@@ -94,22 +108,41 @@ export function App() {
   };
 
   const update = (upload: Upload) => {
-    if (!upload.files.size) throw new Error("no JavaScript or TypeScript file was found");
+    requireCode(upload);
     const { example: _, ...current } = latest.current!;
-    change({ ...current, files: upload.files, uploadSkipped: upload.skipped });
+    change({
+      ...current,
+      revision: current.revision + 1,
+      files: upload.files,
+      uploadSkipped: upload.skipped,
+    });
     setResults((r) => ({ ...r, stale: new Set(r.current?.findings.map((f) => f.file)) }));
     setFile((at) => (at && upload.files.has(at) ? at : [...upload.files.keys()].find((p) => CODE.test(p))));
   };
 
   const receive = (upload: Promise<Upload>, use: (upload: Upload) => void) => {
     setError("");
-    upload.then(use).catch((reason) => setError(message(reason)));
+    const mine = ++uploads.current;
+    upload.then(
+      (files) => {
+        if (mine !== uploads.current) return;
+        try {
+          use(files);
+        } catch (reason) {
+          setError(message(reason));
+        }
+      },
+      (reason) => {
+        if (mine === uploads.current) setError(message(reason));
+      },
+    );
   };
 
   /** An explicit scan; `undefined` if it was overtaken, cancelled or failed. */
   const scan = async (): Promise<ScanResult | undefined> => {
     const target = latest.current!;
-    settle();
+    // what was typed stays pending until a result covers it: this scan may be cancelled or fail
+    clearTimeout(timer.current);
     setError("");
     setBusy((n) => n + 1);
     try {
@@ -122,6 +155,8 @@ export function App() {
       const now = latest.current!.files;
       const edited = [...target.files.keys()].filter((path) => now.get(path) !== target.files.get(path));
       setResults((r) => ({ ...applyScan(r, result), stale: new Set(edited) }));
+      setChecked({ files: target.files, language });
+      if (latest.current === target) pending.current.clear();
       setTab("findings");
       return result;
     } catch (reason) {
@@ -167,6 +202,7 @@ export function App() {
       if (!focus) fullScanMs.current = result.durationMs;
       result.skipped.push(...target.uploadSkipped);
       setResults((r) => applyLive(r, result, focus));
+      setChecked({ files: target.files, language });
     } catch (reason) {
       if (message(reason) !== "cancelled") setError(message(reason));
     }
@@ -194,6 +230,8 @@ export function App() {
   };
 
   const gone = resolved(results);
+  const outdated =
+    results.current && checked && (checked.files !== project?.files || checked.language !== language);
   const finding = [
     ...(results.current?.findings ?? []),
     ...gone,
@@ -341,6 +379,7 @@ export function App() {
                   ))}
                 </ul>
               </div>
+              {outdated && <p className="high m-0">The code changed since these results. Press Scan.</p>}
               <List
                 result={results.current}
                 resolved={gone}
@@ -354,6 +393,7 @@ export function App() {
               <div className="min-h-0 flex-1">
                 <Editor
                   project={project.id}
+                  revision={project.revision}
                   files={project.files}
                   file={file}
                   findings={results.current?.findings ?? []}
@@ -372,6 +412,7 @@ export function App() {
                   key={finding.fingerprint}
                   finding={finding}
                   content={project.files.get(finding.file)}
+                  resolved={gone.includes(finding)}
                   onStep={(step) => {
                     goTo(step);
                     setTab("code");

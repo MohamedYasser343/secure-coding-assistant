@@ -57,3 +57,21 @@ describe("resolvedSince and rewritten sinks", () => {
     expect(resolvedSince(code('"b"'), code('"a"'))).toEqual([]);
   });
 });
+
+describe("resolvedSince and the files of a path", () => {
+  const files = (route: string) => [
+    {
+      path: "db.js",
+      content: 'const { Pool } = require("pg");\nexports.run = (q) => new Pool().query(q);\n',
+    },
+    { path: "route.js", content: route },
+  ];
+  const route = 'require("./db").run("x" + location.hash);\n';
+
+  it("needs every file on the path to have been scanned", () => {
+    const before = analyze(files(route));
+    expect(before.findings).toHaveLength(1);
+    expect(resolvedSince(analyze(files("const = ;")), before)).toEqual([]);
+    expect(resolvedSince(analyze(files("1;")), before)).toHaveLength(1);
+  });
+});

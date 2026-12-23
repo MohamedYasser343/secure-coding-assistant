@@ -78,3 +78,38 @@ describe("focus", () => {
     expect(JSON.stringify(result)).not.toContain(secret);
   });
 });
+
+describe("focus and scripts", () => {
+  const RUN = 'const cp = require("child_process");\nfunction run(c: string) { cp.exec(c); }\n';
+  it.each([
+    ["a TypeScript file with only require", { "run.ts": RUN, "main.ts": "run(location.hash);\n" }],
+    [
+      "a script that uses import()",
+      { "run.ts": `${RUN}import("./x");\n`, "main.ts": "run(location.hash);\n" },
+    ],
+    [
+      "a script between the sink and its caller",
+      {
+        "sink.ts": "export const run = (c: string) => eval(c);\n",
+        "middle.ts": 'function go(c: string) { require("./sink").run(c); }\n',
+        "main.ts": "go(location.hash);\n",
+      },
+    ],
+  ])("is equal to a full scan for %s", (_name, files) => expectSame(project(files)));
+
+  it("does not carry a source from one file into another", () => {
+    const files = project({
+      "a.js": "const x = process.argv[2];\n",
+      "b.js": 'const { exec } = require("child_process");\nconst { argv } = process;\nexec(argv[2]);\n',
+    });
+    expectSame(files);
+    for (const finding of analyze(files).findings)
+      expect(finding.path.map((s) => s.file)).not.toContain("a.js");
+  });
+
+  it("keeps the source on the branch that did not overwrite it, whatever was read before", () => {
+    const code = "if (q) location.hash = 'x';\neval(location.hash);\n";
+    expect(analyze(project({ "b.js": code })).findings).toHaveLength(1);
+    expectSame(project({ "a.js": "const x = location.hash;\n", "b.js": code }));
+  });
+});

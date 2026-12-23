@@ -2,6 +2,7 @@
  * Entries are located through the central directory and inflated one by one, counting the bytes that
  * actually come out: the sizes an archive declares for them are never believed.
  */
+import { CODE, MAX_DATA_BYTES, normalizePath } from "@sca/engine/files";
 import { Inflate } from "fflate";
 import { MAX_READ_BYTES, MAX_TOTAL_BYTES, MB, wanted } from "./entries.ts";
 import type { Upload } from "./types.ts";
@@ -18,6 +19,8 @@ interface Entry {
   method: number;
   encrypted: boolean;
   compressed: number;
+  /** As declared; used only to leave more out, never trusted to let something in. */
+  declared: number;
   local: number;
 }
 
@@ -40,6 +43,7 @@ function directory(bytes: Uint8Array, view: DataView): Entry[] {
       encrypted: (view.getUint16(at + 8, true) & 1) !== 0,
       method: view.getUint16(at + 10, true),
       compressed: view.getUint32(at + 20, true),
+      declared: view.getUint32(at + 24, true),
       local: view.getUint32(at + 42, true),
       name: decoder.decode(bytes.subarray(at + 46, at + 46 + length)).replaceAll("\\", "/"),
     });
@@ -78,25 +82,27 @@ export function readZip(bytes: Uint8Array): Upload {
   };
 
   for (const entry of files) {
-    const path = entry.name.slice(root.length);
-    if (!wanted(upload, path, 0)) continue;
+    const path = normalizePath(entry.name.slice(root.length));
+    const code = CODE.test(path);
+    if (!wanted(upload, path, code ? 0 : entry.declared)) continue;
     if (entry.encrypted || (entry.method !== 0 && entry.method !== 8)) {
       upload.skipped.push({ file: path, reason: entry.encrypted ? "encrypted" : "unsupported compression" });
       continue;
     }
-    const content = contentOf(bytes, view, entry, count);
-    if (content === undefined) upload.skipped.push({ file: path, reason: "too large to read" });
-    else upload.files.set(path, content);
+    const content = contentOf(bytes, view, entry, count, code ? MAX_READ_BYTES : MAX_DATA_BYTES);
+    if (content !== undefined) upload.files.set(path, content);
+    else if (code) upload.skipped.push({ file: path, reason: "too large to read" });
   }
   return upload;
 }
 
-/** `undefined` when the entry turns out larger than one file may be. */
+/** `undefined` when the entry turns out larger than `limit`. */
 function contentOf(
   bytes: Uint8Array,
   view: DataView,
   entry: Entry,
   count: (length: number) => void,
+  limit: number,
 ): string | undefined {
   const { local } = entry;
   if (local + 30 > bytes.length || view.getUint32(local, true) !== 0x04034b50) throw unreadable();
@@ -109,7 +115,7 @@ function contentOf(
   const take = (chunk: Uint8Array) => {
     count(chunk.length);
     size += chunk.length;
-    if (size <= MAX_READ_BYTES) chunks.push(chunk);
+    if (size <= limit) chunks.push(chunk);
   };
   if (entry.method === 0) take(data);
   else {
@@ -124,9 +130,9 @@ function contentOf(
         throw error instanceof Error && error.message.startsWith("the zip") ? error : unreadable();
       }
       from = to;
-    } while (from < data.length && size <= MAX_READ_BYTES);
+    } while (from < data.length && size <= limit);
   }
-  if (size > MAX_READ_BYTES) return undefined;
+  if (size > limit) return undefined;
 
   const joined = new Uint8Array(size);
   let offset = 0;

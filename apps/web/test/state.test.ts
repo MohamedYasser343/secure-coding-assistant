@@ -82,3 +82,34 @@ describe("results", () => {
     expect(resolved(r)).toHaveLength(1);
   });
 });
+
+describe("results across files", () => {
+  const db = 'const { Pool } = require("pg");\nexports.run = (q) => new Pool().query(q);\n';
+  const route = 'require("./db").run("x" + location.hash);\n';
+  const both = (content: string) => scan({ "db.js": db, "route.js": content });
+
+  it("does not call a finding resolved while a file of its path does not parse", () => {
+    let r = applyScan(EMPTY, both(route));
+    r = applyLive(r, both("const = ;"));
+    expect(resolved(r)).toEqual([]);
+    expect(r.current!.findings).toHaveLength(1);
+    expect([...r.stale]).toEqual(["db.js"]);
+    r = applyScan(r, both("const = ;"));
+    expect(resolved(r)).toEqual([]);
+    r = applyScan(r, both("1;"));
+    expect(resolved(r)).toHaveLength(1);
+  });
+
+  it("forgets that a focused file was scanned once it is skipped", () => {
+    let r = applyScan(EMPTY, one(bad("t")));
+    const skipped = {
+      ...one("1;"),
+      findings: [],
+      scannedFiles: [],
+      skipped: [{ file: "a.ts", reason: "minified file" }],
+    };
+    r = applyLive(r, skipped, "a.ts");
+    expect(resolved(r)).toEqual([]);
+    expect(r.current!.scannedFiles).toEqual([]);
+  });
+});

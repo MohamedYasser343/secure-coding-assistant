@@ -1,4 +1,4 @@
-import { CODE } from "@sca/engine/files";
+import { CODE, normalizePath } from "@sca/engine/files";
 import { useState } from "react";
 import { EXAMPLES, type Example } from "./examples.ts";
 import { Pickers } from "./upload/Pickers.tsx";
@@ -14,7 +14,8 @@ interface Props {
 export function Start({ unzip, onUpload, onExample, onBack }: Props) {
   const [name, setName] = useState("snippet.ts");
   const [code, setCode] = useState("");
-  const paste = () => onUpload(Promise.resolve({ files: new Map([[name.trim(), code]]), skipped: [] }));
+  const paste = () =>
+    onUpload(Promise.resolve({ files: new Map([[normalizePath(name.trim()), code]]), skipped: [] }));
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 p-6">
       <p>

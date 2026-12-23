@@ -12,6 +12,8 @@ export interface Reveal {
 interface Props {
   /** Models belong to one opened project and are dropped with it. */
   project: number;
+  /** Counts replacements of the files from outside; typing does not change it. */
+  revision: number;
   files: ReadonlyMap<string, string>;
   file: string | undefined;
   findings: Finding[];
@@ -26,11 +28,13 @@ const languageOf = (path: string) =>
 const uriOf = (project: number, path: string) =>
   monaco.Uri.from({ scheme: "file", path: `/${project}/${path}` });
 
-export function Editor({ project, files, file, findings, reveal, theme, onChange }: Props) {
+export function Editor({ project, revision, files, file, findings, reveal, theme, onChange }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<ReturnType<typeof monaco.editor.create>>(undefined);
   const changed = useRef(onChange);
   changed.current = onChange;
+  const latest = useRef(files);
+  latest.current = files;
 
   useEffect(() => {
     const created = monaco.editor.create(host.current!, {
@@ -54,16 +58,20 @@ export function Editor({ project, files, file, findings, reveal, theme, onChange
     [project],
   );
 
+  // Never on typing: the state lags behind the model, and writing it back would undo the last keys.
   useEffect(() => {
     // files that are gone take their models along; files that were replaced get the new text
+    const prefix = `/${project}/`;
     for (const model of monaco.editor.getModels()) {
-      const prefix = `/${project}/`;
       if (!model.uri.path.startsWith(prefix)) continue;
-      const content = files.get(model.uri.path.slice(prefix.length));
+      const content = latest.current.get(model.uri.path.slice(prefix.length));
       if (content === undefined) model.dispose();
       else if (model.getValue() !== content) model.setValue(content);
     }
-    const content = file === undefined ? undefined : files.get(file);
+  }, [project, revision]);
+
+  useEffect(() => {
+    const content = file === undefined ? undefined : latest.current.get(file);
     if (file === undefined || content === undefined) {
       editor.current!.setModel(null);
       return;
@@ -75,7 +83,7 @@ export function Editor({ project, files, file, findings, reveal, theme, onChange
       model = created;
     }
     editor.current!.setModel(model);
-  }, [project, files, file]);
+  }, [project, revision, file]);
 
   useEffect(() => {
     const model = file === undefined ? null : monaco.editor.getModel(uriOf(project, file));

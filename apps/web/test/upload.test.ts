@@ -47,6 +47,17 @@ describe("readZip", () => {
     expect(result.skipped).toEqual([]);
   });
 
+  it("ignores a large data file, however well it compresses", () => {
+    const result = readZip(zip({ "seed.json": `[${"0,".repeat(2 * MB)}0]`, "a.ts": "1" }));
+    expect([...result.files.keys()]).toEqual(["a.ts"]);
+    // a header that lies about it is still caught by the bytes that come out
+    expect(() => readZip(understate(zip({ "seed.json": "0".repeat(2 * MB), "b.ts": "1" })))).toThrow("100:1");
+  });
+
+  it("writes names the way the engine does", () => {
+    expect([...readZip(zip({ "./a.ts": "1", "lib//b.ts": "2" })).files.keys()]).toEqual(["a.ts", "lib/b.ts"]);
+  });
+
   it("skips a name that leaves the project", () => {
     const result = readZip(zip({ "../x.ts": "1", "a.ts": "2" }));
     expect([...result.files.keys()]).toEqual(["a.ts"]);

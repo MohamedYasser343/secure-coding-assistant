@@ -9,6 +9,13 @@ export const MAX_DATA_BYTES = 1024 * 1024;
 const NEVER = new Set(["node_modules", ".git"]);
 const GENERATED = new Set(["dist", "build", "out", "coverage", ".next"]);
 
+/** The one spelling of a path that results use. */
+export const normalizePath = (path: string) =>
+  path
+    .replaceAll("\\", "/")
+    .replace(/^(?:\.?\/)+/, "")
+    .replace(/\/\.?(?=\/)/g, "");
+
 export type PathKind = "read" | "generated" | "ignore";
 
 /** `path` is "/"-separated and relative to the project root. */

@@ -141,7 +141,7 @@ export function createInterpreter(context: Context) {
   }
 
   /** Source flows for each key that has been read as a source, so joins can restore them. */
-  const sourceFlows = new Map<string, Flow[]>();
+  let sourceFlows = new Map<string, Flow[]>();
   const fallback = (key: string) => sourceFlows.get(key) ?? [];
   const merge = (a: State, b: State) => join(a, b, fallback);
 
@@ -318,6 +318,11 @@ export function createInterpreter(context: Context) {
     propertyWrite(node, flows, at);
     computedWrite(node, at);
     const key = keyOf(node);
+    // a branch that leaves a source alone must still carry it past the join, read before or not
+    if (key !== undefined && !sourceFlows.has(key)) {
+      const source = context.sources.sourceOf(node);
+      if (source) sourceFlows.set(key, sourceFlow(node, source.confidence));
+    }
     if (key !== undefined) store(key, flows, from, at);
     else if (ts.isElementAccessExpression(node)) {
       // list[i] = value taints the whole container
@@ -455,9 +460,10 @@ export function createInterpreter(context: Context) {
 
   const summarize = createSummaries((signature) => {
     const fn = signature as ts.FunctionLikeDeclaration;
-    const saved = { state, exits, frame, summarySinks };
+    const saved = { state, exits, frame, summarySinks, sourceFlows };
     // A summary depends only on the function, not on where it was first called from.
     state = new Map();
+    sourceFlows = new Map();
     summarySinks = [];
     const seeds = fn.parameters.map((parameter, index): Flow[] => [
       {
@@ -473,7 +479,7 @@ export function createInterpreter(context: Context) {
       returns: union(walked.returns),
       guards: guardsOf(fn, walked),
     };
-    ({ state, exits, frame, summarySinks } = saved);
+    ({ state, exits, frame, summarySinks, sourceFlows } = saved);
     return summary;
   });
 
@@ -979,6 +985,7 @@ export function createInterpreter(context: Context) {
   return {
     analyzeFile(file: ts.SourceFile): void {
       state = new Map();
+      sourceFlows = new Map();
       exits = [];
       labels = [];
       frame = { returns: [], exits: [] };

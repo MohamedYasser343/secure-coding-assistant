@@ -5,6 +5,8 @@ interface Props {
   finding: Finding;
   /** The file the sink is in, as it is now. */
   content: string | undefined;
+  /** Fixed: the code at those lines is no longer the code that was reported. */
+  resolved: boolean;
   onStep(step: PathStep): void;
 }
 
@@ -42,11 +44,13 @@ function Suppression({ finding }: { finding: Finding }) {
   );
 }
 
-export function Detail({ finding, content, onStep }: Props) {
-  const code = content
-    ?.split("\n")
-    .slice(finding.line - 1, finding.endLine)
-    .join("\n");
+export function Detail({ finding, content, resolved, onStep }: Props) {
+  const code = resolved
+    ? finding.path.at(-1)!.text
+    : content
+        ?.split("\n")
+        .slice(finding.line - 1, finding.endLine)
+        .join("\n");
   const { explain } = finding;
   return (
     <article className="flex flex-col gap-4">
@@ -87,7 +91,7 @@ export function Detail({ finding, content, onStep }: Props) {
       </section>
       <section className="grid gap-2 xl:grid-cols-2">
         <div>
-          <h3>Your code</h3>
+          <h3>{resolved ? "Your code before" : "Your code"}</h3>
           <pre>{code ?? "This file is no longer open."}</pre>
         </div>
         <div>

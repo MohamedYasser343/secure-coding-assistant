@@ -63,3 +63,17 @@ describe("virtual project", () => {
     expect(symbol.declarations![0]!.getSourceFile().fileName).toBe("/src/db.ts");
   });
 });
+
+describe("hostile configuration", () => {
+  it.each([
+    ["paths that is a string", '{"compilerOptions":{"paths":"x"}}'],
+    ["a path that is not a list", '{"compilerOptions":{"paths":{"@/*":7}}}'],
+    ["absurd nesting", `{"a":${"[".repeat(100_000)}`],
+  ])("survives %s", (_name, config) => {
+    const result = analyze([
+      { path: "tsconfig.json", content: config },
+      { path: "a.ts", content: 'import "@/b";\neval(location.hash);\n' },
+    ]);
+    expect(result.findings).toHaveLength(1);
+  });
+});
