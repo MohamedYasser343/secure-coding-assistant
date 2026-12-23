@@ -11,7 +11,12 @@ const FILE_CALLS = [
   "readdir",
   "createReadStream",
   "createWriteStream",
+  "open",
+  "rm",
+  "rmdir",
 ];
+/** Both of their first two arguments are paths. */
+const TWO_PATH_CALLS = ["copyFile", "rename"];
 
 /** `res.sendFile(name, { root })` refuses paths that leave the root. */
 const noRoot = (context: SinkContext) =>
@@ -30,6 +35,9 @@ export const pathTraversal: Rule = {
     sinks: [
       ...FILE_CALLS.flatMap((name) => [name, `${name}Sync`]).map(
         (name): SinkSpec => ({ ...base, kind: "call", callee: `fs:${name}`, args: [0] }),
+      ),
+      ...TWO_PATH_CALLS.flatMap((name) => [name, `${name}Sync`]).map(
+        (name): SinkSpec => ({ ...base, kind: "call", callee: `fs:${name}`, args: [0, 1] }),
       ),
       { ...base, kind: "call", callee: "express:response.sendFile", args: [0], when: noRoot },
       { ...base, kind: "call", callee: "express:response.download", args: [0] },

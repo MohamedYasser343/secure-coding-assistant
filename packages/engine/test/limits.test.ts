@@ -105,3 +105,47 @@ describe("allowlists that can be changed", () => {
     );
   });
 });
+
+describe("more sinks", () => {
+  it.each([
+    ["res.write", "res.write(x);", "xss"],
+    ["res.end", "res.end(`<p>${x}</p>`);", "xss"],
+    ["fs.rm", "fs.rm(x, () => {});", "path-traversal"],
+    ["fs.promises.rm", "await fs.promises.rm(x);", "path-traversal"],
+    ["fs.copyFileSync, the target", 'fs.copyFileSync("a", x);', "path-traversal"],
+    ["fs.rename, the source", 'fs.rename(x, "b", () => {});', "path-traversal"],
+    ["fs.open", 'fs.open(x, "r", () => {});', "path-traversal"],
+    ["spawn of a shell", 'spawn("sh", ["-c", x]);', "command-injection"],
+    ["execFile of a shell by path", 'execFile("/bin/bash", ["-c", "ping " + x]);', "command-injection"],
+    ["cmd.exe", 'spawn("cmd.exe", ["/c", x]);', "command-injection"],
+  ])("reports %s", (_name, body, rule) => {
+    expect(rules(body)).toEqual([rule]);
+  });
+
+  it.each([
+    ["JSON ended on a response", "res.end(JSON.stringify({ x }));"],
+    ["a plain-text response", 'res.setHeader("Content-Type", "text/plain");\nres.end(x);'],
+    ["an argument to a shell script", 'spawn("sh", ["run.sh", x]);'],
+    ["an argument to a program", 'spawn("ping", ["-c", "1", x]);'],
+  ])("stays quiet for %s", (_name, body) => {
+    expect(rules(body)).toEqual([]);
+  });
+});
+
+describe("a content type set in an earlier statement", () => {
+  it.each([
+    ["res.type", 'res.type("text/plain");\nres.send(x);'],
+    ["res.set", 'res.set("Content-Type", "text/plain");\nres.send(x);'],
+    ["res.contentType", 'res.contentType("application/json");\nres.send(x);'],
+  ])("is honoured: %s", (_name, body) => {
+    expect(rules(body)).toEqual([]);
+  });
+
+  it.each([
+    ["an HTML type", 'res.type("text/html");\nres.send(x);'],
+    ["a type set on one branch only", 'if (x.length) res.type("text/plain");\nres.send(x);'],
+    ["a type set afterwards", 'res.send(x);\nres.type("text/plain");'],
+  ])("is not assumed for %s", (_name, body) => {
+    expect(rules(body)).toEqual(["xss"]);
+  });
+});

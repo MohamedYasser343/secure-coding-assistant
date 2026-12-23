@@ -24,6 +24,22 @@ const usesShell = (context: SinkContext) =>
       ),
   );
 
+const SHELL = /(?:^|[/\\])(?:(?:ba|z|da)?sh|cmd(?:\.exe)?|powershell(?:\.exe)?|pwsh)$/i;
+/** The option after which a shell reads its argument as a script. */
+const SCRIPT_FLAG = /^(?:-[a-z]*c|\/[ck]|-command)$/i;
+
+/** `spawn("sh", ["-c", script])`: the program started is itself a shell. */
+const runsScript = ({ arguments: [program], value, isInput }: SinkContext) => {
+  if (!program || !ts.isStringLiteralLike(program) || !SHELL.test(program.text)) return false;
+  if (!ts.isArrayLiteralExpression(value)) return false;
+  const flag = value.elements.findIndex(
+    (element) => ts.isStringLiteralLike(element) && SCRIPT_FLAG.test(element.text),
+  );
+  return flag >= 0 && value.elements.slice(flag + 1).some(isInput);
+};
+
+const runsInShell = (context: SinkContext) => usesShell(context) || runsScript(context);
+
 export const commandInjection: Rule = {
   id: "command-injection",
   title: "OS Command Injection",
@@ -34,7 +50,7 @@ export const commandInjection: Rule = {
       command("child_process:exec", [0]),
       command("child_process:execSync", [0]),
       ...["spawn", "spawnSync", "execFile", "execFileSync"].map((name) =>
-        command(`child_process:${name}`, [0, 1], usesShell),
+        command(`child_process:${name}`, [0, 1], runsInShell),
       ),
     ],
     sanitizers: [],

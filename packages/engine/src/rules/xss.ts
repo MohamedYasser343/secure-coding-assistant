@@ -6,6 +6,61 @@ const base = { cwe: 79, severity: "high" } as const;
 const REQUEST_OBJECT = /^\w+\.(?:body|query|params|headers|cookies)$/;
 const HTML_TYPE = /html/i;
 
+const CONTENT_TYPE = /^content-type$/i;
+
+/** The content type a call such as `res.type(x)` or `res.set("Content-Type", x)` declares. */
+function declaredType(call: ts.CallExpression): string | undefined {
+  if (!ts.isPropertyAccessExpression(call.expression)) return undefined;
+  const method = call.expression.name.text;
+  const [first, second] = call.arguments;
+  const written = (node: ts.Node | undefined) =>
+    node && ts.isStringLiteralLike(node) ? node.text : undefined;
+  if (method === "type" || method === "contentType") return written(first);
+  if (!/^(?:set|header|setHeader|writeHead)$/.test(method)) return undefined;
+  if (written(first) !== undefined) return CONTENT_TYPE.test(written(first)!) ? written(second) : undefined;
+  const headers = call.arguments.find(ts.isObjectLiteralExpression);
+  const header = headers?.properties.find(
+    (property): property is ts.PropertyAssignment =>
+      ts.isPropertyAssignment(property) &&
+      (ts.isStringLiteralLike(property.name) || ts.isIdentifier(property.name)) &&
+      CONTENT_TYPE.test(property.name.text),
+  );
+  return written(header?.initializer);
+}
+
+/** The content type in force at `node`: from its own chain, or from a statement that always runs first. */
+function contentType(node: ts.Node): string | undefined {
+  // res.type("text/plain").send(...)
+  let receiver: ts.Node = node;
+  while (ts.isCallExpression(receiver) && ts.isPropertyAccessExpression(receiver.expression)) {
+    receiver = receiver.expression.expression;
+    if (ts.isCallExpression(receiver)) {
+      const type = declaredType(receiver);
+      if (type !== undefined) return type;
+    }
+  }
+  if (!ts.isIdentifier(receiver)) return undefined;
+  for (let current: ts.Node = node; current.parent; current = current.parent) {
+    const parent = current.parent;
+    if (ts.isFunctionLike(parent)) break;
+    if (!ts.isBlock(parent) && !ts.isSourceFile(parent)) continue;
+    const earlier = parent.statements.slice(0, parent.statements.indexOf(current as ts.Statement));
+    for (const statement of earlier.reverse()) {
+      if (!ts.isExpressionStatement(statement)) continue;
+      for (
+        let call: ts.Node = statement.expression;
+        ts.isCallExpression(call) && ts.isPropertyAccessExpression(call.expression);
+        call = call.expression.expression
+      ) {
+        const target = call.expression.expression;
+        const type = declaredType(call);
+        if (type !== undefined && target.getText().split(".")[0] === receiver.text) return type;
+      }
+    }
+  }
+  return undefined;
+}
+
 /** A string that the browser will read as a page: not an object, and not declared as something else. */
 const sendsHtml = ({ node, value, origins }: SinkContext) => {
   const sent = unwrap(value);
@@ -17,27 +72,16 @@ const sendsHtml = ({ node, value, origins }: SinkContext) => {
     (ts.isObjectLiteralExpression(resolved.node) || ts.isArrayLiteralExpression(resolved.node))
   )
     return false;
-  // res.type("text/plain").send(...) and res.set("Content-Type", ...)
-  for (
-    let call: ts.Node = node;
-    ts.isCallExpression(call) && ts.isPropertyAccessExpression(call.expression);
-  ) {
-    const inner: ts.Expression = call.expression.expression;
-    if (ts.isCallExpression(inner) && ts.isPropertyAccessExpression(inner.expression)) {
-      const method = inner.expression.name.text;
-      const declared = inner.arguments.at(-1);
-      if (
-        /^(?:type|contentType|set|header)$/.test(method) &&
-        declared &&
-        ts.isStringLiteralLike(declared) &&
-        declared.text.includes("/") &&
-        !HTML_TYPE.test(declared.text)
-      )
-        return false;
-    }
-    call = inner;
-  }
-  return true;
+  const type = contentType(node);
+  return type === undefined || HTML_TYPE.test(type);
+};
+
+/** `write` and `end` set no content type of their own, and a browser does not sniff JSON into a page. */
+const writesHtml = (context: SinkContext) => {
+  const sent = unwrap(context.value);
+  if (ts.isCallExpression(sent) && context.origins.originOf(sent.expression) === "global:JSON.stringify")
+    return false;
+  return sendsHtml(context);
 };
 
 const sinks: SinkSpec[] = [
@@ -51,6 +95,8 @@ const sinks: SinkSpec[] = [
     (kind): SinkSpec => ({ ...base, kind: "call", callee: `*.bypassSecurityTrust${kind}`, args: [0] }),
   ),
   { ...base, kind: "call", callee: "express:response.send", args: [0], when: sendsHtml },
+  { ...base, kind: "call", callee: "express:response.write", args: [0], when: writesHtml },
+  { ...base, kind: "call", callee: "express:response.end", args: [0], when: writesHtml },
 ];
 
 export const xss: Rule = {
