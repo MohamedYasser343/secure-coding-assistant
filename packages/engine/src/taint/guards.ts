@@ -4,12 +4,20 @@ import type { RuleId } from "../types.ts";
 
 export type GuardKind = "allowlist" | "regex" | "path-prefix" | "url-host" | "relative-url" | "proto-key";
 
+export type Fact = "leading-slash" | "not-double-slash" | "not-proto" | "not-constructor";
+
+/** Pairs of facts that together make a value safe for a rule, however far apart the checks are. */
+export const PROVEN_BY: [Fact, Fact, RuleId][] = [
+  ["leading-slash", "not-double-slash", "open-redirect"],
+  ["not-proto", "not-constructor", "prototype-pollution"],
+];
+
 /** `target` is safe for `rules` once the check is known to have held. */
 export interface Clear {
   target: ts.Expression;
   rules: RuleId[] | "all";
   /** Half of a two-part check; it proves nothing until both halves hold. */
-  fact?: "leading-slash" | "not-double-slash";
+  fact?: Fact;
 }
 
 export interface GuardEffect {
@@ -123,7 +131,10 @@ export function createGuards(origins: Origins) {
     const method = callee.name.text;
     if (!first) return NONE;
     if ((method === "includes" || method === "has") && isConstantCollection(callee.expression))
-      return whenTrue(all(first), ...hostChecked(first));
+      return {
+        whenTrue: [all(first), ...hostChecked(first)],
+        whenFalse: deniedKeys(callee.expression, first),
+      };
     if (method === "startsWith") {
       const climbs = ts.isStringLiteralLike(first) && first.text.startsWith("..");
       const inside = climbs ? relativeTarget(callee.expression) : undefined;
@@ -166,15 +177,25 @@ export function createGuards(origins: Origins) {
     });
   }
 
-  /** Two halves about the same value make a local address. */
-  function conclude(clears: Clear[]): Clear[] {
-    const extra = clears
-      .filter((clear) => clear.fact === "leading-slash")
-      .filter((clear) =>
-        clears.some((c) => c.fact === "not-double-slash" && textOf(c.target) === textOf(clear.target)),
-      )
-      .map((clear): Clear => ({ target: clear.target, rules: ["open-redirect"] }));
-    return [...clears, ...extra];
+  // A Map, because `{ __proto__: ... }` in an object literal sets the prototype instead of a key.
+  const KEY_FACTS = new Map<string, Fact>([
+    ["__proto__", "not-proto"],
+    ["constructor", "not-constructor"],
+  ]);
+  const keyFact = (target: ts.Expression, text: string): Clear[] => {
+    const fact = KEY_FACTS.get(text);
+    return fact ? [{ target, rules: [], fact }] : [];
+  };
+
+  /** A list of forbidden keys proves its facts when the value is not in it. */
+  function deniedKeys(collection: ts.Expression, target: ts.Expression): Clear[] {
+    const value = origins.resolveValue(collection);
+    if (value?.kind !== "node") return [];
+    const list = ts.isNewExpression(value.node) ? value.node.arguments?.[0] : value.node;
+    if (!list || !ts.isArrayLiteralExpression(list as ts.Node)) return [];
+    return (list as ts.ArrayLiteralExpression).elements.flatMap((element) =>
+      ts.isStringLiteralLike(element) ? keyFact(target, element.text) : [],
+    );
   }
 
   return function guardEffect(condition: ts.Expression): GuardEffect {
@@ -190,7 +211,7 @@ export function createGuards(origins: Origins) {
       const left = guardEffect(node.left);
       const right = guardEffect(node.right);
       return {
-        whenTrue: conclude([...left.whenTrue, ...right.whenTrue]),
+        whenTrue: [...left.whenTrue, ...right.whenTrue],
         whenFalse: both(left.whenFalse, right.whenFalse),
       };
     }
@@ -199,13 +220,15 @@ export function createGuards(origins: Origins) {
       const right = guardEffect(node.right);
       return {
         whenTrue: both(left.whenTrue, right.whenTrue),
-        whenFalse: conclude([...left.whenFalse, ...right.whenFalse]),
+        whenFalse: [...left.whenFalse, ...right.whenFalse],
       };
     }
     const literal = isLiteral(node.right) ? node.left : isLiteral(node.left) ? node.right : undefined;
-    if (literal && EQUALS.has(operator)) return whenTrue(all(literal), ...hostChecked(literal));
-    if (literal && DIFFERS.has(operator))
-      return { whenTrue: [], whenFalse: [all(literal), ...hostChecked(literal)] };
-    return NONE;
+    if (!literal || !(EQUALS.has(operator) || DIFFERS.has(operator))) return NONE;
+    const written = (literal === node.left ? node.right : node.left) as ts.LiteralExpression;
+    // being equal to "__proto__" is the dangerous case, not a proof of safety
+    const same = KEY_FACTS.has(written.text) ? [] : [all(literal), ...hostChecked(literal)];
+    const other = keyFact(literal, written.text);
+    return EQUALS.has(operator) ? { whenTrue: same, whenFalse: other } : { whenTrue: other, whenFalse: same };
   };
 }

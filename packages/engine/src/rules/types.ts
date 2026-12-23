@@ -9,12 +9,16 @@ export interface SinkContext {
   /** The dangerous expression being checked. */
   value: ts.Expression;
   origins: Origins;
+  /** The range a package.json in the input asks for. */
+  dependencyVersion(name: string): string | undefined;
 }
 
 export type SinkSpec = {
   cwe: number;
   severity: Severity;
   when?: (context: SinkContext) => boolean | "unknown";
+  /** Added to the finding when `when` cannot tell. */
+  note?: string;
 } & (
   | { kind: "call"; callee: string; args: number[] }
   | { kind: "property-write"; property: string; object?: string }

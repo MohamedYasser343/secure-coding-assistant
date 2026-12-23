@@ -4,7 +4,7 @@ import { propertyName, unwrap } from "../project/origin.ts";
 import type { Confidence, PathStep } from "../types.ts";
 import type { Context, Sink } from "./context.ts";
 import { assign, type Flow, join, lookup, lowest, type State, sameState, union } from "./flow.ts";
-import type { Clear } from "./guards.ts";
+import { type Clear, PROVEN_BY } from "./guards.ts";
 
 const KNOWN_METHODS = new Set([
   "concat",
@@ -117,7 +117,9 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
   ): void {
     const live = flows.filter((flow) => !flow.cleared.has(rule.id) && flow.source.kind === "external");
     if (live.length === 0) return;
-    const applies = sink.when?.({ node, value, arguments: sinkArguments, origins }) ?? true;
+    const { dependencyVersion } = context;
+    const applies =
+      sink.when?.({ node, value, arguments: sinkArguments, origins, dependencyVersion }) ?? true;
     if (applies === false) return;
     for (const flow of live) {
       context.collector.add({
@@ -126,6 +128,7 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
         node,
         confidence: applies === "unknown" ? "low" : lowest(flow.confidence, ceiling),
         path: capped([...flow.steps, stepAt(node)]),
+        ...(applies === "unknown" && sink.note ? { note: sink.note } : {}),
       });
     }
   }
@@ -156,17 +159,19 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
   /** Applies what a condition proved about the values it checked. */
   function clear(clears: Clear[]): void {
     for (const { target, rules, fact } of clears) {
-      if (fact) continue;
       const key = keyOf(target);
       if (key === undefined) continue;
       const flows = read(target);
-      assign(
-        state,
-        key,
-        rules === "all"
-          ? []
-          : flows.map((flow) => ({ ...flow, cleared: new Set([...flow.cleared, ...rules]) })),
-      );
+      const narrowed = flows.map((flow) => {
+        const cleared = new Set([
+          ...flow.cleared,
+          ...(rules === "all" ? [] : rules),
+          ...(fact ? [fact] : []),
+        ]);
+        for (const [one, two, rule] of PROVEN_BY) if (cleared.has(one) && cleared.has(two)) cleared.add(rule);
+        return { ...flow, cleared };
+      });
+      assign(state, key, rules === "all" ? [] : narrowed);
     }
   }
 
@@ -231,6 +236,7 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
       return;
     }
     propertyWrite(node, flows, at);
+    computedWrite(node, at);
     const key = keyOf(node);
     if (key !== undefined) assign(state, key, extend(flows, at));
     else if (ts.isElementAccessExpression(node)) {
@@ -258,6 +264,43 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
       if (!matches || !ts.isBinaryExpression(at)) continue;
       report(entry, at, flows, at.right, [at.right]);
     }
+  }
+
+  /** A variable created with `Object.create(null)`. */
+  function hasNoPrototype(expression: ts.Expression): boolean {
+    const node = unwrap(expression);
+    const declaration = ts.isIdentifier(node) ? origins.declarationOf(node) : undefined;
+    const initial = declaration && ts.isVariableDeclaration(declaration) && declaration.initializer;
+    return (
+      !!initial &&
+      ts.isCallExpression(initial) &&
+      origins.originOf(initial.expression) === "global:Object.create" &&
+      initial.arguments[0]?.kind === ts.SyntaxKind.NullKeyword
+    );
+  }
+
+  /** `target[a][b] = value` with both keys from input reaches `Object.prototype`. */
+  function computedWrite(target: ts.Expression, at: ts.Node): void {
+    if (!ts.isElementAccessExpression(target)) return;
+    const second = evaluate(target.argumentExpression);
+    const outer = unwrap(target.expression);
+    if (!ts.isElementAccessExpression(outer) || hasNoPrototype(outer.expression)) return;
+    const first = evaluate(outer.argumentExpression);
+    for (const entry of context.computedSinks) {
+      if (!second.some((flow) => !flow.cleared.has(entry.rule.id))) continue;
+      const value = outer.argumentExpression;
+      report(entry, at, first, value, [value]);
+    }
+  }
+
+  /** A call into a recursive copy that does not check key names. */
+  function mergeCall(node: ts.Node, callee: ts.Expression, args: Flow[][], nodes: ts.Expression[]): void {
+    const target = origins.resolveValue(callee);
+    if (target?.kind !== "node" || !ts.isFunctionLike(target.node)) return;
+    const index = context.mergedParameter(target.node);
+    const value = index === undefined ? undefined : nodes[index];
+    if (!value) return;
+    for (const entry of context.computedSinks) report(entry, node, args[index!]!, value, nodes);
   }
 
   function walkFunction(fn: ts.FunctionLikeDeclaration, parameters: Flow[][] = []): void {
@@ -321,6 +364,8 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
         }
       }
     }
+
+    mergeCall(node, callee, args, nodes);
 
     const everything = union(receiver, ...args);
     if (method && MUTATORS.has(method) && ts.isPropertyAccessExpression(callee)) {

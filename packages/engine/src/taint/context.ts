@@ -5,6 +5,7 @@ import type { Project } from "../project/virtual.ts";
 import type { Rule, SinkSpec } from "../rules/types.ts";
 import type { Limits, RuleId } from "../types.ts";
 import { createGuards } from "./guards.ts";
+import { createMergeDetector } from "./merge.ts";
 import { createSources } from "./sources.ts";
 
 export interface Sink<K extends SinkSpec["kind"] = SinkSpec["kind"]> {
@@ -24,6 +25,9 @@ export interface Context {
   callSinks: Map<string, Sink<"call">[]>;
   propertySinks: Map<string, Sink<"property-write">[]>;
   jsxSinks: Map<string, Sink<"jsx-attribute">[]>;
+  computedSinks: Sink<"computed-write">[];
+  mergedParameter: ReturnType<typeof createMergeDetector>;
+  dependencyVersion: Project["dependencyVersion"];
   /** A stable number per variable, used in state keys. */
   idOf(node: ts.Node): number;
 }
@@ -38,6 +42,7 @@ export function createContext(
   const callSinks: Context["callSinks"] = new Map();
   const propertySinks: Context["propertySinks"] = new Map();
   const jsxSinks: Context["jsxSinks"] = new Map();
+  const computedSinks: Context["computedSinks"] = [];
   const add = <T>(map: Map<string, T[]>, key: string, value: T) =>
     map.set(key, [...(map.get(key) ?? []), value]);
   for (const rule of rules) {
@@ -45,6 +50,7 @@ export function createContext(
       if (sink.kind === "call") add(callSinks, sink.callee, { rule, sink });
       else if (sink.kind === "property-write") add(propertySinks, sink.property, { rule, sink });
       else if (sink.kind === "jsx-attribute") add(jsxSinks, sink.attribute, { rule, sink });
+      else computedSinks.push({ rule, sink });
     }
   }
   const sanitizers: Context["sanitizers"] = new Map();
@@ -64,6 +70,9 @@ export function createContext(
     callSinks,
     propertySinks,
     jsxSinks,
+    computedSinks,
+    mergedParameter: createMergeDetector(origins),
+    dependencyVersion: project.dependencyVersion,
     idOf(node) {
       let id = ids.get(node);
       if (id === undefined) {

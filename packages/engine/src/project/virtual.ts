@@ -14,6 +14,8 @@ export interface Project {
   skipped: SkippedFile[];
   /** The input file an import specifier points to, if it points into the input. */
   resolve(specifier: string, from: ts.SourceFile): ts.SourceFile | undefined;
+  /** The range a package.json asks for; the shallowest one that names it wins. */
+  dependencyVersion(name: string): string | undefined;
 }
 
 const normalize = (path: string) =>
@@ -131,5 +133,19 @@ export function createProject(
     const target = ts.resolveModuleName(specifier, from.fileName, options, host).resolvedModule;
     return target && program.getSourceFile(target.resolvedFileName);
   };
-  return { program, checker: program.getTypeChecker(), sources, skipped, resolve };
+  const manifests = [...files]
+    .filter(([path]) => path.endsWith("/package.json"))
+    .sort(([a], [b]) => a.split("/").length - b.split("/").length)
+    .map(([, content]) => {
+      try {
+        return JSON.parse(content) as Record<string, Record<string, string> | undefined>;
+      } catch {
+        return {};
+      }
+    });
+  const dependencyVersion = (name: string) =>
+    manifests
+      .map((m) => m?.["dependencies"]?.[name] ?? m?.["devDependencies"]?.[name])
+      .find((range) => typeof range === "string");
+  return { program, checker: program.getTypeChecker(), sources, skipped, resolve, dependencyVersion };
 }
