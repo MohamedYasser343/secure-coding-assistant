@@ -1,1 +1,135 @@
 @import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --bg: #0f1419;
+  --panel: #161d24;
+  --line: #2a343e;
+  --text: #e6edf3;
+  --dim: #9fb0c0;
+  --accent: #5fb3ff;
+  --critical: #ff6b6b;
+  --high: #ffa552;
+  --medium: #f2d35e;
+  --low: #9fb0c0;
+  --ok: #5fd39a;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f8fa;
+  --panel: #ffffff;
+  --line: #d3dae1;
+  --text: #18212b;
+  --dim: #52606d;
+  --accent: #0a62c2;
+  --critical: #b3261e;
+  --high: #a85200;
+  --medium: #7a6000;
+  --low: #52606d;
+  --ok: #17784a;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px / 1.5 system-ui,
+    sans-serif;
+}
+code,
+pre {
+  font-family: ui-monospace, monospace;
+  font-size: 12.5px;
+}
+pre {
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.5rem;
+}
+h2,
+h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+}
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@layer components {
+  .button,
+  select,
+  input[type="text"],
+  textarea {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--text);
+    padding: 0.3rem 0.7rem;
+  }
+  .button {
+    cursor: pointer;
+  }
+  .button:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  .button:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+  .button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+    font-weight: 600;
+  }
+  .button[aria-pressed="false"] {
+    opacity: 0.45;
+    text-decoration: line-through;
+  }
+  .row {
+    display: block;
+    width: 100%;
+    cursor: pointer;
+    border-radius: 6px;
+    padding: 0.3rem 0.5rem;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .row:hover,
+  .row[aria-current="true"] {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+  .severity {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.critical {
+  color: var(--critical);
+}
+.high {
+  color: var(--high);
+}
+.medium {
+  color: var(--medium);
+}
+.low {
+  color: var(--low);
+}
