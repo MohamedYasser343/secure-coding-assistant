@@ -68,6 +68,14 @@ interface Shape {
   properties: Map<string, Flow[]>;
 }
 
+/** Somewhere `break` or `continue` can go. */
+interface Target {
+  kind: "loop" | "switch" | "label";
+  labels: string[];
+  /** The state at each jump here. */
+  states: State[];
+}
+
 /** One function body being walked. */
 interface Frame {
   returns: Flow[];
@@ -78,8 +86,10 @@ interface Frame {
 export function createInterpreter(context: Context) {
   const { origins, limits } = context;
 
-  /** Where `break` and `continue` leave their state, innermost last. */
-  let exits: State[][] = [];
+  /** Where `break` and `continue` can leave their state, innermost last. */
+  let exits: Target[] = [];
+  /** Labels waiting for the loop or switch they are written on. */
+  let labels: string[] = [];
   let state: State = new Map();
   let frame: Frame = { returns: [], exits: [] };
   /** Where parameter sinks go while a summary is being computed. */
@@ -782,9 +792,15 @@ export function createInterpreter(context: Context) {
     return true;
   }
 
+  function enter(kind: Target["kind"]): Target {
+    const target: Target = { kind, labels, states: [] };
+    labels = [];
+    exits.push(target);
+    return target;
+  }
+
   function loop(body: ts.Statement, each: () => void): boolean {
-    const collected: State[] = [];
-    exits.push(collected);
+    const collected = enter("loop").states;
     let current = state;
     for (let pass = 0; pass < MAX_LOOP_PASSES; pass++) {
       state = new Map(current);
@@ -808,6 +824,17 @@ export function createInterpreter(context: Context) {
       if (!initializer) continue;
       bind(name, evaluate(initializer), initializer, declaration);
     }
+  }
+
+  function labelled(node: ts.LabeledStatement): boolean {
+    const inner = node.statement;
+    labels.push(node.label.text);
+    if (ts.isIterationStatement(inner, false) || ts.isSwitchStatement(inner) || ts.isLabeledStatement(inner))
+      return execute(inner);
+    const target = enter("label");
+    const live = execute(inner);
+    exits.pop();
+    return settle([live ? state : undefined, ...target.states]);
   }
 
   /** Returns false when control leaves (return, throw, break, continue, process.exit). */
@@ -841,7 +868,12 @@ export function createInterpreter(context: Context) {
       return false;
     }
     if (ts.isBreakStatement(node) || ts.isContinueStatement(node)) {
-      exits.at(-1)?.push(new Map(state));
+      const label = node.label?.text;
+      const target = exits.findLast((candidate) => {
+        if (ts.isContinueStatement(node) && candidate.kind !== "loop") return false;
+        return label ? candidate.labels.includes(label) : candidate.kind !== "label";
+      });
+      target?.states.push(new Map(state));
       return false;
     }
     if (ts.isIfStatement(node)) {
@@ -856,8 +888,7 @@ export function createInterpreter(context: Context) {
     if (ts.isSwitchStatement(node)) {
       evaluate(node.expression);
       const before = state;
-      const collected: State[] = [];
-      exits.push(collected);
+      const collected = enter("switch").states;
       let fallthrough: State | undefined;
       for (const clause of node.caseBlock.clauses) {
         state = new Map(before);
@@ -902,9 +933,18 @@ export function createInterpreter(context: Context) {
       return loop(node.statement, () => void evaluate(node.expression));
     if (ts.isTryStatement(node)) {
       const before = state;
-      const tried = branch(node.tryBlock, before);
+      // the handler can be reached from between any two statements of the block
+      state = new Map(before);
+      let reachable = before;
+      let running = true;
+      for (const statement of node.tryBlock.statements) {
+        if (!running) break;
+        running = execute(statement);
+        reachable = merge(reachable, state);
+      }
+      const tried = running ? state : undefined;
       let caught: State | undefined;
-      if (node.catchClause) caught = branch(node.catchClause.block, tried ? merge(before, tried) : before);
+      if (node.catchClause) caught = branch(node.catchClause.block, reachable);
       const live = settle([tried, caught]);
       if (!node.finallyBlock) return live;
       if (!live) state = before;
@@ -912,7 +952,7 @@ export function createInterpreter(context: Context) {
     }
     if (ts.isFunctionDeclaration(node)) walkFunction(node);
     else if (ts.isClassDeclaration(node)) walkClass(node);
-    else if (ts.isLabeledStatement(node)) return execute(node.statement);
+    else if (ts.isLabeledStatement(node)) return labelled(node);
     else if (ts.isExportAssignment(node)) evaluate(node.expression);
     else if (ts.isModuleDeclaration(node) && node.body && ts.isModuleBlock(node.body))
       return execute(node.body);
@@ -923,6 +963,7 @@ export function createInterpreter(context: Context) {
     analyzeFile(file: ts.SourceFile): void {
       state = new Map();
       exits = [];
+      labels = [];
       frame = { returns: [], exits: [] };
       summarySinks = undefined;
       for (const statement of file.statements) execute(statement);
