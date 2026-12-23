@@ -1,0 +1,458 @@
+import ts from "typescript";
+import { stepAt } from "../findings/collector.ts";
+import { propertyName, unwrap } from "../project/origin.ts";
+import type { Confidence, PathStep } from "../types.ts";
+import type { Context } from "./context.ts";
+import { assign, type Flow, join, lookup, lowest, type State, sameState, union } from "./flow.ts";
+
+const KNOWN_METHODS = new Set([
+  "concat",
+  "trim",
+  "toLowerCase",
+  "toUpperCase",
+  "slice",
+  "substring",
+  "split",
+  "join",
+  "toString",
+]); // prettier-ignore
+const KNOWN_FUNCTIONS = new Set(["global:String", "path:join", "path:resolve", "path:normalize"]);
+const ELEMENT_CALLBACKS = new Set(["map", "forEach", "filter", "reduce", "then"]);
+const MUTATORS = new Set(["push", "unshift", "add", "set", "append"]);
+const MAX_LOOP_PASSES = 5;
+
+const ASSIGNMENTS = new Set([
+  ts.SyntaxKind.EqualsToken,
+  ts.SyntaxKind.PlusEqualsToken,
+  ts.SyntaxKind.BarBarEqualsToken,
+  ts.SyntaxKind.AmpersandAmpersandEqualsToken,
+  ts.SyntaxKind.QuestionQuestionEqualsToken,
+]);
+const PASSING = new Set([
+  ts.SyntaxKind.PlusToken,
+  ts.SyntaxKind.BarBarToken,
+  ts.SyntaxKind.AmpersandAmpersandToken,
+  ts.SyntaxKind.QuestionQuestionToken,
+  ts.SyntaxKind.CommaToken,
+]);
+
+export function analyzeFile(file: ts.SourceFile, context: Context): void {
+  const { origins, limits } = context;
+
+  /** Where `break` and `continue` leave their state, innermost last. */
+  let exits: State[][] = [];
+  let state: State = new Map();
+
+  const capped = (steps: PathStep[]) =>
+    steps.length <= limits.maxPathSteps ? steps : [...steps.slice(0, limits.maxPathSteps - 1), steps.at(-1)!];
+
+  const extend = (flows: Flow[], node: ts.Node): Flow[] => {
+    if (flows.length === 0) return flows;
+    const step = stepAt(node);
+    return flows.map((flow) => {
+      const last = flow.steps.at(-1)!;
+      return last.file === step.file && last.line === step.line
+        ? flow
+        : { ...flow, steps: capped([...flow.steps, step]) };
+    });
+  };
+  const degrade = (flows: Flow[], confidence: Confidence) =>
+    flows.map((flow) => ({ ...flow, confidence: lowest(flow.confidence, confidence) }));
+
+  /** `a.b["c"]` as a state key, or undefined when the expression is not a plain path. */
+  function keyOf(expression: ts.Expression): string | undefined {
+    const node = unwrap(expression);
+    if (ts.isIdentifier(node)) {
+      const declaration = origins.declarationOf(node);
+      return declaration ? String(context.idOf(declaration)) : `g:${node.text}`;
+    }
+    if (node.kind === ts.SyntaxKind.ThisKeyword) return "this";
+    let name: string | undefined;
+    if (ts.isPropertyAccessExpression(node)) name = node.name.text;
+    else if (ts.isElementAccessExpression(node)) name = propertyName(node.argumentExpression);
+    else return undefined;
+    const base = keyOf((node as ts.PropertyAccessExpression).expression);
+    return base === undefined || name === undefined ? undefined : `${base}.${name}`;
+  }
+
+  /** Source flows for each key that has been read as a source, so joins can restore them. */
+  const sourceFlows = new Map<string, Flow[]>();
+  const fallback = (key: string) => sourceFlows.get(key) ?? [];
+  const merge = (a: State, b: State) => join(a, b, fallback);
+
+  function read(node: ts.Expression): Flow[] {
+    const key = keyOf(node);
+    if (key !== undefined) {
+      const own = state.get(key);
+      const inside = [...state].flatMap(([k, flows]) => (k.startsWith(`${key}.`) ? flows : []));
+      if (own) return union(own, inside);
+      if (key.includes(".")) {
+        const outer = lookup(state, key);
+        if (outer?.length) return outer;
+      }
+    }
+    const source = context.sourceOf(node);
+    if (source) {
+      const step = stepAt(node);
+      const flows: Flow[] = [
+        {
+          source: { kind: "external", id: `${step.file}:${step.line}:${step.text}` },
+          cleared: new Set(),
+          confidence: source.confidence,
+          steps: [step],
+        },
+      ];
+      if (key !== undefined) sourceFlows.set(key, flows);
+      return flows;
+    }
+    if (key !== undefined) {
+      return union(...[...state].flatMap(([k, flows]) => (k.startsWith(`${key}.`) ? [flows] : [])));
+    }
+    return [];
+  }
+
+  function bind(name: ts.BindingName, flows: Flow[], from: ts.Expression | undefined, at: ts.Node): void {
+    if (ts.isIdentifier(name)) {
+      const declaration = name.parent as ts.Declaration;
+      assign(state, String(context.idOf(declaration)), extend(flows, at));
+      return;
+    }
+    const base = from && keyOf(from);
+    name.elements.forEach((element, index) => {
+      if (ts.isOmittedExpression(element)) return;
+      let value = flows;
+      const property = ts.isObjectBindingPattern(name)
+        ? propertyName(element.propertyName ?? element.name)
+        : String(index);
+      if (from && property !== undefined && !element.dotDotDotToken) {
+        const source = context.sourceOf(from);
+        const known = base === undefined ? undefined : state.get(`${base}.${property}`);
+        if (known) value = known;
+        else if (!source && flows.length === 0 && ts.isObjectBindingPattern(name)) {
+          // const { body } = req
+          const access = base !== undefined && sourceFlows.get(`${base}.${property}`);
+          value = access || destructuredSource(from, property) || flows;
+        }
+      }
+      if (element.initializer) value = union(value, evaluate(element.initializer));
+      bind(element.name, value, undefined, at);
+    });
+  }
+
+  /** `const { body } = req` reads `req.body` without spelling it. */
+  function destructuredSource(from: ts.Expression, property: string): Flow[] | undefined {
+    const access = ts.factory.createPropertyAccessExpression(from, property);
+    ts.setTextRange(access, from);
+    (access as { parent: ts.Node }).parent = from.parent;
+    const source = context.sourceOf(access);
+    if (!source) return undefined;
+    const step = stepAt(from);
+    return [
+      {
+        source: { kind: "external", id: `${step.file}:${step.line}:${step.text}.${property}` },
+        cleared: new Set(),
+        confidence: source.confidence,
+        steps: [step],
+      },
+    ];
+  }
+
+  function write(target: ts.Expression, flows: Flow[], at: ts.Node): void {
+    const node = unwrap(target);
+    if (ts.isArrayLiteralExpression(node)) {
+      for (const element of node.elements) write(element, flows, at);
+      return;
+    }
+    if (ts.isObjectLiteralExpression(node)) {
+      for (const property of node.properties)
+        if (ts.isShorthandPropertyAssignment(property)) write(property.name, flows, at);
+        else if (ts.isPropertyAssignment(property)) write(property.initializer, flows, at);
+      return;
+    }
+    const key = keyOf(node);
+    if (key !== undefined) assign(state, key, extend(flows, at));
+    else if (ts.isElementAccessExpression(node)) {
+      // list[i] = value taints the whole container
+      const base = keyOf(node.expression);
+      if (base !== undefined) assign(state, base, union(lookup(state, base) ?? [], extend(flows, at)));
+    }
+  }
+
+  function walkFunction(fn: ts.FunctionLikeDeclaration, parameters: Flow[][] = []): void {
+    if (!fn.body) return;
+    const saved = { state, exits };
+    state = new Map(state);
+    exits = [];
+    fn.parameters.forEach((parameter, index) => {
+      const flows = parameters[index];
+      if (flows?.length) bind(parameter.name, flows, undefined, parameter);
+    });
+    if (ts.isBlock(fn.body)) execute(fn.body);
+    else evaluate(fn.body);
+    ({ state, exits } = saved);
+  }
+
+  function walkClass(node: ts.ClassLikeDeclaration): void {
+    for (const member of node.members) {
+      if (ts.isPropertyDeclaration(member) && member.initializer) evaluate(member.initializer);
+      else if (ts.isFunctionLike(member)) walkFunction(member as ts.FunctionLikeDeclaration);
+    }
+  }
+
+  function call(node: ts.CallExpression | ts.NewExpression): Flow[] {
+    const callee = unwrap(node.expression);
+    const method = ts.isPropertyAccessExpression(callee) ? callee.name.text : undefined;
+    let receiver: Flow[] = [];
+    if (ts.isPropertyAccessExpression(callee) || ts.isElementAccessExpression(callee))
+      receiver = evaluate(callee.expression);
+    else if (!ts.isIdentifier(callee)) evaluate(callee);
+
+    const nodes = [...(node.arguments ?? [])];
+    const origin = origins.originOf(callee);
+    const elementCallback = method !== undefined && ELEMENT_CALLBACKS.has(method);
+
+    const args = nodes.map((argument) => {
+      const value = unwrap(argument);
+      if (!ts.isArrowFunction(value) && !ts.isFunctionExpression(value)) return evaluate(argument);
+      const parameters = !elementCallback ? [] : method === "reduce" ? [[], receiver] : [receiver];
+      walkFunction(value, parameters);
+      return [];
+    });
+
+    for (const { rule, sink } of (origin && context.callSinks.get(origin)) || []) {
+      for (const index of sink.args) {
+        for (const flow of args[index] ?? []) {
+          if (flow.cleared.has(rule.id) || flow.source.kind !== "external") continue;
+          context.collector.add({
+            rule,
+            sink,
+            node,
+            confidence: flow.confidence,
+            path: capped([...flow.steps, stepAt(node)]),
+          });
+        }
+      }
+    }
+
+    const everything = union(receiver, ...args);
+    if (method && MUTATORS.has(method) && ts.isPropertyAccessExpression(callee)) {
+      const key = keyOf(callee.expression);
+      const added = union(...args);
+      if (key !== undefined && added.length) assign(state, key, union(receiver, added));
+    }
+    if (origin && KNOWN_FUNCTIONS.has(origin)) return everything;
+    if ((method && KNOWN_METHODS.has(method)) || elementCallback) return everything;
+    return degrade(everything, "low");
+  }
+
+  function evaluate(expression: ts.Expression): Flow[] {
+    const node = expression;
+    if (ts.isIdentifier(node)) return read(node);
+    if (ts.isPropertyAccessExpression(node)) {
+      if (keyOf(node) === undefined) {
+        const base = evaluate(node.expression);
+        return union(read(node), base);
+      }
+      return read(node);
+    }
+    if (ts.isElementAccessExpression(node)) {
+      evaluate(node.argumentExpression);
+      return keyOf(node) === undefined ? union(read(node), evaluate(node.expression)) : read(node);
+    }
+    if (ts.isAwaitExpression(node) || ts.isParenthesizedExpression(node) || ts.isAsExpression(node))
+      return evaluate(node.expression);
+    if (ts.isNonNullExpression(node) || ts.isSatisfiesExpression(node) || ts.isSpreadElement(node))
+      return evaluate(node.expression);
+    if (ts.isTemplateExpression(node))
+      return union(...node.templateSpans.map((span) => evaluate(span.expression)));
+    if (ts.isTaggedTemplateExpression(node)) {
+      evaluate(node.tag);
+      return ts.isTemplateExpression(node.template) ? degrade(evaluate(node.template), "low") : [];
+    }
+    if (ts.isBinaryExpression(node)) {
+      const operator = node.operatorToken.kind;
+      if (ASSIGNMENTS.has(operator)) {
+        const right = evaluate(node.right);
+        const value = operator === ts.SyntaxKind.EqualsToken ? right : union(evaluate(node.left), right);
+        write(node.left, value, node);
+        return value;
+      }
+      const left = evaluate(node.left);
+      const right = evaluate(node.right);
+      if (operator === ts.SyntaxKind.CommaToken) return right;
+      return PASSING.has(operator) ? union(left, right) : [];
+    }
+    if (ts.isConditionalExpression(node)) {
+      evaluate(node.condition);
+      const before = new Map(state);
+      const whenTrue = evaluate(node.whenTrue);
+      const afterTrue = state;
+      state = before;
+      const whenFalse = evaluate(node.whenFalse);
+      state = merge(afterTrue, state);
+      return union(whenTrue, whenFalse);
+    }
+    if (ts.isCallExpression(node) || ts.isNewExpression(node)) return call(node);
+    if (ts.isObjectLiteralExpression(node)) {
+      return union(
+        ...node.properties.map((property) => {
+          if (ts.isPropertyAssignment(property)) return evaluate(property.initializer);
+          if (ts.isShorthandPropertyAssignment(property)) return read(property.name);
+          if (ts.isSpreadAssignment(property)) return evaluate(property.expression);
+          walkFunction(property);
+          return [];
+        }),
+      );
+    }
+    if (ts.isArrayLiteralExpression(node)) return union(...node.elements.map(evaluate));
+    if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+      walkFunction(node);
+      return [];
+    }
+    if (ts.isClassExpression(node)) {
+      walkClass(node);
+      return [];
+    }
+    // literals, typeof, !x, -x, x++: nothing flows out, but the operands still run
+    ts.forEachChild(node, (child) => {
+      if (ts.isExpression(child)) evaluate(child);
+    });
+    return [];
+  }
+
+  /** Runs one of the branches from a copy of the current state; undefined means it left. */
+  function branch(statement: ts.Statement | undefined, from: State): State | undefined {
+    state = new Map(from);
+    const live = statement ? execute(statement) : true;
+    return live ? state : undefined;
+  }
+
+  function settle(states: (State | undefined)[]): boolean {
+    const alive = states.filter((s) => s !== undefined);
+    if (alive.length === 0) return false;
+    state = alive.reduce(merge);
+    return true;
+  }
+
+  function loop(body: ts.Statement, each: () => void): boolean {
+    const collected: State[] = [];
+    exits.push(collected);
+    let current = state;
+    for (let pass = 0; pass < MAX_LOOP_PASSES; pass++) {
+      state = new Map(current);
+      each();
+      const live = execute(body);
+      const next = [live ? state : undefined, ...collected.splice(0)]
+        .filter((s) => s !== undefined)
+        .reduce(merge, current);
+      const stable = sameState(next, current);
+      current = next;
+      if (stable) break;
+    }
+    exits.pop();
+    state = current;
+    return true;
+  }
+
+  function declare(list: ts.VariableDeclarationList): void {
+    for (const declaration of list.declarations) {
+      const { initializer, name } = declaration;
+      if (!initializer) continue;
+      bind(name, evaluate(initializer), initializer, declaration);
+    }
+  }
+
+  /** Returns false when control leaves (return, throw, break, continue, process.exit). */
+  function execute(node: ts.Statement): boolean {
+    if (ts.isBlock(node) || ts.isModuleBlock(node)) {
+      let live = true;
+      for (const statement of node.statements) {
+        if (live) live = execute(statement);
+        else if (ts.isFunctionDeclaration(statement)) execute(statement); // hoisted
+      }
+      return live;
+    }
+    if (ts.isVariableStatement(node)) {
+      declare(node.declarationList);
+      return true;
+    }
+    if (ts.isExpressionStatement(node)) {
+      evaluate(node.expression);
+      const expression = unwrap(node.expression);
+      return !(
+        ts.isCallExpression(expression) && origins.originOf(expression.expression) === "global:process.exit"
+      );
+    }
+    if (ts.isReturnStatement(node) || ts.isThrowStatement(node)) {
+      if (node.expression) evaluate(node.expression);
+      return false;
+    }
+    if (ts.isBreakStatement(node) || ts.isContinueStatement(node)) {
+      exits.at(-1)?.push(new Map(state));
+      return false;
+    }
+    if (ts.isIfStatement(node)) {
+      evaluate(node.expression);
+      const before = state;
+      return settle([branch(node.thenStatement, before), branch(node.elseStatement, before)]);
+    }
+    if (ts.isSwitchStatement(node)) {
+      evaluate(node.expression);
+      const before = state;
+      const collected: State[] = [];
+      exits.push(collected);
+      let fallthrough: State | undefined;
+      for (const clause of node.caseBlock.clauses) {
+        state = fallthrough ? merge(fallthrough, before) : new Map(before);
+        if (ts.isCaseClause(clause)) evaluate(clause.expression);
+        let live = true;
+        for (const statement of clause.statements) if (live) live = execute(statement);
+        fallthrough = live ? state : undefined;
+      }
+      exits.pop();
+      const fallsOut = node.caseBlock.clauses.some(ts.isDefaultClause) ? undefined : before;
+      return settle([fallthrough, fallsOut, ...collected]);
+    }
+    if (ts.isForStatement(node)) {
+      if (node.initializer) {
+        if (ts.isVariableDeclarationList(node.initializer)) declare(node.initializer);
+        else evaluate(node.initializer);
+      }
+      return loop(node.statement, () => {
+        if (node.condition) evaluate(node.condition);
+        if (node.incrementor) evaluate(node.incrementor);
+      });
+    }
+    if (ts.isForOfStatement(node) || ts.isForInStatement(node)) {
+      const source = evaluate(node.expression);
+      const flows = ts.isForOfStatement(node) ? source : [];
+      return loop(node.statement, () => {
+        if (ts.isVariableDeclarationList(node.initializer))
+          for (const declaration of node.initializer.declarations)
+            bind(declaration.name, flows, undefined, node);
+        else write(node.initializer, flows, node);
+      });
+    }
+    if (ts.isWhileStatement(node) || ts.isDoStatement(node))
+      return loop(node.statement, () => void evaluate(node.expression));
+    if (ts.isTryStatement(node)) {
+      const before = state;
+      const tried = branch(node.tryBlock, before);
+      let caught: State | undefined;
+      if (node.catchClause) caught = branch(node.catchClause.block, tried ? merge(before, tried) : before);
+      const live = settle([tried, caught]);
+      if (!node.finallyBlock) return live;
+      if (!live) state = before;
+      return execute(node.finallyBlock) && live;
+    }
+    if (ts.isFunctionDeclaration(node)) walkFunction(node);
+    else if (ts.isClassDeclaration(node)) walkClass(node);
+    else if (ts.isLabeledStatement(node)) return execute(node.statement);
+    else if (ts.isExportAssignment(node)) evaluate(node.expression);
+    else if (ts.isModuleDeclaration(node) && node.body && ts.isModuleBlock(node.body))
+      return execute(node.body);
+    return true;
+  }
+
+  for (const statement of file.statements) execute(statement);
+}

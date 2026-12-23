@@ -12,6 +12,8 @@ export interface Project {
   /** Files to analyse, in input order. */
   sources: ts.SourceFile[];
   skipped: SkippedFile[];
+  /** The input file an import specifier points to, if it points into the input. */
+  resolve(specifier: string, from: ts.SourceFile): ts.SourceFile | undefined;
 }
 
 const normalize = (path: string) =>
@@ -125,5 +127,9 @@ export function createProject(
     if (source && program.getSyntacticDiagnostics(source).length === 0) sources.push(source);
     else skipped.push({ file: name.slice(1), reason: "syntax error" });
   }
-  return { program, checker: program.getTypeChecker(), sources, skipped };
+  const resolve = (specifier: string, from: ts.SourceFile) => {
+    const target = ts.resolveModuleName(specifier, from.fileName, options, host).resolvedModule;
+    return target && program.getSourceFile(target.resolvedFileName);
+  };
+  return { program, checker: program.getTypeChecker(), sources, skipped, resolve };
 }
