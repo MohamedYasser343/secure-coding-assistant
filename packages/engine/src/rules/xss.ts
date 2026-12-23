@@ -28,6 +28,16 @@ function declaredType(call: ts.CallExpression): string | undefined {
   return written(header?.initializer);
 }
 
+/** An HTML type that some call inside `node` declares on `receiver`. */
+function htmlTypeWithin(node: ts.Node, receiver: string): string | undefined {
+  if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+    const type = declaredType(node);
+    const target = node.expression.expression.getText().split(".")[0];
+    if (type !== undefined && target === receiver && HTML_TYPE.test(type)) return type;
+  }
+  return ts.forEachChild(node, (child) => htmlTypeWithin(child, receiver));
+}
+
 /** The content type in force at `node`: from its own chain, or from a statement that always runs first. */
 function contentType(node: ts.Node): string | undefined {
   // res.type("text/plain").send(...)
@@ -46,7 +56,12 @@ function contentType(node: ts.Node): string | undefined {
     if (!ts.isBlock(parent) && !ts.isSourceFile(parent)) continue;
     const earlier = parent.statements.slice(0, parent.statements.indexOf(current as ts.Statement));
     for (const statement of earlier.reverse()) {
-      if (!ts.isExpressionStatement(statement)) continue;
+      if (!ts.isExpressionStatement(statement)) {
+        // inside a branch or a loop it may or may not run, so only an HTML type counts
+        const html = htmlTypeWithin(statement, receiver.text);
+        if (html !== undefined) return html;
+        continue;
+      }
       for (
         let call: ts.Node = statement.expression;
         ts.isCallExpression(call) && ts.isPropertyAccessExpression(call.expression);

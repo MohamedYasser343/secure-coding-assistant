@@ -1,10 +1,17 @@
-import type { Rule, SinkSpec } from "./types.ts";
+import ts from "typescript";
+import { unwrap } from "../project/origin.ts";
+import type { Rule, SinkContext, SinkSpec } from "./types.ts";
 import { fixedDestination } from "./url.ts";
+
+/** `window.location = saved`, or a copy of it: putting the object back is not going to an address. */
+const isLocationObject = ({ value, origins }: SinkContext) =>
+  ts.isObjectLiteralExpression(unwrap(value)) ||
+  /^global:(?:document\.)?location$/.test(origins.originOf(unwrap(value)) ?? "");
 
 const base = {
   cwe: 601,
   severity: "medium",
-  when: (context) => !fixedDestination(context),
+  when: (context) => !isLocationObject(context) && !fixedDestination(context),
 } satisfies Partial<SinkSpec>;
 
 export const openRedirect: Rule = {

@@ -14,6 +14,8 @@ export interface ParamSink {
   cleared: ReadonlySet<RuleId | Fact>;
   confidence: Confidence;
   note?: string;
+  /** The sink matters only if one of these parameters carries input too: the other key of `t[a][b]`. */
+  also?: Flow[];
   /** Calls between this function and the sink. */
   hops: number;
 }
@@ -40,7 +42,7 @@ const MAX_PASSES = 3;
 const MAX_SINKS = 100;
 
 const sinkKey = (s: ParamSink) =>
-  `${s.param}:${s.entry.rule.id}:${s.node.pos}:${s.node.getSourceFile().fileName}:${[...s.cleared].sort()}`;
+  `${s.param}:${s.entry.rule.id}:${s.node.pos}:${s.node.getSourceFile().fileName}:${[...s.cleared].sort()}:${s.also?.map((f) => (f.source.kind === "param" ? f.source.index : "")).sort()}`;
 
 /** One entry per parameter and sink, however many routes lead there; the shortest route stands for it. */
 function distinct(sinks: ParamSink[]): ParamSink[] {

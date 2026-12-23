@@ -159,6 +159,7 @@ export function createInterpreter(context: Context) {
     value: ts.Expression,
     sinkArguments: readonly ts.Expression[],
     ceiling: Confidence = "high",
+    also?: Flow[],
   ): void {
     const shape = sink.kind === "call" && sink.pick ? shapes.get(unwrap(value)) : undefined;
     const reaching = shape
@@ -178,7 +179,7 @@ export function createInterpreter(context: Context) {
     const note = applies === "unknown" ? sink.note : undefined;
     for (const flow of live) {
       const confidence = applies === "unknown" ? "low" : lowest(flow.confidence, ceiling);
-      arrive({ rule, sink }, node, flow, confidence, capped([...flow.steps, stepAt(node)]), 0, note);
+      arrive({ rule, sink }, node, flow, confidence, capped([...flow.steps, stepAt(node)]), 0, note, also);
     }
   }
 
@@ -191,6 +192,7 @@ export function createInterpreter(context: Context) {
     path: PathStep[],
     hops: number,
     note: string | undefined,
+    also?: Flow[],
   ): void {
     const extra = note ? { note } : {};
     if (flow.source.kind === "external") {
@@ -206,6 +208,7 @@ export function createInterpreter(context: Context) {
         confidence,
         hops,
         ...extra,
+        ...(also ? { also } : {}),
       });
     }
   }
@@ -364,9 +367,12 @@ export function createInterpreter(context: Context) {
     if (!ts.isElementAccessExpression(outer) || hasNoPrototype(outer.expression)) return;
     const first = evaluate(outer.argumentExpression);
     for (const entry of context.computedSinks) {
-      if (!second.some((flow) => !flow.cleared.has(entry.rule.id))) continue;
+      const live = second.filter((flow) => !flow.cleared.has(entry.rule.id));
+      if (live.length === 0) continue;
       const value = outer.argumentExpression;
-      report(entry, at, first, value, [value]);
+      // while the second key is only a parameter, it is for the callers to say whether it is input
+      const also = live.every((flow) => flow.source.kind === "param") ? live : undefined;
+      report(entry, at, first, value, [value], "high", also);
     }
   }
 
@@ -548,6 +554,17 @@ export function createInterpreter(context: Context) {
   /** Applies a callee's summary to the arguments of one call, and returns what comes back. */
   function applySummary(summary: Summary, node: ts.Node, args: Flow[][], nodes: ts.Expression[]): Flow[] {
     for (const sink of summary.sinks) {
+      // `put(k, "fixed")` settles it; anything less certain keeps the finding
+      const written = sink.also?.every((other) => {
+        const argument = other.source.kind === "param" ? nodes[other.source.index] : undefined;
+        return !!argument && (ts.isStringLiteralLike(argument) || ts.isNumericLiteral(argument));
+      });
+      if (written) continue;
+      const needed = sink.also?.flatMap((other) =>
+        other.source.kind === "param" ? (args[other.source.index] ?? []) : [other],
+      );
+      const also =
+        needed?.length && needed.every((flow) => flow.source.kind === "param") ? needed : undefined;
       for (const flow of args[sink.param] ?? []) {
         if (flow.cleared.has(sink.entry.rule.id)) continue;
         const cleared = new Set([...flow.cleared, ...sink.cleared]);
@@ -555,7 +572,7 @@ export function createInterpreter(context: Context) {
         const hops = sink.hops + 1;
         const confidence = hops > limits.callDepth ? "low" : lowest(flow.confidence, sink.confidence);
         const path = capped([...flow.steps, stepAt(node), ...sink.steps]);
-        arrive(sink.entry, sink.node, { ...flow, cleared }, confidence, path, hops, sink.note);
+        arrive(sink.entry, sink.node, { ...flow, cleared }, confidence, path, hops, sink.note, also);
       }
     }
     // `assertAllowed(x);` proves something by returning at all
