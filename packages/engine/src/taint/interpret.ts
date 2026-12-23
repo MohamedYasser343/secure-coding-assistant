@@ -1,10 +1,12 @@
 import ts from "typescript";
 import { stepAt } from "../findings/collector.ts";
 import { propertyName, unwrap } from "../project/origin.ts";
-import type { Confidence, PathStep } from "../types.ts";
+import { RULES } from "../rules/registry.ts";
+import type { Confidence, PathStep, RuleId } from "../types.ts";
 import type { Context, Sink } from "./context.ts";
 import { assign, type Flow, join, lookup, lowest, type State, sameState, union } from "./flow.ts";
-import { type Clear, PROVEN_BY } from "./guards.ts";
+import { type Clear, type GuardEffect, PROVEN_BY } from "./guards.ts";
+import { createSummaries, type ParamGuard, type ParamSink, type Summary } from "./summaries.ts";
 
 const KNOWN_METHODS = new Set([
   "concat",
@@ -56,12 +58,24 @@ const PASSING = new Set([
   ts.SyntaxKind.CommaToken,
 ]);
 
-export function analyzeFile(file: ts.SourceFile, context: Context): void {
+const ALL_RULES: RuleId[] = RULES.map((rule) => rule.id);
+
+/** One function body being walked. */
+interface Frame {
+  returns: Flow[];
+  /** The state at every point the function comes back from, with the value it answers. */
+  exits: { answer: ts.Expression | undefined; state: State }[];
+}
+
+export function createInterpreter(context: Context) {
   const { origins, limits } = context;
 
   /** Where `break` and `continue` leave their state, innermost last. */
   let exits: State[][] = [];
   let state: State = new Map();
+  let frame: Frame = { returns: [], exits: [] };
+  /** Where parameter sinks go while a summary is being computed. */
+  let summarySinks: ParamSink[] | undefined;
 
   const capped = (steps: PathStep[]) =>
     steps.length <= limits.maxPathSteps ? steps : [...steps.slice(0, limits.maxPathSteps - 1), steps.at(-1)!];
@@ -115,20 +129,43 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
     sinkArguments: readonly ts.Expression[],
     ceiling: Confidence = "high",
   ): void {
-    const live = flows.filter((flow) => !flow.cleared.has(rule.id) && flow.source.kind === "external");
+    const live = flows.filter((flow) => !flow.cleared.has(rule.id));
     if (live.length === 0) return;
     const { dependencyVersion } = context;
     const applies =
       sink.when?.({ node, value, arguments: sinkArguments, origins, dependencyVersion }) ?? true;
     if (applies === false) return;
+    const note = applies === "unknown" ? sink.note : undefined;
     for (const flow of live) {
-      context.collector.add({
-        rule,
-        sink,
+      const confidence = applies === "unknown" ? "low" : lowest(flow.confidence, ceiling);
+      arrive({ rule, sink }, node, flow, confidence, capped([...flow.steps, stepAt(node)]), 0, note);
+    }
+  }
+
+  /** A dangerous flow at a sink: a finding, or part of the summary if it starts at a parameter. */
+  function arrive(
+    entry: Sink,
+    node: ts.Node,
+    flow: Flow,
+    confidence: Confidence,
+    path: PathStep[],
+    hops: number,
+    note: string | undefined,
+  ): void {
+    const extra = note ? { note } : {};
+    if (flow.source.kind === "external") {
+      context.collector.add({ rule: entry.rule, sink: entry.sink, node, confidence, path, ...extra });
+    } else {
+      const { index: param } = flow.source;
+      summarySinks?.push({
+        param,
+        entry,
         node,
-        confidence: applies === "unknown" ? "low" : lowest(flow.confidence, ceiling),
-        path: capped([...flow.steps, stepAt(node)]),
-        ...(applies === "unknown" && sink.note ? { note: sink.note } : {}),
+        steps: path,
+        cleared: flow.cleared,
+        confidence,
+        hops,
+        ...extra,
       });
     }
   }
@@ -165,13 +202,13 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
       const narrowed = flows.map((flow) => {
         const cleared = new Set([
           ...flow.cleared,
-          ...(rules === "all" ? [] : rules),
+          ...(rules === "all" ? ALL_RULES : rules),
           ...(fact ? [fact] : []),
         ]);
         for (const [one, two, rule] of PROVEN_BY) if (cleared.has(one) && cleared.has(two)) cleared.add(rule);
         return { ...flow, cleared };
       });
-      assign(state, key, rules === "all" ? [] : narrowed);
+      assign(state, key, narrowed);
     }
   }
 
@@ -303,18 +340,144 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
     for (const entry of context.computedSinks) report(entry, node, args[index!]!, value, nodes);
   }
 
-  function walkFunction(fn: ts.FunctionLikeDeclaration, parameters: Flow[][] = []): void {
-    if (!fn.body) return;
-    const saved = { state, exits };
+  function walkFunction(fn: ts.FunctionLikeDeclaration, parameters: Flow[][] = []): Frame {
+    const inner: Frame = { returns: [], exits: [] };
+    if (!fn.body) return inner;
+    const saved = { state, exits, frame };
     state = new Map(state);
     exits = [];
+    frame = inner;
     fn.parameters.forEach((parameter, index) => {
       const flows = parameters[index];
       if (flows?.length) bind(parameter.name, flows, undefined, parameter);
     });
-    if (ts.isBlock(fn.body)) execute(fn.body);
-    else evaluate(fn.body);
-    ({ state, exits } = saved);
+    if (ts.isBlock(fn.body)) {
+      if (execute(fn.body)) inner.exits.push({ answer: undefined, state });
+    } else {
+      inner.returns.push(...evaluate(fn.body));
+      inner.exits.push({ answer: fn.body, state });
+    }
+    ({ state, exits, frame } = saved);
+    return inner;
+  }
+
+  const FALSY = new Set([ts.SyntaxKind.FalseKeyword, ts.SyntaxKind.NullKeyword]);
+  const answersNo = (answer: ts.Expression | undefined) =>
+    !!answer && (FALSY.has(answer.kind) || /^(?:undefined|0)$/.test(answer.getText()));
+
+  /** The rules a parameter is proven safe for in one exit state; none if it was reassigned. */
+  function provenFor(exit: State, key: string, index: number): RuleId[] {
+    const own = (lookup(exit, key) ?? []).filter(
+      (flow) => flow.source.kind === "param" && flow.source.index === index,
+    );
+    if (own.length === 0) return [];
+    return ALL_RULES.filter((rule) => own.every((flow) => flow.cleared.has(rule)));
+  }
+
+  function guardsOf(fn: ts.FunctionLikeDeclaration, walked: Frame): ParamGuard[] {
+    const guards: ParamGuard[] = [];
+    fn.parameters.forEach((parameter, index) => {
+      if (!ts.isIdentifier(parameter.name)) return;
+      const key = String(context.idOf(parameter));
+      const common = (states: State[]) =>
+        states.length === 0
+          ? []
+          : states
+              .map((s) => provenFor(s, key, index))
+              .reduce((a, b) => a.filter((rule) => b.includes(rule)));
+      const always = common(walked.exits.map((exit) => exit.state));
+      const yes = common(
+        walked.exits
+          .filter((exit) => !answersNo(exit.answer))
+          .map((exit) => {
+            if (!exit.answer) return exit.state;
+            const saved = state;
+            state = new Map(exit.state);
+            clear(context.guardEffect(exit.answer).whenTrue);
+            const after = state;
+            state = saved;
+            return after;
+          }),
+      );
+      if (always.length) guards.push({ param: index, rules: always, holdsWhen: "no-throw" });
+      if (yes.length) guards.push({ param: index, rules: yes, holdsWhen: "true" });
+    });
+    return guards;
+  }
+
+  const summarize = createSummaries((signature) => {
+    const fn = signature as ts.FunctionLikeDeclaration;
+    const saved = { state, exits, frame, summarySinks };
+    // A summary depends only on the function, not on where it was first called from.
+    state = new Map();
+    summarySinks = [];
+    const seeds = fn.parameters.map((parameter, index): Flow[] => [
+      {
+        source: { kind: "param", index, path: [] },
+        cleared: new Set(),
+        confidence: "high",
+        steps: [stepAt(parameter)],
+      },
+    ]);
+    const walked = walkFunction(fn, seeds);
+    const summary: Summary = {
+      sinks: summarySinks,
+      returns: union(walked.returns),
+      guards: guardsOf(fn, walked),
+    };
+    ({ state, exits, frame, summarySinks } = saved);
+    return summary;
+  });
+
+  /** The function of the input that `callee` refers to, if it can be told. */
+  function localFunction(callee: ts.Expression): ts.FunctionLikeDeclaration | undefined {
+    const value = origins.resolveValue(callee);
+    if (value?.kind !== "node" || !ts.isFunctionLike(value.node)) return undefined;
+    const fn = value.node as ts.FunctionLikeDeclaration;
+    return fn.body ? fn : undefined;
+  }
+
+  context.helperGuard = (node): GuardEffect => {
+    const fn = localFunction(node.expression);
+    const summary = fn && summarize(fn);
+    const whenTrue = (summary?.guards ?? []).flatMap(({ param, rules }): Clear[] => {
+      const target = node.arguments[param];
+      return target ? [{ target, rules }] : [];
+    });
+    return { whenTrue, whenFalse: [] };
+  };
+
+  /** Applies a callee's summary to the arguments of one call, and returns what comes back. */
+  function applySummary(summary: Summary, node: ts.Node, args: Flow[][], nodes: ts.Expression[]): Flow[] {
+    for (const sink of summary.sinks) {
+      for (const flow of args[sink.param] ?? []) {
+        if (flow.cleared.has(sink.entry.rule.id)) continue;
+        const cleared = new Set([...flow.cleared, ...sink.cleared]);
+        if (cleared.has(sink.entry.rule.id)) continue;
+        const hops = sink.hops + 1;
+        const confidence = hops > limits.callDepth ? "low" : lowest(flow.confidence, sink.confidence);
+        const path = capped([...flow.steps, stepAt(node), ...sink.steps]);
+        arrive(sink.entry, sink.node, { ...flow, cleared }, confidence, path, hops, sink.note);
+      }
+    }
+    // `assertAllowed(x);` proves something by returning at all
+    clear(
+      summary.guards.flatMap(({ param, rules, holdsWhen }): Clear[] => {
+        const target = nodes[param];
+        return target && holdsWhen === "no-throw" ? [{ target, rules }] : [];
+      }),
+    );
+    return union(
+      ...summary.returns.map((result): Flow[] => {
+        if (result.source.kind === "external") return [result];
+        return (args[result.source.index] ?? []).map((flow) => ({
+          ...flow,
+          cleared: new Set([...flow.cleared, ...result.cleared]),
+          confidence: lowest(flow.confidence, result.confidence),
+          steps: extend([flow], node)[0]!.steps,
+        }));
+      }),
+    );
   }
 
   function walkClass(node: ts.ClassLikeDeclaration): void {
@@ -366,6 +529,12 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
     }
 
     mergeCall(node, callee, args, nodes);
+
+    const local = ts.isCallExpression(node) ? localFunction(callee) : undefined;
+    const summary = local && summarize(local);
+    if (summary) return applySummary(summary, node, args, nodes);
+    // What a query or a request answers is not the text that was sent to it.
+    if (sinkKey && context.callSinks.has(sinkKey)) return [];
 
     const everything = union(receiver, ...args);
     if (method && MUTATORS.has(method) && ts.isPropertyAccessExpression(callee)) {
@@ -547,8 +716,13 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
         ts.isCallExpression(expression) && origins.originOf(expression.expression) === "global:process.exit"
       );
     }
-    if (ts.isReturnStatement(node) || ts.isThrowStatement(node)) {
-      if (node.expression) evaluate(node.expression);
+    if (ts.isReturnStatement(node)) {
+      if (node.expression) frame.returns.push(...evaluate(node.expression));
+      frame.exits.push({ answer: node.expression, state: new Map(state) });
+      return false;
+    }
+    if (ts.isThrowStatement(node)) {
+      evaluate(node.expression);
       return false;
     }
     if (ts.isBreakStatement(node) || ts.isContinueStatement(node)) {
@@ -622,5 +796,13 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
     return true;
   }
 
-  for (const statement of file.statements) execute(statement);
+  return {
+    analyzeFile(file: ts.SourceFile): void {
+      state = new Map();
+      exits = [];
+      frame = { returns: [], exits: [] };
+      summarySinks = undefined;
+      for (const statement of file.statements) execute(statement);
+    },
+  };
 }

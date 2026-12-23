@@ -41,7 +41,7 @@ function isStrictPattern(literal: string): boolean {
   return !/\\[SWD]|\[\^|[.|]/.test(unescaped);
 }
 
-export function createGuards(origins: Origins) {
+export function createGuards(origins: Origins, helper: (call: ts.CallExpression) => GuardEffect) {
   /** A list, set or map whose members are written out in the input. */
   function isConstantCollection(expression: ts.Expression): boolean {
     const value = origins.resolveValue(expression);
@@ -204,7 +204,10 @@ export function createGuards(origins: Origins) {
       const inner = guardEffect(node.operand);
       return { whenTrue: inner.whenFalse, whenFalse: inner.whenTrue };
     }
-    if (ts.isCallExpression(node)) return fromCall(node);
+    if (ts.isCallExpression(node)) {
+      const builtIn = fromCall(node);
+      return builtIn === NONE ? helper(node) : builtIn;
+    }
     if (!ts.isBinaryExpression(node)) return NONE;
     const operator = node.operatorToken.kind;
     if (operator === ts.SyntaxKind.AmpersandAmpersandToken) {

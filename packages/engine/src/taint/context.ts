@@ -4,7 +4,7 @@ import { createOrigins, type Origins } from "../project/origin.ts";
 import type { Project } from "../project/virtual.ts";
 import type { Rule, SinkSpec } from "../rules/types.ts";
 import type { Limits, RuleId } from "../types.ts";
-import { createGuards } from "./guards.ts";
+import { createGuards, type GuardEffect } from "./guards.ts";
 import { createMergeDetector } from "./merge.ts";
 import { createSources } from "./sources.ts";
 
@@ -18,6 +18,8 @@ export interface Context {
   checker: ts.TypeChecker;
   sources: ReturnType<typeof createSources>;
   guardEffect: ReturnType<typeof createGuards>;
+  /** What a call to a function of the input proves; set by the interpreter. */
+  helperGuard(call: ts.CallExpression): GuardEffect;
   /** Library escapers, by callee, and the rules each one makes a value safe for. */
   sanitizers: Map<string, RuleId[]>;
   limits: Limits;
@@ -60,11 +62,12 @@ export function createContext(
       sanitizers.set(callee, [...(sanitizers.get(callee) ?? []), rule.id]);
   const ids = new WeakMap<ts.Node, number>();
   let next = 1;
-  return {
+  const context: Context = {
     origins,
     checker: project.checker,
     sources: createSources(project, origins),
-    guardEffect: createGuards(origins),
+    guardEffect: createGuards(origins, (call) => context.helperGuard(call)),
+    helperGuard: () => ({ whenTrue: [], whenFalse: [] }),
     sanitizers,
     limits,
     collector,
@@ -83,4 +86,5 @@ export function createContext(
       return id;
     },
   };
+  return context;
 }

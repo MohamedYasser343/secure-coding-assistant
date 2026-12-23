@@ -4,7 +4,7 @@ import { patternScanner } from "./findings/patterns.ts";
 import { createProject } from "./project/virtual.ts";
 import { RULES } from "./rules/registry.ts";
 import { createContext } from "./taint/context.ts";
-import { analyzeFile } from "./taint/interpret.ts";
+import { createInterpreter } from "./taint/interpret.ts";
 import type { AnalyzeOptions, ScanResult, SourceFile } from "./types.ts";
 
 export { DEFAULT_LIMITS } from "./config.ts";
@@ -19,6 +19,7 @@ export function analyze(files: SourceFile[], options: AnalyzeOptions = {}): Scan
   const skipped = [...project.skipped];
   const scannedFiles: string[] = [];
   const scanPatterns = patternScanner(RULES, context.origins, collector);
+  const interpreter = createInterpreter(context);
   for (const source of project.sources) {
     const file = source.fileName.slice(1);
     if (options.timeoutMs !== undefined && Date.now() - started >= options.timeoutMs) {
@@ -27,7 +28,7 @@ export function analyze(files: SourceFile[], options: AnalyzeOptions = {}): Scan
     }
     try {
       scanPatterns(source);
-      analyzeFile(source, context);
+      interpreter.analyzeFile(source);
       scannedFiles.push(file);
     } catch (error) {
       skipped.push({ file, reason: `analysis failed: ${error instanceof Error ? error.message : error}` });
