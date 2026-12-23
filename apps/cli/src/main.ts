@@ -9,17 +9,23 @@ const FORMATS: Record<string, (result: ScanResult) => string> = { text: toText, 
 
 /** Analysed code must not be able to drive the terminal. */
 const printable = (text: string) => text.replace(/[^\P{Cc}\n\t]/gu, "?");
+/** A file name or a quoted line must not be able to start a line of the report. */
+const oneLine = (text: string) => text.replace(/[^\P{Cc}\t]/gu, "?");
 
 function toText(result: ScanResult): string {
   const lines = result.findings.flatMap((finding) => [
-    `${finding.severity.padEnd(8)}  ${finding.ruleId}  ${finding.file}:${finding.line}:${finding.column}  (${finding.confidence} confidence)`,
-    ...finding.path.map((step) => `    ${step.file}:${step.line}  ${step.text}`),
+    `${finding.severity.padEnd(8)}  ${finding.ruleId}  ${oneLine(finding.file)}:${finding.line}:${finding.column}  (${finding.confidence} confidence)`,
+    ...finding.path.map((step) => `    ${oneLine(step.file)}:${step.line}  ${oneLine(step.text)}`),
     `    fix: ${finding.explain.fix}`,
     ...(finding.note ? [`    note: ${finding.note}`] : []),
     "",
   ]);
-  lines.push(...result.suppressed.map((f) => `suppressed ${f.ruleId} ${f.file}:${f.line}: ${f.reason}`));
-  lines.push(...result.skipped.map((file) => `skipped ${file.file}: ${file.reason}`));
+  lines.push(
+    ...result.suppressed.map(
+      (f) => `suppressed ${f.ruleId} ${oneLine(f.file)}:${f.line}: ${oneLine(f.reason)}`,
+    ),
+  );
+  lines.push(...result.skipped.map((file) => `skipped ${oneLine(file.file)}: ${oneLine(file.reason)}`));
   lines.push(
     `${result.findings.length} finding(s), ${result.scannedFiles.length} file(s) scanned, ${result.skipped.length} skipped`,
   );

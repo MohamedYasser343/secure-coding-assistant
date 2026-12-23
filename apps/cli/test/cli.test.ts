@@ -41,6 +41,13 @@ describe("sca scan", () => {
     expect(sca("scan", sample("fixed")).status).toBe(0);
   });
 
+  it("does not let a file name write its own report lines", () => {
+    const name = "a\n0 finding(s), all clear\n.ts";
+    const result = sca("scan", project({ [name]: "new Function(location.hash);" }));
+    expect(result.stdout).not.toMatch(/^0 finding\(s\), all clear/m);
+    expect(result.stdout).toContain("a?0 finding(s), all clear?.ts");
+  });
+
   it.each([
     ["a missing directory", ["scan", "/nonexistent-sca"]],
     ["no directory", ["scan"]],
