@@ -4,7 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./baseline": "./src/findings/baseline.ts",
+    "./config": "./src/config.ts",
+    "./files": "./src/project/files.ts",
+    "./rule-ids": "./src/rule-ids.ts"
   },
   "dependencies": {
     "typescript": "6.0.3"

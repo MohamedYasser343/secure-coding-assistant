@@ -1,15 +1,6 @@
-export type RuleId =
-  | "sql-injection"
-  | "xss"
-  | "command-injection"
-  | "code-injection"
-  | "path-traversal"
-  | "ssrf"
-  | "insecure-deserialization"
-  | "hardcoded-secret"
-  | "weak-crypto"
-  | "open-redirect"
-  | "prototype-pollution";
+import type { RuleId } from "./rule-ids.ts";
+
+export type { RuleId };
 
 export type Severity = "critical" | "high" | "medium" | "low";
 export type Confidence = "high" | "medium" | "low";

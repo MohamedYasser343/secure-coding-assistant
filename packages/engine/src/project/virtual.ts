@@ -1,12 +1,11 @@
 import ts from "typescript";
 import type { AnalyzeOptions, Limits, SkippedFile, SourceFile } from "../types.ts";
+import { CODE, pathKind } from "./files.ts";
 
-const CODE = /\.(?:[cm]?[jt]s|[jt]sx)$/i;
 const JS = /\.(?:[cm]?js|jsx)$/i;
 const DECLARATION = /\.d\.[cm]?ts$/i;
 /** The walkers are recursive; anything nested deeper than this would exhaust the stack. */
 const MAX_DEPTH = 1000;
-const GENERATED_DIRS = new Set(["node_modules", "dist", "build", "out", "coverage", ".next", ".git"]);
 
 export interface Project {
   program: ts.Program;
@@ -42,7 +41,7 @@ function utf8Length(text: string): number {
 }
 
 function skipReason(path: string, content: string, limits: Limits, language: string): string | undefined {
-  if (path.split("/").some((part) => GENERATED_DIRS.has(part))) return "dependency or build output";
+  if (pathKind(path) !== "read") return "dependency or build output";
   if (content.length > limits.maxFileBytes || utf8Length(content) > limits.maxFileBytes)
     return `larger than ${limits.maxFileBytes} bytes`;
   if (content.includes("\0")) return "binary file";
