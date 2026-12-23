@@ -1,6 +1,6 @@
 import type ts from "typescript";
 import type { Origins } from "../project/origin.ts";
-import type { Explain, RuleId, Severity } from "../types.ts";
+import type { Confidence, Explain, RuleId, Severity } from "../types.ts";
 
 export interface SinkContext {
   /** The call, assignment or JSX attribute that is the sink. */
@@ -26,10 +26,25 @@ export type SinkSpec = {
   | { kind: "computed-write" }
 );
 
+export interface PatternContext {
+  origins: Origins;
+}
+
+export interface PatternMatch {
+  node: ts.Node;
+  cwe: number;
+  severity: Severity;
+  confidence: Confidence;
+  /** Text that must not appear anywhere in the result. */
+  secrets?: string[];
+}
+
 export interface Rule {
   id: RuleId;
   title: string;
   owasp: string | null;
-  detect: { kind: "taint"; sinks: SinkSpec[]; sanitizers: string[] };
+  detect:
+    | { kind: "taint"; sinks: SinkSpec[]; sanitizers: string[] }
+    | { kind: "pattern"; match(node: ts.Node, context: PatternContext): PatternMatch[] };
   explain: Explain;
 }

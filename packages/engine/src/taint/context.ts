@@ -46,6 +46,7 @@ export function createContext(
   const add = <T>(map: Map<string, T[]>, key: string, value: T) =>
     map.set(key, [...(map.get(key) ?? []), value]);
   for (const rule of rules) {
+    if (rule.detect.kind !== "taint") continue;
     for (const sink of rule.detect.sinks) {
       if (sink.kind === "call") add(callSinks, sink.callee, { rule, sink });
       else if (sink.kind === "property-write") add(propertySinks, sink.property, { rule, sink });
@@ -55,7 +56,7 @@ export function createContext(
   }
   const sanitizers: Context["sanitizers"] = new Map();
   for (const rule of rules)
-    for (const callee of rule.detect.sanitizers)
+    for (const callee of rule.detect.kind === "taint" ? rule.detect.sanitizers : [])
       sanitizers.set(callee, [...(sanitizers.get(callee) ?? []), rule.id]);
   const ids = new WeakMap<ts.Node, number>();
   let next = 1;

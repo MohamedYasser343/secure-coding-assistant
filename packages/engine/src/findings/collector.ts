@@ -3,10 +3,11 @@ import type { Rule, SinkSpec } from "../rules/types.ts";
 import type { Confidence, Finding, PathStep } from "../types.ts";
 import { fingerprint } from "./fingerprint.ts";
 
-export const textOf = (node: ts.Node) => {
-  const text = node.getText().replace(/\s+/g, " ");
-  return text.length > 160 ? `${text.slice(0, 157)}...` : text;
-};
+/** Untruncated: a secret has to be found whole before the text is cut. */
+export const textOf = (node: ts.Node) => node.getText().replace(/\s+/g, " ");
+
+const MAX_TEXT = 160;
+const clip = (text: string) => (text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT - 3)}...` : text);
 
 export function stepAt(node: ts.Node): PathStep {
   const source = node.getSourceFile();
@@ -26,7 +27,7 @@ function enclosingName(node: ts.Node): string {
 
 interface Hit {
   rule: Rule;
-  sink: SinkSpec;
+  sink: Pick<SinkSpec, "cwe" | "severity">;
   node: ts.Node;
   confidence: Confidence;
   path: PathStep[];
@@ -37,8 +38,21 @@ const RANK: Record<Confidence, number> = { low: 0, medium: 1, high: 2 };
 
 export function createCollector() {
   const hits = new Map<string, Hit>();
+  /** Secret text to its mask. */
+  const secrets = new Map<string, string>();
+
+  /** Longest first, so that a secret inside another one does not leave part of it behind. */
+  const redact = (text: string) =>
+    [...secrets]
+      .sort(([a], [b]) => b.length - a.length)
+      .reduce((result, [secret, masked]) => result.replaceAll(secret, masked), text);
 
   return {
+    hide(secret: string, masked: string): void {
+      // the source writes line breaks as they are; step text has them collapsed
+      for (const form of [secret, secret.replace(/\s+/g, " ")]) if (form) secrets.set(form, masked);
+    },
+
     add(hit: Hit): void {
       const origin = hit.path[0]!;
       const key = [
@@ -66,7 +80,8 @@ export function createCollector() {
         const end = source.getLineAndCharacterOfPosition(node.getEnd());
         const file = source.fileName.slice(1);
         const enclosing = enclosingName(node);
-        const identity = [rule.id, file, enclosing, textOf(node)].join("|");
+        const sinkText = redact(textOf(node));
+        const identity = [rule.id, file, enclosing, sinkText].join("|");
         const occurrence = seen.get(identity) ?? 0;
         seen.set(identity, occurrence + 1);
         return {
@@ -81,10 +96,10 @@ export function createCollector() {
           column: start.character + 1,
           endLine: end.line + 1,
           endColumn: end.character + 1,
-          path,
+          path: path.map((step) => ({ ...step, text: clip(redact(step.text)) })),
           explain: rule.explain,
           ...(note ? { note } : {}),
-          fingerprint: fingerprint(rule.id, file, enclosing, textOf(node), occurrence),
+          fingerprint: fingerprint(rule.id, file, enclosing, sinkText, occurrence),
         };
       });
     },

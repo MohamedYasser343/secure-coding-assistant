@@ -1,5 +1,6 @@
 import { DEFAULT_LIMITS } from "./config.ts";
 import { createCollector } from "./findings/collector.ts";
+import { patternScanner } from "./findings/patterns.ts";
 import { createProject } from "./project/virtual.ts";
 import { RULES } from "./rules/registry.ts";
 import { createContext } from "./taint/context.ts";
@@ -17,6 +18,7 @@ export function analyze(files: SourceFile[], options: AnalyzeOptions = {}): Scan
   const context = createContext(project, RULES, limits, collector);
   const skipped = [...project.skipped];
   const scannedFiles: string[] = [];
+  const scanPatterns = patternScanner(RULES, context.origins, collector);
   for (const source of project.sources) {
     const file = source.fileName.slice(1);
     if (options.timeoutMs !== undefined && Date.now() - started >= options.timeoutMs) {
@@ -24,6 +26,7 @@ export function analyze(files: SourceFile[], options: AnalyzeOptions = {}): Scan
       continue;
     }
     try {
+      scanPatterns(source);
       analyzeFile(source, context);
       scannedFiles.push(file);
     } catch (error) {
