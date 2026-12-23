@@ -27,8 +27,16 @@ export function createSources(project: Project, origins: Origins) {
     return value?.kind === "node" && ts.isFunctionLike(value.node) ? value.node : undefined;
   };
 
+  /** `window.onmessage = handler` listens just as `addEventListener("message", handler)` does. */
+  const assignsListener = (node: ts.BinaryExpression) =>
+    node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+    /^global:(?:(?:self|document)\.)?onmessage$/.test(origins.originOf(node.left) ?? "");
+
   const visit = (node: ts.Node) => {
-    if (ts.isCallExpression(node)) {
+    if (ts.isBinaryExpression(node) && assignsListener(node)) {
+      const found = functionOf(node.right);
+      if (found) messageListeners.add(found);
+    } else if (ts.isCallExpression(node)) {
       const callee = origins.originOf(node.expression);
       if (callee && ROUTE.test(callee)) {
         for (const argument of node.arguments.flatMap((a) =>

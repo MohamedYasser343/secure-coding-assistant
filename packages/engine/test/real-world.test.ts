@@ -21,3 +21,13 @@ describe("export lists", () => {
     expect(ids({ "db.ts": DB + exported, "app.ts": app(load, use) })).toEqual(["sql-injection"]);
   });
 });
+
+describe("message events", () => {
+  it.each([
+    ["window.onmessage", "window.onmessage = (event) => { document.body.innerHTML = event.data; };"],
+    ["self.onmessage", "self.onmessage = function (event) { eval(event.data); };"],
+    ["onmessage", "onmessage = (event) => { eval(event.data); };"],
+  ])("treats the data of %s as input", (_name, code) => {
+    expect(scan({ "a.js": code }).findings).toHaveLength(1);
+  });
+});
