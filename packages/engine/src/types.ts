@@ -69,4 +69,9 @@ export interface AnalyzeOptions {
   language?: "javascript" | "typescript" | "auto";
   limits?: Partial<Limits>;
   timeoutMs?: number;
+  /**
+   * Report on this file only, walking just the files that can matter for it. Every file is still
+   * pattern-scanned, so that secrets stay masked. `skipped` is that of the whole project.
+   */
+  focus?: string;
 }

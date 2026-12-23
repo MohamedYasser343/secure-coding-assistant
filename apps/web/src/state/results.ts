@@ -60,7 +60,10 @@ export function applyLive(results: Results, next: ScanResult, file?: string): Re
     findings: [...previous.findings.filter(others), ...next.findings],
     suppressed: [...previous.suppressed.filter(others), ...next.suppressed],
     scannedFiles: [...new Set([...previous.scannedFiles, ...next.scannedFiles])],
-    skipped: previous.skipped.filter((s) => s.file !== file),
+    skipped: [
+      ...previous.skipped.filter((s) => s.file !== file),
+      ...next.skipped.filter((s) => s.file === file),
+    ],
     durationMs: next.durationMs,
   };
   // an edit can change what is reported elsewhere, which this check did not look at

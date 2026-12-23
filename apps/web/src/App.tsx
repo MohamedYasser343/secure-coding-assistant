@@ -8,7 +8,7 @@ import { Detail } from "./findings/Detail.tsx";
 import { List } from "./findings/List.tsx";
 import { Start } from "./Start.tsx";
 import { type Project, toSources } from "./state/project.ts";
-import { applyScan, EMPTY, importBaseline, type Results, resolved } from "./state/results.ts";
+import { applyLive, applyScan, EMPTY, importBaseline, type Results, resolved } from "./state/results.ts";
 import { Pickers } from "./upload/Pickers.tsx";
 import type { Upload } from "./upload/types.ts";
 import { createScanner } from "./worker/client.ts";
@@ -25,6 +25,10 @@ interface Opened extends Project {
 
 const MAX_REPORT_BYTES = 20 * 1024 * 1024;
 const TABS = ["findings", "code", "detail"] as const;
+/** How long typing has to stop before the code is checked. */
+const TYPING_PAUSE_MS = 400;
+/** Up to this long a full scan, a live check is a full scan; beyond it, only the edited file. */
+const LIVE_FULL_MS = 500;
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -56,6 +60,15 @@ export function App() {
   /** What the last explicit Scan looked at. */
   const scanned = useRef<{ files: Project["files"]; language: Language; result: ScanResult }>(undefined);
 
+  /** Edited since the last result on screen. */
+  const pending = useRef(new Set<string>());
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const fullScanMs = useRef(0);
+  const settle = () => {
+    clearTimeout(timer.current);
+    pending.current.clear();
+  };
+
   useEffect(() => {
     document.documentElement.dataset["theme"] = theme;
   }, [theme]);
@@ -68,6 +81,8 @@ export function App() {
   const open = (upload: Upload, example?: Example) => {
     if (!upload.files.size) throw new Error("no JavaScript or TypeScript file was found");
     scanner.cancel();
+    settle();
+    fullScanMs.current = 0;
     const id = ++projects.current;
     change({ id, files: upload.files, uploadSkipped: upload.skipped, ...(example ? { example } : {}) });
     scanned.current = undefined;
@@ -94,11 +109,13 @@ export function App() {
   /** An explicit scan; `undefined` if it was overtaken, cancelled or failed. */
   const scan = async (): Promise<ScanResult | undefined> => {
     const target = latest.current!;
+    settle();
     setError("");
     setBusy((n) => n + 1);
     try {
       const result = await scanner.scan(toSources(target), { language });
       if (result === "superseded" || latest.current!.id !== target.id) return undefined;
+      fullScanMs.current = result.durationMs;
       result.skipped.push(...target.uploadSkipped);
       scanned.current = { files: target.files, language, result };
       // what was edited meanwhile no longer matches its line numbers
@@ -135,10 +152,33 @@ export function App() {
     }
   };
 
+  /** A check of what was typed. It never moves what results are compared with. */
+  const check = async () => {
+    const target = latest.current!;
+    const [first, ...more] = pending.current;
+    if (first === undefined) return;
+    // two edited files, or a configuration file, can change anything
+    const focus = fullScanMs.current >= LIVE_FULL_MS && !more.length && CODE.test(first) ? first : undefined;
+    try {
+      const result = await scanner.scan(toSources(target), { language, ...(focus ? { focus } : {}) }, true);
+      // a newer edit has its own check coming
+      if (result === "superseded" || latest.current !== target) return;
+      pending.current.clear();
+      if (!focus) fullScanMs.current = result.durationMs;
+      result.skipped.push(...target.uploadSkipped);
+      setResults((r) => applyLive(r, result, focus));
+    } catch (reason) {
+      if (message(reason) !== "cancelled") setError(message(reason));
+    }
+  };
+
   const edit = (path: string, content: string) => {
     const current = latest.current!;
     if (current.files.get(path) === content) return;
     change({ ...current, files: new Map(current.files).set(path, content) });
+    pending.current.add(path);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(check, TYPING_PAUSE_MS);
   };
 
   const goTo = (at: { file: string; line: number; column: number }) => {
