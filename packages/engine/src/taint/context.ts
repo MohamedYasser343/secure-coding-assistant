@@ -3,13 +3,17 @@ import type { Collector } from "../findings/collector.ts";
 import { createOrigins, type Origins } from "../project/origin.ts";
 import type { Project } from "../project/virtual.ts";
 import type { Rule, SinkSpec } from "../rules/types.ts";
-import type { Limits } from "../types.ts";
+import type { Limits, RuleId } from "../types.ts";
+import { createGuards } from "./guards.ts";
 import { createSources } from "./sources.ts";
 
 export interface Context {
   origins: Origins;
   checker: ts.TypeChecker;
   sourceOf: ReturnType<typeof createSources>;
+  guardEffect: ReturnType<typeof createGuards>;
+  /** Library escapers, by callee, and the rules each one makes a value safe for. */
+  sanitizers: Map<string, RuleId[]>;
   limits: Limits;
   collector: Collector;
   callSinks: Map<string, { rule: Rule; sink: SinkSpec & { kind: "call" } }[]>;
@@ -33,12 +37,18 @@ export function createContext(
       callSinks.set(sink.callee, list);
     }
   }
+  const sanitizers: Context["sanitizers"] = new Map();
+  for (const rule of rules)
+    for (const callee of rule.detect.sanitizers)
+      sanitizers.set(callee, [...(sanitizers.get(callee) ?? []), rule.id]);
   const ids = new WeakMap<ts.Node, number>();
   let next = 1;
   return {
     origins,
     checker: project.checker,
     sourceOf: createSources(project, origins),
+    guardEffect: createGuards(origins),
+    sanitizers,
     limits,
     collector,
     callSinks,

@@ -260,6 +260,9 @@ export function createOrigins(project: Project) {
     }
     if (ts.isNewExpression(node)) {
       const callee = resolveValue(node.expression);
+      // `new Set([...])` keeps its members, for allowlist checks
+      if (callee?.kind === "external" && callee.module === "global" && callee.chain.join() === "Set")
+        return { kind: "node", node };
       if (callee?.kind === "external") return callee;
       return callee?.kind === "node" && ts.isClassLike(callee.node)
         ? { kind: "instance", node: callee.node }
@@ -267,6 +270,7 @@ export function createOrigins(project: Project) {
     }
     if (
       ts.isObjectLiteralExpression(node) ||
+      ts.isArrayLiteralExpression(node) ||
       ts.isFunctionExpression(node) ||
       ts.isArrowFunction(node) ||
       ts.isClassExpression(node)

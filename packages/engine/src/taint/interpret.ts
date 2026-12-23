@@ -4,6 +4,7 @@ import { propertyName, unwrap } from "../project/origin.ts";
 import type { Confidence, PathStep } from "../types.ts";
 import type { Context } from "./context.ts";
 import { assign, type Flow, join, lookup, lowest, type State, sameState, union } from "./flow.ts";
+import type { Clear } from "./guards.ts";
 
 const KNOWN_METHODS = new Set([
   "concat",
@@ -20,6 +21,14 @@ const KNOWN_FUNCTIONS = new Set(["global:String", "path:join", "path:resolve", "
 const ELEMENT_CALLBACKS = new Set(["map", "forEach", "filter", "reduce", "then"]);
 const MUTATORS = new Set(["push", "unshift", "add", "set", "append"]);
 const MAX_LOOP_PASSES = 5;
+const CONVERSIONS = new Set([
+  "global:Number",
+  "global:parseInt",
+  "global:parseFloat",
+  "global:Boolean",
+  "global:Number.parseInt",
+  "global:Number.parseFloat",
+]); // prettier-ignore
 
 const ASSIGNMENTS = new Set([
   ts.SyntaxKind.EqualsToken,
@@ -109,6 +118,32 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
       return union(...[...state].flatMap(([k, flows]) => (k.startsWith(`${key}.`) ? [flows] : [])));
     }
     return [];
+  }
+
+  /** Applies what a condition proved about the values it checked. */
+  function clear(clears: Clear[]): void {
+    for (const { target, rules } of clears) {
+      const key = keyOf(target);
+      if (key === undefined) continue;
+      const flows = read(target);
+      assign(
+        state,
+        key,
+        rules === "all"
+          ? []
+          : flows.map((flow) => ({ ...flow, cleared: new Set([...flow.cleared, ...rules]) })),
+      );
+    }
+  }
+
+  /** Evaluates `expression` as if `clears` hold, then joins that with the state before. */
+  function under(clears: Clear[], expression: ts.Expression): Flow[] {
+    const before = state;
+    state = new Map(before);
+    clear(clears);
+    const flows = evaluate(expression);
+    state = merge(before, state);
+    return flows;
   }
 
   function bind(name: ts.BindingName, flows: Flow[], from: ts.Expression | undefined, at: ts.Node): void {
@@ -240,6 +275,10 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
       const added = union(...args);
       if (key !== undefined && added.length) assign(state, key, union(receiver, added));
     }
+    if (origin && CONVERSIONS.has(origin)) return [];
+    const escapes = origin ? context.sanitizers.get(origin) : undefined;
+    if (escapes)
+      return everything.map((flow) => ({ ...flow, cleared: new Set([...flow.cleared, ...escapes]) }));
     if (origin && KNOWN_FUNCTIONS.has(origin)) return everything;
     if ((method && KNOWN_METHODS.has(method)) || elementCallback) return everything;
     return degrade(everything, "low");
@@ -278,16 +317,24 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
         return value;
       }
       const left = evaluate(node.left);
-      const right = evaluate(node.right);
+      const right =
+        operator === ts.SyntaxKind.AmpersandAmpersandToken
+          ? under(context.guardEffect(node.left).whenTrue, node.right)
+          : operator === ts.SyntaxKind.BarBarToken
+            ? under(context.guardEffect(node.left).whenFalse, node.right)
+            : evaluate(node.right);
       if (operator === ts.SyntaxKind.CommaToken) return right;
       return PASSING.has(operator) ? union(left, right) : [];
     }
     if (ts.isConditionalExpression(node)) {
       evaluate(node.condition);
+      const effect = context.guardEffect(node.condition);
       const before = new Map(state);
+      clear(effect.whenTrue);
       const whenTrue = evaluate(node.whenTrue);
       const afterTrue = state;
       state = before;
+      clear(effect.whenFalse);
       const whenFalse = evaluate(node.whenFalse);
       state = merge(afterTrue, state);
       return union(whenTrue, whenFalse);
@@ -321,8 +368,9 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
   }
 
   /** Runs one of the branches from a copy of the current state; undefined means it left. */
-  function branch(statement: ts.Statement | undefined, from: State): State | undefined {
+  function branch(statement: ts.Statement | undefined, from: State, clears: Clear[] = []): State | undefined {
     state = new Map(from);
+    clear(clears);
     const live = statement ? execute(statement) : true;
     return live ? state : undefined;
   }
@@ -394,7 +442,11 @@ export function analyzeFile(file: ts.SourceFile, context: Context): void {
     if (ts.isIfStatement(node)) {
       evaluate(node.expression);
       const before = state;
-      return settle([branch(node.thenStatement, before), branch(node.elseStatement, before)]);
+      const effect = context.guardEffect(node.expression);
+      return settle([
+        branch(node.thenStatement, before, effect.whenTrue),
+        branch(node.elseStatement, before, effect.whenFalse),
+      ]);
     }
     if (ts.isSwitchStatement(node)) {
       evaluate(node.expression);
