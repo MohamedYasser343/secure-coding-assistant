@@ -1,6 +1,7 @@
 import { DEFAULT_LIMITS } from "./config.ts";
 import { createCollector } from "./findings/collector.ts";
 import { patternScanner } from "./findings/patterns.ts";
+import { suppress } from "./findings/suppress.ts";
 import { createProject } from "./project/virtual.ts";
 import { RULES } from "./rules/registry.ts";
 import { createContext } from "./taint/context.ts";
@@ -8,6 +9,7 @@ import { createInterpreter } from "./taint/interpret.ts";
 import type { AnalyzeOptions, ScanResult, SourceFile } from "./types.ts";
 
 export { DEFAULT_LIMITS } from "./config.ts";
+export { resolvedSince } from "./findings/baseline.ts";
 export type * from "./types.ts";
 
 export function analyze(files: SourceFile[], options: AnalyzeOptions = {}): ScanResult {
@@ -36,8 +38,7 @@ export function analyze(files: SourceFile[], options: AnalyzeOptions = {}): Scan
   }
   return {
     version: 1,
-    findings: collector.findings(),
-    suppressed: [],
+    ...suppress(collector.findings(), project.sources),
     skipped,
     scannedFiles,
     durationMs: Date.now() - started,

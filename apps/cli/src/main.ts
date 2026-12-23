@@ -18,6 +18,7 @@ function toText(result: ScanResult): string {
     ...(finding.note ? [`    note: ${finding.note}`] : []),
     "",
   ]);
+  lines.push(...result.suppressed.map((f) => `suppressed ${f.ruleId} ${f.file}:${f.line}: ${f.reason}`));
   lines.push(...result.skipped.map((file) => `skipped ${file.file}: ${file.reason}`));
   lines.push(
     `${result.findings.length} finding(s), ${result.scannedFiles.length} file(s) scanned, ${result.skipped.length} skipped`,
