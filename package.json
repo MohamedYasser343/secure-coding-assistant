@@ -1,0 +1,23 @@
+{
+  "name": "secure-coding-assistant",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json && tsc -p packages/engine/tsconfig.json",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "build": "pnpm -r --if-present build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "24.19.5",
+    "typescript": "6.0.3",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  }
+}

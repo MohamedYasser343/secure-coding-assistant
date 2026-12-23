@@ -1,0 +1,17 @@
+{
+  "name": "@sca/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "sca": "./dist/main.js"
+  },
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@sca/engine": "workspace:*",
+    "@sca/report": "workspace:*",
+    "typescript": "6.0.3"
+  }
+}
