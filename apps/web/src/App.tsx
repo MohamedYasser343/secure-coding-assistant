@@ -17,7 +17,7 @@ export function App() {
   const scan = () => {
     const worker = new Worker(new URL("./worker/engine.worker.ts", import.meta.url), { type: "module" });
     worker.onmessage = ({ data }: MessageEvent<Response>) => {
-      if ("result" in data) setFindings(data.result.findings);
+      if ("result" in data && "findings" in data.result) setFindings(data.result.findings);
       worker.terminate();
     };
     worker.postMessage({ id: 1, kind: "scan", files: [{ path: "app.ts", content: SNIPPET }], options: {} });
