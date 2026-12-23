@@ -144,6 +144,9 @@ export function createOrigins(project: Project) {
             if (element.name.text !== name) continue;
             const local = element.propertyName ?? element.name;
             if (specifier) return imported(specifier, local.text, statement);
+            // the name in `export { db }` stands for the export itself, not for what it exports
+            const target = project.checker.getExportSpecifierLocalTargetSymbol(element)?.declarations?.[0];
+            if (target && target !== element) return fromDeclaration(target);
             return ts.isIdentifier(local) ? resolveValue(local) : undefined;
           }
         }
