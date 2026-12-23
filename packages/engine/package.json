@@ -1,0 +1,12 @@
+{
+  "name": "@sca/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "typescript": "6.0.3"
+  }
+}
