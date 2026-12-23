@@ -57,6 +57,20 @@ function tooDeep(source: ts.SourceFile): boolean {
   return false;
 }
 
+/** Parsed files kept between calls, by name; only what changed is parsed again. */
+export type ParseCache = Map<string, { content: string; source?: ts.SourceFile; reason?: string }>;
+
+export const createParseCache = (): ParseCache => new Map();
+
+function parse(name: string, content: string): { content: string; source?: ts.SourceFile; reason?: string } {
+  try {
+    const source = ts.createSourceFile(name, content, ts.ScriptTarget.ESNext, true);
+    return tooDeep(source) ? { content, reason: "too deeply nested to analyse" } : { content, source };
+  } catch {
+    return { content, reason: "could not be parsed" };
+  }
+}
+
 interface Aliases {
   baseUrl?: string;
   paths?: ts.MapLike<string[]>;
@@ -142,6 +156,7 @@ export function createProject(
   input: SourceFile[],
   limits: Limits,
   language: NonNullable<AnalyzeOptions["language"]> = "auto",
+  cache?: ParseCache,
 ): Project {
   const files = new Map<string, string>();
   const code: string[] = [];
@@ -180,19 +195,20 @@ export function createProject(
   const parsed = new Map<string, ts.SourceFile>();
   const rejected = new Set<string>();
   for (const name of code) {
-    let reason: string | undefined;
-    try {
-      const source = ts.createSourceFile(name, files.get(name)!, ts.ScriptTarget.ESNext, true);
-      if (tooDeep(source)) reason = "too deeply nested to analyse";
-      else parsed.set(name, source);
-    } catch {
-      reason = "could not be parsed";
+    const content = files.get(name)!;
+    let entry = cache?.get(name);
+    if (entry?.content !== content) {
+      entry = parse(name, content);
+      cache?.set(name, entry);
     }
-    if (!reason) continue;
-    skipped.push({ file: name.slice(1), reason });
-    rejected.add(name);
-    files.delete(name);
+    if (entry.source) parsed.set(name, entry.source);
+    else {
+      skipped.push({ file: name.slice(1), reason: entry.reason! });
+      rejected.add(name);
+      files.delete(name);
+    }
   }
+  for (const name of cache?.keys() ?? []) if (!files.has(name) && !rejected.has(name)) cache!.delete(name);
   const host: ts.CompilerHost = {
     getSourceFile: (name, target) => {
       const known = parsed.get(name);

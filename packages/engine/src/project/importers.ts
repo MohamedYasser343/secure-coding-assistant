@@ -32,9 +32,70 @@ function specifiersOf(source: ts.SourceFile): string[] {
   return specifiers;
 }
 
+function identifiersOf(source: ts.SourceFile): ts.Identifier[] {
+  const identifiers: ts.Identifier[] = [];
+  const pending: ts.Node[] = [source];
+  while (pending.length) {
+    const node = pending.pop()!;
+    if (ts.isIdentifier(node)) identifiers.push(node);
+    ts.forEachChild(node, (child) => {
+      pending.push(child);
+    });
+  }
+  return identifiers;
+}
+
+/** The names a script makes global. */
+function declaredBy(script: ts.SourceFile): Set<string> {
+  const names = new Set<string>();
+  const add = (name: ts.Node) => {
+    if (ts.isIdentifier(name)) names.add(name.text);
+    else if (ts.isObjectBindingPattern(name) || ts.isArrayBindingPattern(name))
+      for (const element of name.elements) if (ts.isBindingElement(element)) add(element.name);
+  };
+  for (const statement of script.statements) {
+    if (ts.isVariableStatement(statement))
+      for (const declaration of statement.declarationList.declarations) add(declaration.name);
+    else {
+      const { name } = statement as ts.FunctionDeclaration;
+      if (name) add(name);
+    }
+  }
+  return names;
+}
+
+/** Which files use a global that a script declares; identifiers are read once, and only if asked. */
+function globalUsers(project: Project) {
+  let identifiers: Map<string, ts.Identifier[]> | undefined;
+  return (script: ts.SourceFile): Set<ts.SourceFile> => {
+    const names = declaredBy(script);
+    const users = new Set<ts.SourceFile>();
+    if (!names.size) return users;
+    if (!identifiers) {
+      identifiers = new Map();
+      for (const source of project.sources)
+        for (const identifier of identifiersOf(source)) {
+          const known = identifiers.get(identifier.text);
+          if (known) known.push(identifier);
+          else identifiers.set(identifier.text, [identifier]);
+        }
+    }
+    for (const name of names)
+      for (const identifier of identifiers.get(name) ?? []) {
+        const source = identifier.getSourceFile();
+        if (source === script || users.has(source)) continue;
+        const symbol = ts.isShorthandPropertyAssignment(identifier.parent)
+          ? project.checker.getShorthandAssignmentValueSymbol(identifier.parent)
+          : project.checker.getSymbolAtLocation(identifier);
+        if (symbol?.declarations?.some((d) => d.getSourceFile() === script)) users.add(source);
+      }
+    return users;
+  };
+}
+
 /**
- * The files whose walk can report something in `focus`: itself and everything that loads it, directly or
- * not. Once one of those is no module, its names are visible everywhere, so then every file.
+ * The files whose walk can report something in `focus`: itself, everything that loads it, directly or
+ * not, and, where one of those is no module, everything that uses what it declares.
  */
 export function walkedFor(project: Project, focus: ts.SourceFile): ReadonlySet<ts.SourceFile> {
   const loadedBy = new Map<ts.SourceFile, ts.SourceFile[]>();
@@ -47,10 +108,11 @@ export function walkedFor(project: Project, focus: ts.SourceFile): ReadonlySet<t
       else loadedBy.set(target, [source]);
     }
   }
+  const usersOf = globalUsers(project);
   const walked = new Set([focus]);
   for (const source of walked) {
-    if (!isModule(source)) return new Set(project.sources);
     for (const importer of loadedBy.get(source) ?? []) walked.add(importer);
+    if (!isModule(source)) for (const user of usersOf(source)) walked.add(user);
   }
   return walked;
 }

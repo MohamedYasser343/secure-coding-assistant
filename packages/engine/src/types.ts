@@ -74,4 +74,6 @@ export interface AnalyzeOptions {
    * pattern-scanned, so that secrets stay masked. `skipped` is that of the whole project.
    */
   focus?: string;
+  /** From `createParseCache`, for a caller that scans the same project again and again. */
+  cache?: import("./project/virtual.ts").ParseCache;
 }

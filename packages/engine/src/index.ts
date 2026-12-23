@@ -11,12 +11,13 @@ import type { AnalyzeOptions, ScanResult, SourceFile } from "./types.ts";
 
 export { DEFAULT_LIMITS } from "./config.ts";
 export { resolvedSince } from "./findings/baseline.ts";
+export { createParseCache, type ParseCache } from "./project/virtual.ts";
 export type * from "./types.ts";
 
 export function analyze(files: SourceFile[], options: AnalyzeOptions = {}): ScanResult {
   const started = Date.now();
   const limits = { ...DEFAULT_LIMITS, ...options.limits };
-  const project = createProject(files, limits, options.language);
+  const project = createProject(files, limits, options.language, options.cache);
   const collector = createCollector();
   const context = createContext(project, RULES, limits, collector);
   const skipped = [...project.skipped];

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { analyze, type SourceFile } from "../src/index.ts";
+import { analyze, createParseCache, DEFAULT_LIMITS, type SourceFile } from "../src/index.ts";
+import { walkedFor } from "../src/project/importers.ts";
+import { createProject } from "../src/project/virtual.ts";
 import { loadFixtures } from "./fixtures.ts";
 
 const CODE = /\.[cm]?[jt]sx?$/;
@@ -111,5 +113,50 @@ describe("focus and scripts", () => {
     const code = "if (q) location.hash = 'x';\neval(location.hash);\n";
     expect(analyze(project({ "b.js": code })).findings).toHaveLength(1);
     expectSame(project({ "a.js": "const x = location.hash;\n", "b.js": code }));
+  });
+});
+
+describe("files walked for a focus", () => {
+  const walked = (files: Record<string, string>, focus: string) => {
+    const made = createProject(project(files), DEFAULT_LIMITS);
+    const source = made.sources.find((s) => s.fileName === `/${focus}`)!;
+    return [...walkedFor(made, source)].map((s) => s.fileName.slice(1)).sort();
+  };
+  const ENTRY = {
+    "server.ts": "export const start = (c: string) => eval(c);\n",
+    "app.ts": 'async function app() { (await import("./server")).start("1"); }\napp();\n',
+    "other.ts": "export const app = 1;\nexport const two = app + 1;\n",
+  };
+
+  it("does not become every file because a script is among the importers", () => {
+    expect(walked(ENTRY, "server.ts")).toEqual(["app.ts", "server.ts"]);
+  });
+
+  it("includes the files that use what such a script declares", () => {
+    const files = { ...ENTRY, "boot.ts": "app();\n" };
+    expect(walked(files, "server.ts")).toEqual(["app.ts", "boot.ts", "server.ts"]);
+  });
+});
+
+describe("parse cache", () => {
+  it("changes nothing but the time, through edits, deletions and broken files", () => {
+    const cache = createParseCache();
+    const steps: Record<string, string>[] = [
+      CHAIN,
+      CHAIN,
+      { ...CHAIN, "db.js": "const = ;" },
+      { ...CHAIN, "db.js": "exports.run = (q) => q;\n" },
+      { "other.ts": CHAIN["other.ts"], "globals.js": CHAIN["globals.js"] },
+      CHAIN,
+    ];
+    for (const files of steps) {
+      for (const focus of [undefined, "db.js"]) {
+        const options = focus ? { focus } : {};
+        const { durationMs: _, ...cached } = analyze(project(files), { ...options, cache });
+        const { durationMs: __, ...fresh } = analyze(project(files), options);
+        expect(cached).toEqual(fresh);
+      }
+      expect(cache.size).toBe(Object.keys(files).length);
+    }
   });
 });
