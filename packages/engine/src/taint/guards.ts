@@ -128,6 +128,55 @@ function protectedBy(literal: string): RuleId[] {
 }
 
 export function createGuards(origins: Origins, helper: (call: ts.CallExpression) => GuardEffect) {
+  const mutations = new WeakMap<ts.SourceFile, { target: ts.Expression; added: ts.Expression[] }[]>();
+
+  /** Every place in a file that may put something into a collection. */
+  function mutationsIn(file: ts.SourceFile) {
+    let found = mutations.get(file);
+    if (found) return found;
+    const list: { target: ts.Expression; added: ts.Expression[] }[] = [];
+    const visit = (node: ts.Node) => {
+      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+        const method = node.expression.name.text;
+        const args = [...node.arguments];
+        const added = /^(?:push|unshift|add)$/.test(method)
+          ? args
+          : method === "set"
+            ? args.slice(0, 1)
+            : method === "splice"
+              ? args.slice(2)
+              : undefined;
+        if (added) list.push({ target: node.expression.expression, added });
+      } else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken) {
+        // for `list[i] = x` the new member is x; for `map[key] = x` it is the key
+        if (ts.isElementAccessExpression(node.left))
+          list.push({ target: node.left.expression, added: [node.left.argumentExpression, node.right] });
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(file);
+    found = list;
+    mutations.set(file, found);
+    return found;
+  }
+
+  const nodeOf = (expression: ts.Expression) => {
+    const value = origins.resolveValue(expression);
+    return value?.kind === "node" ? value.node : undefined;
+  };
+
+  /** Whether something not written out in the source is ever added to `collection`. */
+  function takesInput(collection: ts.Node, usedIn: ts.SourceFile): boolean {
+    const isMap = ts.isObjectLiteralExpression(collection);
+    return [...new Set([collection.getSourceFile(), usedIn])].some((file) =>
+      mutationsIn(file).some(({ target, added }) => {
+        // only the key of an object, set or map decides who is a member
+        const members = isMap ? added.slice(0, 1) : added;
+        return members.some((member) => !isLiteral(member)) && nodeOf(target) === collection;
+      }),
+    );
+  }
+
   /** A list, set or map whose members are written out in the input. */
   function isConstantCollection(expression: ts.Expression): boolean {
     const written = unwrap(expression);
@@ -141,6 +190,7 @@ export function createGuards(origins: Origins, helper: (call: ts.CallExpression)
     const value = origins.resolveValue(expression);
     if (value?.kind !== "node") return false;
     const node = value.node;
+    if (takesInput(node, expression.getSourceFile())) return false;
     if (ts.isObjectLiteralExpression(node)) return true;
     const list = ts.isNewExpression(node) ? node.arguments?.[0] : node;
     return (

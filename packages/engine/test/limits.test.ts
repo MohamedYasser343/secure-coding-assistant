@@ -80,3 +80,28 @@ describe("tsconfig aliases", () => {
     ).toEqual([]);
   });
 });
+
+describe("allowlists that can be changed", () => {
+  it.each([
+    [
+      "a list that input is pushed into",
+      'const ok = ["a"];\nok.push(req.query.y);\nif (!ok.includes(x)) return;',
+    ],
+    [
+      "a set that input is added to",
+      'const ok = new Set(["a"]);\nok.add(req.query.y);\nif (!ok.has(x)) return;',
+    ],
+    [
+      "a map that gets a new key",
+      "const ok = { a: 1 };\nok[req.query.y] = 1;\nif (!Object.hasOwn(ok, x)) return;",
+    ],
+  ])("does not trust %s", (_name, check) => {
+    expect(rules(`${check}\npool.query(x);`)).toEqual(["sql-injection"]);
+  });
+
+  it("still trusts a list that only gets written-out values", () => {
+    expect(rules('const ok = ["a"];\nok.push("b");\nif (!ok.includes(x)) return;\npool.query(x);')).toEqual(
+      [],
+    );
+  });
+});
