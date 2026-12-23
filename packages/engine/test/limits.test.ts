@@ -44,3 +44,39 @@ describe("leaving a block early", () => {
     expect(rules('let q = x;\ntry { q = "a"; run(); } catch (e) { q = "b"; }\npool.query(q);')).toEqual([]);
   });
 });
+
+describe("tsconfig aliases", () => {
+  const DB = 'import { Pool } from "pg";\nexport const db = new Pool();';
+  const app = 'import { db } from "@lib/db";\nexport const h = (req) => db.query("s " + req.query.a);';
+  const paths = (baseUrl: string) =>
+    JSON.stringify({ compilerOptions: { baseUrl, paths: { "@lib/*": ["lib/*"] } } });
+
+  it("follows extends", () => {
+    const result = scan({
+      "tsconfig.json": '{ "extends": "./config/base" }',
+      "config/base.json": paths(".."),
+      "lib/db.ts": DB,
+      "app.ts": app,
+    });
+    expect(result.findings.map((x) => x.ruleId)).toEqual(["sql-injection"]);
+  });
+
+  it("uses the config nearest to each file", () => {
+    const result = scan({
+      "tsconfig.json": "{}",
+      "packages/api/tsconfig.json": paths("."),
+      "packages/api/lib/db.ts": DB,
+      "packages/api/app.ts": app,
+      "packages/web/tsconfig.json": paths("."),
+      "packages/web/lib/db.ts": "export const db = { query: (s: string) => s };",
+      "packages/web/app.ts": app,
+    });
+    expect(result.findings.map((x) => x.file)).toEqual(["packages/api/app.ts"]);
+  });
+
+  it("survives a config that extends itself", () => {
+    expect(
+      scan({ "tsconfig.json": '{ "extends": "./tsconfig" }', "a.ts": "export const a = 1;" }).skipped,
+    ).toEqual([]);
+  });
+});

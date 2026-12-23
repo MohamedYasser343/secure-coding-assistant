@@ -64,22 +64,62 @@ function tooDeep(source: ts.SourceFile): boolean {
   return false;
 }
 
-/** `paths` and `baseUrl` from the shallowest tsconfig.json in the input. */
-function pathAliases(files: Map<string, string>): ts.CompilerOptions {
-  const depth = (path: string) => path.split("/").length;
-  const config = [...files.keys()]
-    .filter((path) => path.endsWith("/tsconfig.json") && !path.includes("/node_modules/"))
-    .sort((a, b) => depth(a) - depth(b))[0];
-  if (!config) return {};
-  const parsed = ts.parseConfigFileTextToJson(config, files.get(config)!).config?.compilerOptions;
-  if (!parsed?.paths && !parsed?.baseUrl) return {};
-  const directory = config.slice(0, config.lastIndexOf("/")) || "/";
+interface Aliases {
+  baseUrl?: string;
+  paths?: ts.MapLike<string[]>;
+  /** The folder of the config that wrote `paths`, which they are relative to without a `baseUrl`. */
+  pathsFrom?: string;
+}
+
+/** `path` as written in a config in `directory`, as an absolute path of the input. */
+function fromDirectory(directory: string, path: string): string {
   const parts = directory.split("/").filter(Boolean);
-  for (const part of String(parsed.baseUrl ?? ".").split("/")) {
+  for (const part of path.split("/")) {
     if (part === "..") parts.pop();
     else if (part && part !== ".") parts.push(part);
   }
-  return { baseUrl: `/${parts.join("/")}`, paths: parsed.paths };
+  return `/${parts.join("/")}`;
+}
+
+/** `paths` and `baseUrl` of a config, with what it inherits from other configs of the input. */
+function aliasesOf(files: Map<string, string>, config: string, seen = new Set<string>()): Aliases {
+  const text = files.get(config);
+  if (text === undefined || seen.has(config)) return {};
+  seen.add(config);
+  const json = ts.parseConfigFileTextToJson(config, text).config;
+  const directory = config.slice(0, config.lastIndexOf("/")) || "/";
+  let result: Aliases = {};
+  for (const base of [json?.extends].flat()) {
+    // a package in node_modules is not part of the input
+    if (typeof base !== "string" || !base.startsWith(".")) continue;
+    const target = fromDirectory(directory, base);
+    const file = files.has(target) ? target : `${target}.json`;
+    result = { ...result, ...aliasesOf(files, file, seen) };
+  }
+  const { baseUrl, paths } = json?.compilerOptions ?? {};
+  if (typeof baseUrl === "string") result.baseUrl = fromDirectory(directory, baseUrl);
+  if (paths) Object.assign(result, { paths, pathsFrom: directory });
+  return result;
+}
+
+/** The compiler options for resolving an import written in `file`: its nearest config decides. */
+function aliasResolver(files: Map<string, string>, options: ts.CompilerOptions) {
+  const byDirectory = new Map<string, ts.CompilerOptions>();
+  const forDirectory = (directory: string): ts.CompilerOptions => {
+    let known = byDirectory.get(directory);
+    if (known) return known;
+    const config = ["tsconfig.json", "jsconfig.json"]
+      .map((name) => `${directory}/${name}`)
+      .find((path) => files.has(path));
+    if (config) {
+      const { baseUrl, paths, pathsFrom } = aliasesOf(files, config);
+      const base = baseUrl ?? pathsFrom;
+      known = base ? { ...options, baseUrl: base, ...(paths ? { paths } : {}) } : options;
+    } else known = directory ? forDirectory(directory.slice(0, directory.lastIndexOf("/"))) : options;
+    byDirectory.set(directory, known);
+    return known;
+  };
+  return (file: string) => forDirectory(file.slice(0, file.lastIndexOf("/")));
 }
 
 export function createProject(
@@ -119,7 +159,6 @@ export function createProject(
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
     target: ts.ScriptTarget.ESNext,
-    ...pathAliases(files),
   };
   // Parsed first and one by one, so that one hostile file cannot take the whole program down.
   const parsed = new Map<string, ts.SourceFile>();
@@ -155,7 +194,9 @@ export function createProject(
     readFile: (name) => files.get(name),
   };
   const accepted = code.filter((name) => !rejected.has(name));
-  const program = ts.createProgram(accepted, options, host);
+  // the checker takes one set of options; `resolve` below picks the right config per file
+  const optionsFor = aliasResolver(files, options);
+  const program = ts.createProgram(accepted, optionsFor("/root"), host);
 
   const sources: ts.SourceFile[] = [];
   for (const name of accepted) {
@@ -163,11 +204,17 @@ export function createProject(
     if (source && program.getSyntacticDiagnostics(source).length === 0) sources.push(source);
     else skipped.push({ file: name.slice(1), reason: "syntax error" });
   }
+
   const resolved = new Map<string, ts.SourceFile | undefined>();
   const resolve = (specifier: string, from: ts.SourceFile) => {
     const key = `${from.fileName}\0${specifier}`;
     if (!resolved.has(key)) {
-      const target = ts.resolveModuleName(specifier, from.fileName, options, host).resolvedModule;
+      const target = ts.resolveModuleName(
+        specifier,
+        from.fileName,
+        optionsFor(from.fileName),
+        host,
+      ).resolvedModule;
       resolved.set(key, target && program.getSourceFile(target.resolvedFileName));
     }
     return resolved.get(key);
