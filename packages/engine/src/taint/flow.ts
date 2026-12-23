@@ -13,7 +13,7 @@ export interface Flow {
 export type State = Map<string, Flow[]>;
 
 const RANK: Record<Confidence, number> = { low: 0, medium: 1, high: 2 };
-const MAX_FLOWS = 8;
+const MAX_FLOWS = 16;
 
 export const lowest = (a: Confidence, b: Confidence): Confidence => (RANK[a] <= RANK[b] ? a : b);
 
@@ -28,7 +28,11 @@ export function union(...lists: Flow[][]): Flow[] {
     const existing = merged.get(key);
     if (!existing || RANK[flow.confidence] > RANK[existing.confidence]) merged.set(key, flow);
   }
-  return [...merged.values()].slice(0, MAX_FLOWS);
+  // over the cap, the flows that are safe for the fewest rules are the ones worth keeping
+  const flows = [...merged.values()];
+  return flows.length <= MAX_FLOWS
+    ? flows
+    : flows.sort((a, b) => a.cleared.size - b.cleared.size).slice(0, MAX_FLOWS);
 }
 
 /** What `key` holds: its own entry, else that of the closest enclosing path. */

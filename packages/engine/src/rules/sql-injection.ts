@@ -4,6 +4,7 @@ const sql = (callee: string): SinkSpec => ({
   kind: "call",
   callee,
   args: [0],
+  pick: ["text", "sql"],
   cwe: 89,
   severity: "critical",
 });
@@ -17,9 +18,12 @@ export const sqlInjection: Rule = {
     sinks: [
       ...["pg:Pool", "pg:Client", "pg:Pool.connect"].map((client) => `${client}.query`),
       ...["mysql", "mysql2", "mysql2/promise"].flatMap((driver) =>
-        ["createConnection", "createPool", "createPool.getConnection"].flatMap((factory) =>
-          ["query", "execute"].map((method) => `${driver}:${factory}.${method}`),
-        ),
+        [
+          "createConnection",
+          "createPool",
+          "createPool.getConnection",
+          "createPool.getConnection.promise",
+        ].flatMap((factory) => ["query", "execute"].map((method) => `${driver}:${factory}.${method}`)),
       ),
       "sequelize:query",
       "sequelize:Sequelize.query",

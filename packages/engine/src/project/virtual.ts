@@ -4,6 +4,8 @@ import type { AnalyzeOptions, Limits, SkippedFile, SourceFile } from "../types.t
 const CODE = /\.(?:[cm]?[jt]s|[jt]sx)$/i;
 const JS = /\.(?:[cm]?js|jsx)$/i;
 const DECLARATION = /\.d\.[cm]?ts$/i;
+/** The walkers are recursive; anything nested deeper than this would exhaust the stack. */
+const MAX_DEPTH = 1000;
 const GENERATED_DIRS = new Set(["node_modules", "dist", "build", "out", "coverage", ".next", ".git"]);
 
 export interface Project {
@@ -48,6 +50,18 @@ function skipReason(path: string, content: string, limits: Limits, language: str
   if (language === "javascript" && !JS.test(path)) return "not the selected language";
   if (language === "typescript" && JS.test(path)) return "not the selected language";
   return undefined;
+}
+
+function tooDeep(source: ts.SourceFile): boolean {
+  const pending: [ts.Node, number][] = [[source, 0]];
+  while (pending.length) {
+    const [node, depth] = pending.pop()!;
+    if (depth > MAX_DEPTH) return true;
+    ts.forEachChild(node, (child) => {
+      pending.push([child, depth + 1]);
+    });
+  }
+  return false;
 }
 
 /** `paths` and `baseUrl` from the shallowest tsconfig.json in the input. */
@@ -107,8 +121,27 @@ export function createProject(
     target: ts.ScriptTarget.ESNext,
     ...pathAliases(files),
   };
+  // Parsed first and one by one, so that one hostile file cannot take the whole program down.
+  const parsed = new Map<string, ts.SourceFile>();
+  const rejected = new Set<string>();
+  for (const name of code) {
+    let reason: string | undefined;
+    try {
+      const source = ts.createSourceFile(name, files.get(name)!, ts.ScriptTarget.ESNext, true);
+      if (tooDeep(source)) reason = "too deeply nested to analyse";
+      else parsed.set(name, source);
+    } catch {
+      reason = "could not be parsed";
+    }
+    if (!reason) continue;
+    skipped.push({ file: name.slice(1), reason });
+    rejected.add(name);
+    files.delete(name);
+  }
   const host: ts.CompilerHost = {
     getSourceFile: (name, target) => {
+      const known = parsed.get(name);
+      if (known) return known;
       const text = files.get(name);
       return text === undefined ? undefined : ts.createSourceFile(name, text, target, true);
     },
@@ -121,17 +154,23 @@ export function createProject(
     fileExists: (name) => files.has(name),
     readFile: (name) => files.get(name),
   };
-  const program = ts.createProgram(code, options, host);
+  const accepted = code.filter((name) => !rejected.has(name));
+  const program = ts.createProgram(accepted, options, host);
 
   const sources: ts.SourceFile[] = [];
-  for (const name of code) {
+  for (const name of accepted) {
     const source = program.getSourceFile(name);
     if (source && program.getSyntacticDiagnostics(source).length === 0) sources.push(source);
     else skipped.push({ file: name.slice(1), reason: "syntax error" });
   }
+  const resolved = new Map<string, ts.SourceFile | undefined>();
   const resolve = (specifier: string, from: ts.SourceFile) => {
-    const target = ts.resolveModuleName(specifier, from.fileName, options, host).resolvedModule;
-    return target && program.getSourceFile(target.resolvedFileName);
+    const key = `${from.fileName}\0${specifier}`;
+    if (!resolved.has(key)) {
+      const target = ts.resolveModuleName(specifier, from.fileName, options, host).resolvedModule;
+      resolved.set(key, target && program.getSourceFile(target.resolvedFileName));
+    }
+    return resolved.get(key);
   };
   const manifests = [...files]
     .filter(([path]) => path.endsWith("/package.json"))

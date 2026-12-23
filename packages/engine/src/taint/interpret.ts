@@ -31,7 +31,8 @@ const KNOWN_FUNCTIONS = new Set([
 ]); // prettier-ignore
 const SUBSCRIBED_SOURCE =
   /ActivatedRoute\.(?:queryParams|params|queryParamMap|paramMap|fragment)\.subscribe$/;
-const ELEMENT_CALLBACKS = new Set(["map", "forEach", "filter", "reduce", "then"]);
+/** Methods that call their callback with the receiver's elements (or value). */
+const ELEMENT_CALLBACKS = new Set(["map", "flatMap", "forEach", "filter", "reduce", "then"]);
 const MUTATORS = new Set(["push", "unshift", "add", "set", "append"]);
 const MAX_LOOP_PASSES = 5;
 const CONVERSIONS = new Set([
@@ -60,6 +61,13 @@ const PASSING = new Set([
 
 const ALL_RULES: RuleId[] = RULES.map((rule) => rule.id);
 
+/** What an object literal holds, property by property. */
+interface Shape {
+  /** Spreads, computed keys and methods: could be any property. */
+  rest: Flow[];
+  properties: Map<string, Flow[]>;
+}
+
 /** One function body being walked. */
 interface Frame {
   returns: Flow[];
@@ -76,6 +84,19 @@ export function createInterpreter(context: Context) {
   let frame: Frame = { returns: [], exits: [] };
   /** Where parameter sinks go while a summary is being computed. */
   let summarySinks: ParamSink[] | undefined;
+
+  const shapes = new WeakMap<ts.Node, Shape>();
+
+  /** Assigns a variable, keeping the properties of an object literal apart. */
+  function store(key: string, flows: Flow[], from: ts.Expression | undefined, at: ts.Node): void {
+    const shape = from && shapes.get(unwrap(from));
+    if (!shape) {
+      assign(state, key, extend(flows, at));
+      return;
+    }
+    assign(state, key, extend(shape.rest, at));
+    for (const [name, value] of shape.properties) assign(state, `${key}.${name}`, extend(value, at));
+  }
 
   const capped = (steps: PathStep[]) =>
     steps.length <= limits.maxPathSteps ? steps : [...steps.slice(0, limits.maxPathSteps - 1), steps.at(-1)!];
@@ -129,11 +150,20 @@ export function createInterpreter(context: Context) {
     sinkArguments: readonly ts.Expression[],
     ceiling: Confidence = "high",
   ): void {
-    const live = flows.filter((flow) => !flow.cleared.has(rule.id));
+    const shape = sink.kind === "call" && sink.pick ? shapes.get(unwrap(value)) : undefined;
+    const reaching = shape
+      ? union(
+          shape.rest,
+          ...(sink as { pick: string[] }).pick.map((name) => shape.properties.get(name) ?? []),
+        )
+      : flows;
+    const live = reaching.filter((flow) => !flow.cleared.has(rule.id));
     if (live.length === 0) return;
     const { dependencyVersion } = context;
+    const isInput = (expression: ts.Expression) =>
+      evaluate(expression).some((flow) => !flow.cleared.has(rule.id));
     const applies =
-      sink.when?.({ node, value, arguments: sinkArguments, origins, dependencyVersion }) ?? true;
+      sink.when?.({ node, value, arguments: sinkArguments, origins, isInput, dependencyVersion }) ?? true;
     if (applies === false) return;
     const note = applies === "unknown" ? sink.note : undefined;
     for (const flow of live) {
@@ -205,7 +235,7 @@ export function createInterpreter(context: Context) {
           ...(rules === "all" ? ALL_RULES : rules),
           ...(fact ? [fact] : []),
         ]);
-        for (const [one, two, rule] of PROVEN_BY) if (cleared.has(one) && cleared.has(two)) cleared.add(rule);
+        for (const [facts, rule] of PROVEN_BY) if (facts.every((f) => cleared.has(f))) cleared.add(rule);
         return { ...flow, cleared };
       });
       assign(state, key, narrowed);
@@ -225,7 +255,7 @@ export function createInterpreter(context: Context) {
   function bind(name: ts.BindingName, flows: Flow[], from: ts.Expression | undefined, at: ts.Node): void {
     if (ts.isIdentifier(name)) {
       const declaration = name.parent as ts.Declaration;
-      assign(state, String(context.idOf(declaration)), extend(flows, at));
+      store(String(context.idOf(declaration)), flows, from, at);
       return;
     }
     const base = from && keyOf(from);
@@ -260,7 +290,7 @@ export function createInterpreter(context: Context) {
     return sourceFlow(from, source.confidence, `.${property}`);
   }
 
-  function write(target: ts.Expression, flows: Flow[], at: ts.Node): void {
+  function write(target: ts.Expression, flows: Flow[], at: ts.Node, from?: ts.Expression): void {
     const node = unwrap(target);
     if (ts.isArrayLiteralExpression(node)) {
       for (const element of node.elements) write(element, flows, at);
@@ -275,7 +305,7 @@ export function createInterpreter(context: Context) {
     propertyWrite(node, flows, at);
     computedWrite(node, at);
     const key = keyOf(node);
-    if (key !== undefined) assign(state, key, extend(flows, at));
+    if (key !== undefined) store(key, flows, from, at);
     else if (ts.isElementAccessExpression(node)) {
       // list[i] = value taints the whole container
       const base = keyOf(node.expression);
@@ -340,7 +370,8 @@ export function createInterpreter(context: Context) {
     for (const entry of context.computedSinks) report(entry, node, args[index!]!, value, nodes);
   }
 
-  function walkFunction(fn: ts.FunctionLikeDeclaration, parameters: Flow[][] = []): Frame {
+  /** `runsHere`: called before the surrounding code goes on, so what it writes is seen there. */
+  function walkFunction(fn: ts.FunctionLikeDeclaration, parameters: Flow[][] = [], runsHere = false): Frame {
     const inner: Frame = { returns: [], exits: [] };
     if (!fn.body) return inner;
     const saved = { state, exits, frame };
@@ -358,6 +389,7 @@ export function createInterpreter(context: Context) {
       inner.exits.push({ answer: fn.body, state });
     }
     ({ state, exits, frame } = saved);
+    if (runsHere) state = inner.exits.map((exit) => exit.state).reduce(merge, state);
     return inner;
   }
 
@@ -431,10 +463,62 @@ export function createInterpreter(context: Context) {
 
   /** The function of the input that `callee` refers to, if it can be told. */
   function localFunction(callee: ts.Expression): ts.FunctionLikeDeclaration | undefined {
-    const value = origins.resolveValue(callee);
+    const value = origins.callableOf(callee);
     if (value?.kind !== "node" || !ts.isFunctionLike(value.node)) return undefined;
     const fn = value.node as ts.FunctionLikeDeclaration;
     return fn.body ? fn : undefined;
+  }
+
+  /** The constructor of the input that `new callee()` runs. */
+  function localConstructor(callee: ts.Expression): ts.FunctionLikeDeclaration | undefined {
+    const value = origins.callableOf(callee);
+    if (value?.kind !== "node" || !ts.isClassLike(value.node)) return undefined;
+    const declared = origins.constructorOf(value.node);
+    return declared?.body ? declared : undefined;
+  }
+
+  /** What `receiver.filter(callback)` lets through. */
+  function filtered(callback: ts.Expression, receiver: Flow[]): Flow[] {
+    const value = unwrap(callback);
+    if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) {
+      const [parameter] = value.parameters;
+      const only = ts.isBlock(value.body) ? value.body.statements : undefined;
+      const test = !ts.isBlock(value.body)
+        ? value.body
+        : only?.length === 1 && ts.isReturnStatement(only[0]!)
+          ? only[0].expression
+          : undefined;
+      if (!parameter || !ts.isIdentifier(parameter.name) || !test) return receiver;
+      const saved = state;
+      state = new Map(state);
+      bind(parameter.name, receiver, undefined, parameter);
+      clear(context.guardEffect(test).whenTrue);
+      const kept = lookup(state, String(context.idOf(parameter))) ?? receiver;
+      state = saved;
+      return kept;
+    }
+    const fn = localFunction(value);
+    const proven = (fn && summarize(fn))?.guards.filter((guard) => guard.param === 0) ?? [];
+    const rules = proven.flatMap((guard) => guard.rules);
+    if (!rules.length) return receiver;
+    return receiver.map((flow) => ({ ...flow, cleared: new Set([...flow.cleared, ...rules]) }));
+  }
+
+  /** The value of `map`, `reduce` and `then` is whatever their callback answers. */
+  function answerOf(
+    callback: ts.Expression,
+    walked: Frame | undefined,
+    receiver: Flow[],
+    node: ts.Node,
+  ): Flow[] {
+    if (walked) return union(walked.returns);
+    const origin = origins.originOf(callback);
+    if (origin && CONVERSIONS.has(origin)) return [];
+    if (origin === "global:String") return receiver;
+    const fn = localFunction(callback);
+    const summary = fn && summarize(fn);
+    if (summary) return applySummary(summary, node, [receiver], [callback]);
+    return degrade(receiver, "low");
   }
 
   context.helperGuard = (node): GuardEffect => {
@@ -505,17 +589,17 @@ export function createInterpreter(context: Context) {
     const subscribed = !!origin && SUBSCRIBED_SOURCE.test(origin);
     const elementCallback = method !== undefined && ELEMENT_CALLBACKS.has(method);
 
-    const args = nodes.map((argument) => {
+    let walked: Frame | undefined;
+    const args = nodes.map((argument, position) => {
       const value = unwrap(argument);
       if (!ts.isArrowFunction(value) && !ts.isFunctionExpression(value)) return evaluate(argument);
-      const parameters = subscribed
-        ? [sourceFlow(node, "high")]
-        : !elementCallback
-          ? []
-          : method === "reduce"
-            ? [[], receiver]
-            : [receiver];
-      walkFunction(value, parameters);
+      if (!elementCallback) {
+        walkFunction(value, subscribed ? [sourceFlow(node, "high")] : []);
+        return [];
+      }
+      const seed = method === "reduce" && nodes[1] ? [evaluate(nodes[1]), receiver] : undefined;
+      const inner = walkFunction(value, seed ?? (method === "reduce" ? [[], receiver] : [receiver]), true);
+      if (position === 0) walked = inner;
       return [];
     });
 
@@ -530,9 +614,13 @@ export function createInterpreter(context: Context) {
 
     mergeCall(node, callee, args, nodes);
 
-    const local = ts.isCallExpression(node) ? localFunction(callee) : undefined;
+    const local = ts.isCallExpression(node) ? localFunction(callee) : localConstructor(callee);
     const summary = local && summarize(local);
-    if (summary) return applySummary(summary, node, args, nodes);
+    if (summary) {
+      const result = applySummary(summary, node, args, nodes);
+      // an instance keeps whatever it was built from
+      return ts.isNewExpression(node) ? degrade(union(...args), "low") : result;
+    }
     // What a query or a request answers is not the text that was sent to it.
     if (sinkKey && context.callSinks.has(sinkKey)) return [];
 
@@ -549,7 +637,15 @@ export function createInterpreter(context: Context) {
     if (escapes)
       return everything.map((flow) => ({ ...flow, cleared: new Set([...flow.cleared, ...escapes]) }));
     if (origin && KNOWN_FUNCTIONS.has(origin)) return everything;
-    if ((method && KNOWN_METHODS.has(method)) || elementCallback) return everything;
+    const [callback] = nodes;
+    if (elementCallback && callback) {
+      if (method === "forEach") return [];
+      if (method === "filter") return filtered(callback, receiver);
+      const answered = answerOf(callback, walked, receiver, node);
+      // `then(ok, failed)` and `reduce(step, initial)` pass their other argument on
+      return method === "map" || method === "flatMap" ? answered : union(answered, ...args.slice(1));
+    }
+    if (method && KNOWN_METHODS.has(method)) return everything;
     return degrade(everything, "low");
   }
 
@@ -557,6 +653,10 @@ export function createInterpreter(context: Context) {
     const node = expression;
     if (ts.isIdentifier(node)) return read(node);
     if (ts.isPropertyAccessExpression(node)) {
+      if (node.name.text === "length") {
+        evaluate(node.expression); // a count carries no text
+        return [];
+      }
       if (keyOf(node) === undefined) {
         const base = evaluate(node.expression);
         return union(read(node), base);
@@ -569,6 +669,7 @@ export function createInterpreter(context: Context) {
     }
     if (ts.isAwaitExpression(node) || ts.isParenthesizedExpression(node) || ts.isAsExpression(node))
       return evaluate(node.expression);
+    if (ts.isTypeAssertionExpression(node)) return evaluate(node.expression);
     if (ts.isNonNullExpression(node) || ts.isSatisfiesExpression(node) || ts.isSpreadElement(node))
       return evaluate(node.expression);
     if (ts.isTemplateExpression(node))
@@ -582,7 +683,7 @@ export function createInterpreter(context: Context) {
       if (ASSIGNMENTS.has(operator)) {
         const right = evaluate(node.right);
         const value = operator === ts.SyntaxKind.EqualsToken ? right : union(evaluate(node.left), right);
-        write(node.left, value, node);
+        write(node.left, value, node, operator === ts.SyntaxKind.EqualsToken ? node.right : undefined);
         return value;
       }
       const left = evaluate(node.left);
@@ -610,15 +711,19 @@ export function createInterpreter(context: Context) {
     }
     if (ts.isCallExpression(node) || ts.isNewExpression(node)) return call(node);
     if (ts.isObjectLiteralExpression(node)) {
-      return union(
-        ...node.properties.map((property) => {
-          if (ts.isPropertyAssignment(property)) return evaluate(property.initializer);
-          if (ts.isShorthandPropertyAssignment(property)) return read(property.name);
-          if (ts.isSpreadAssignment(property)) return evaluate(property.expression);
-          walkFunction(property);
-          return [];
-        }),
-      );
+      const shape: Shape = { rest: [], properties: new Map() };
+      for (const property of node.properties) {
+        let flows: Flow[] = [];
+        if (ts.isPropertyAssignment(property)) flows = evaluate(property.initializer);
+        else if (ts.isShorthandPropertyAssignment(property)) flows = read(property.name);
+        else if (ts.isSpreadAssignment(property)) flows = evaluate(property.expression);
+        else walkFunction(property);
+        const name = ts.isSpreadAssignment(property) ? undefined : propertyName(property.name!);
+        if (name === undefined) shape.rest = union(shape.rest, flows);
+        else shape.properties.set(name, flows);
+      }
+      shapes.set(node, shape);
+      return union(shape.rest, ...shape.properties.values());
     }
     if (ts.isArrayLiteralExpression(node)) return union(...node.elements.map(evaluate));
     if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxFragment(node)) {
@@ -745,8 +850,16 @@ export function createInterpreter(context: Context) {
       exits.push(collected);
       let fallthrough: State | undefined;
       for (const clause of node.caseBlock.clauses) {
-        state = fallthrough ? merge(fallthrough, before) : new Map(before);
-        if (ts.isCaseClause(clause)) evaluate(clause.expression);
+        state = new Map(before);
+        if (ts.isCaseClause(clause)) {
+          evaluate(clause.expression);
+          // a value that matched a written-out case is that text, not the attacker's
+          const label = unwrap(clause.expression);
+          const written = ts.isStringLiteralLike(label) || ts.isNumericLiteral(label);
+          if (written && label.text !== "__proto__" && label.text !== "constructor")
+            clear([{ target: node.expression, rules: "all" }]);
+        }
+        if (fallthrough) state = merge(fallthrough, state);
         let live = true;
         for (const statement of clause.statements) if (live) live = execute(statement);
         fallthrough = live ? state : undefined;

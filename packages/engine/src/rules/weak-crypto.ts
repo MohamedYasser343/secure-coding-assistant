@@ -3,7 +3,8 @@ import { unwrap } from "../project/origin.ts";
 import type { PatternContext, PatternMatch, Rule } from "./types.ts";
 
 const WEAK_CIPHER = /^(?:des|rc4|rc2|bf)\b|-ecb$/i;
-const WEAK_HASH = /^(?:md5|sha-?1)$/i;
+/** Fast hashes: fine for files, far too fast to guess against for passwords. */
+const WEAK_HASH = /^(?:md5|sha-?(?:1|224|256|384|512))$/i;
 const PASSWORD = /passw(?:or)?d|passwd|pwd/i;
 const SECURITY_NAME = /token|secret|password|session|otp|nonce/i;
 

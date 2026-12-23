@@ -38,7 +38,10 @@ describe("xss and open redirect", () => {
     ["a fixed path prefix", "res.redirect(`/users/${x}`);"],
     ["a fixed host prefix", 'res.redirect("https://a.com/s?q=" + x);'],
     ["a hostname comparison", 'if (new URL(x).hostname !== "a.com") return;\nres.redirect(x);'],
-    ["both slash checks in one condition", 'if (x.startsWith("/") && !x.startsWith("//")) res.redirect(x);'],
+    [
+      "both slash checks in one condition",
+      'if (x.startsWith("/") && !x.startsWith("//") && !x.includes("\\\\")) res.redirect(x);',
+    ],
   ])("ignores %s", (_name, body) => {
     expect(rules(body)).toEqual([]);
   });

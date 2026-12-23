@@ -76,7 +76,7 @@ describe("weak cryptography", () => {
 
   it.each([
     ["MD5 of file contents", 'import c from "crypto";\nc.createHash("md5").update(fileContents);'],
-    ["SHA-256", 'import c from "crypto";\nc.createHash("sha256").update(password);'],
+    ["SHA-256 of file contents", 'import c from "crypto";\nc.createHash("sha256").update(fileContents);'],
     ["a random colour", "const colour = Math.random() * 360;"],
   ])("ignores %s", (_name, code) => {
     expect(scan(code)).toEqual([]);

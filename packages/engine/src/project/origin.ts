@@ -46,13 +46,26 @@ function requireSpecifier(node: ts.Expression): string | undefined {
 export function createOrigins(project: Project) {
   const { checker } = project;
   const active = new Set<ts.Node>();
+  const visiting = new Set<string>();
+  const memo = new Map<ts.Node, Value | undefined>();
+  const assignments = new Map<ts.SourceFile, Map<string, ts.BinaryExpression[]>>();
+  /** Counts answers cut short by a cycle; nothing computed around one is remembered. */
+  let cycles = 0;
 
   function declarationOf(node: ts.Identifier): ts.Declaration | undefined {
     const symbol =
       ts.isShorthandPropertyAssignment(node.parent) && node.parent.name === node
         ? checker.getShorthandAssignmentValueSymbol(node.parent)
         : checker.getSymbolAtLocation(node);
-    return symbol?.declarations?.[0];
+    // In JavaScript, `window.config = x` "declares" window. That is not a declaration of ours.
+    return symbol?.declarations?.find(
+      (declaration) =>
+        !ts.isBinaryExpression(declaration) &&
+        !ts.isPropertyAccessExpression(declaration) &&
+        !ts.isElementAccessExpression(declaration) &&
+        !ts.isCallExpression(declaration) &&
+        !ts.isIdentifier(declaration),
+    );
   }
 
   function imported(specifier: string, name: string, from: ts.Node): Value | undefined {
@@ -63,6 +76,35 @@ export function createOrigins(project: Project) {
   }
 
   function exported(file: ts.SourceFile, name: string): Value | undefined {
+    const key = `${file.fileName}\0${name}`;
+    if (visiting.has(key)) {
+      cycles++;
+      return undefined;
+    }
+    visiting.add(key);
+    try {
+      return lookUpExport(file, name);
+    } finally {
+      visiting.delete(key);
+    }
+  }
+
+  /** `module.exports = x`, when the file has one. */
+  function wholeExport(file: ts.SourceFile): Value | undefined {
+    for (const statement of file.statements) {
+      if (!ts.isExpressionStatement(statement) || !ts.isBinaryExpression(statement.expression)) continue;
+      const { left, right, operatorToken } = statement.expression;
+      if (operatorToken.kind === ts.SyntaxKind.EqualsToken && left.getText(file) === "module.exports")
+        return resolveValue(right);
+    }
+    return undefined;
+  }
+
+  /** What a value is when it is called or constructed: `require("./run")` is its `module.exports`. */
+  const callable = (value: Value | undefined): Value | undefined =>
+    value?.kind === "module" ? (wholeExport(value.file) ?? value) : value;
+
+  function lookUpExport(file: ts.SourceFile, name: string): Value | undefined {
     let whole: ts.Expression | undefined;
     const reexports: string[] = [];
     const has = (node: ts.Node, kind: ts.SyntaxKind) =>
@@ -70,9 +112,17 @@ export function createOrigins(project: Project) {
 
     for (const statement of file.statements) {
       if (ts.isVariableStatement(statement) && has(statement, ts.SyntaxKind.ExportKeyword)) {
-        for (const declaration of statement.declarationList.declarations)
-          if (ts.isIdentifier(declaration.name) && declaration.name.text === name)
-            return declaration.initializer && resolveValue(declaration.initializer);
+        for (const declaration of statement.declarationList.declarations) {
+          if (ts.isIdentifier(declaration.name)) {
+            if (declaration.name.text === name)
+              return declaration.initializer && resolveValue(declaration.initializer);
+          } else if (ts.isObjectBindingPattern(declaration.name)) {
+            // export const { a, b } = create()
+            for (const element of declaration.name.elements)
+              if (ts.isIdentifier(element.name) && element.name.text === name)
+                return fromDeclaration(element);
+          }
+        }
       } else if (
         (ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement)) &&
         has(statement, ts.SyntaxKind.ExportKeyword)
@@ -118,7 +168,31 @@ export function createOrigins(project: Project) {
     return undefined;
   }
 
-  function classMember(cls: ts.ClassLikeDeclaration, name: string): Value | undefined {
+  function parentClass(cls: ts.ClassLikeDeclaration): ts.ClassLikeDeclaration | undefined {
+    const heritage = cls.heritageClauses?.find((clause) => clause.token === ts.SyntaxKind.ExtendsKeyword);
+    const expression = heritage?.types[0]?.expression;
+    const value = expression && callable(resolveValue(expression));
+    return value?.kind === "node" && ts.isClassLike(value.node) ? value.node : undefined;
+  }
+
+  /** The constructor that runs for `new cls()`, its own or an inherited one. */
+  function constructorOf(cls: ts.ClassLikeDeclaration): ts.ConstructorDeclaration | undefined {
+    const seen = new Set<ts.Node>();
+    for (let current: ts.ClassLikeDeclaration | undefined = cls; current && !seen.has(current); ) {
+      seen.add(current);
+      const own = current.members.find(ts.isConstructorDeclaration);
+      if (own) return own;
+      current = parentClass(current);
+    }
+    return undefined;
+  }
+
+  function classMember(
+    cls: ts.ClassLikeDeclaration,
+    name: string,
+    seen = new Set<ts.Node>(),
+  ): Value | undefined {
+    seen.add(cls);
     for (const element of cls.members) {
       if (element.name && propertyName(element.name) === name) {
         if (ts.isMethodDeclaration(element)) return { kind: "node", node: element };
@@ -148,19 +222,48 @@ export function createOrigins(project: Project) {
       else ts.forEachChild(node, visit);
     };
     ts.forEachChild(cls, visit);
-    return found;
+    const parent = found ? undefined : parentClass(cls);
+    return found ?? (parent && !seen.has(parent) ? classMember(parent, name, seen) : undefined);
+  }
+
+  /** `owner.name = x` written after `owner` was created, in the same file. */
+  function attached(owner: ts.Node, name: string): Value | undefined {
+    const file = owner.getSourceFile();
+    let byName = assignments.get(file);
+    if (!byName) {
+      const found = new Map<string, ts.BinaryExpression[]>();
+      const visit = (node: ts.Node) => {
+        if (
+          ts.isBinaryExpression(node) &&
+          node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+          ts.isPropertyAccessExpression(node.left) &&
+          ts.isIdentifier(node.left.expression)
+        )
+          found.set(node.left.name.text, [...(found.get(node.left.name.text) ?? []), node]);
+        ts.forEachChild(node, visit);
+      };
+      visit(file);
+      assignments.set(file, found);
+      byName = found;
+    }
+    for (const assignment of byName.get(name) ?? []) {
+      const target = resolveValue((assignment.left as ts.PropertyAccessExpression).expression);
+      if (target?.kind === "node" && target.node === owner) return resolveValue(assignment.right);
+    }
+    return undefined;
   }
 
   function member(base: Value, name: string): Value | undefined {
     if (base.kind === "external") {
       // fs.promises.readFile is the same sink as fs.readFile
       if (base.module === "fs" && name === "promises") return base;
+      if (base.module.startsWith("mysql") && name === "promise") return base;
       return { ...base, chain: [...base.chain, name] };
     }
     if (base.kind === "module") return exported(base.file, name);
     if (base.kind === "instance") return classMember(base.node, name);
     const { node } = base;
-    if (ts.isClassLike(node)) return classMember(node, name);
+    if (ts.isClassLike(node)) return classMember(node, name) ?? attached(node, name);
     if (ts.isObjectLiteralExpression(node)) {
       for (const property of node.properties) {
         if (!property.name || propertyName(property.name) !== name) continue;
@@ -169,7 +272,7 @@ export function createOrigins(project: Project) {
         return { kind: "node", node: property };
       }
     }
-    return undefined;
+    return attached(node, name);
   }
 
   /** The value behind a type annotation such as `db: Pool`. */
@@ -178,6 +281,17 @@ export function createOrigins(project: Project) {
     const value = resolveValue(type.typeName);
     if (value?.kind === "node" && ts.isClassLike(value.node)) return { kind: "instance", node: value.node };
     return value?.kind === "external" && value.module !== "global" ? value : undefined;
+  }
+
+  /** The `conn` of `pool.getConnection((error, conn) => ...)`. */
+  function connectionFrom(parameter: ts.ParameterDeclaration): Value | undefined {
+    const fn = parameter.parent;
+    const call = fn.parent;
+    if (!ts.isCallExpression(call) || !call.arguments.includes(fn as ts.ArrowFunction)) return undefined;
+    const callee = call.expression;
+    if (!ts.isPropertyAccessExpression(callee) || !/^(?:connect|getConnection)$/.test(callee.name.text))
+      return undefined;
+    return fn.parameters.indexOf(parameter) === 1 ? resolveValue(callee) : undefined;
   }
 
   function fromDeclaration(declaration: ts.Declaration): Value | undefined {
@@ -211,7 +325,8 @@ export function createOrigins(project: Project) {
           : undefined;
       return base && member(base, key);
     }
-    if (ts.isParameter(declaration)) return declaration.type && typeValue(declaration.type);
+    if (ts.isParameter(declaration))
+      return declaration.type ? typeValue(declaration.type) : connectionFrom(declaration);
     if (ts.isFunctionDeclaration(declaration) || ts.isClassDeclaration(declaration))
       return { kind: "node", node: declaration };
     return undefined;
@@ -246,7 +361,7 @@ export function createOrigins(project: Project) {
     if (ts.isCallExpression(node)) {
       const specifier = requireSpecifier(node);
       if (specifier !== undefined) return imported(specifier, "*", node);
-      const callee = resolveValue(node.expression);
+      const callee = callable(resolveValue(node.expression));
       // Angular's inject(Service) gives an instance of the service
       if (
         callee?.kind === "external" &&
@@ -269,7 +384,7 @@ export function createOrigins(project: Project) {
         : undefined;
     }
     if (ts.isNewExpression(node)) {
-      const callee = resolveValue(node.expression);
+      const callee = callable(resolveValue(node.expression));
       // `new Set([...])` keeps its members, for allowlist checks
       if (callee?.kind === "external" && callee.module === "global" && callee.chain.join() === "Set")
         return { kind: "node", node };
@@ -291,10 +406,17 @@ export function createOrigins(project: Project) {
 
   function resolveValue(expression: ts.Expression): Value | undefined {
     const node = unwrap(expression);
-    if (active.has(node)) return undefined; // cyclic definition
+    if (memo.has(node)) return memo.get(node);
+    if (active.has(node)) {
+      cycles++; // cyclic definition
+      return undefined;
+    }
     active.add(node);
+    const before = cycles;
     try {
-      return compute(node);
+      const value = compute(node);
+      if (cycles === before) memo.set(node, value);
+      return value;
     } finally {
       active.delete(node);
     }
@@ -308,7 +430,9 @@ export function createOrigins(project: Project) {
     return `${value.module}:${chain.join(".") || "default"}`;
   }
 
-  return { resolveValue, originOf, declarationOf };
+  const callableOf = (expression: ts.Expression) => callable(resolveValue(expression));
+
+  return { resolveValue, callableOf, constructorOf, originOf, declarationOf };
 }
 
 export type Origins = ReturnType<typeof createOrigins>;

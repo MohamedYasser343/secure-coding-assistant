@@ -6,8 +6,9 @@ import type { Confidence } from "../types.ts";
 
 const ROUTE = /^express:(?:Router\.)?(?:route\.)?(?:get|post|put|patch|delete|use|all)$/;
 const REQUEST_PARTS = new Set(["body", "query", "params", "headers", "cookies"]);
+// The page's own origin, host and protocol are not chosen by an attacker.
 const GLOBALS =
-  /^global:(?:location(?:\.|$)|document\.(?:URL|cookie|location|documentURI|referrer)(?:\.|$)|process\.argv(?:\.|$))/;
+  /^global:(?:(?:document\.)?location(?!\.(?:origin|host|hostname|protocol|port)(?:\.|$))(?:\.|$)|(?:document\.(?:URL|cookie|documentURI|referrer)|process\.argv)(?:\.|$))/;
 const ANGULAR =
   /^@angular\/router:ActivatedRoute\.(?:snapshot\.)?(?:queryParams|params|queryParamMap|paramMap|fragment)(?:\.|$)/;
 const RESPONSE_CHAIN = new Set(["status", "type", "set", "header", "contentType", "cookie"]);
@@ -22,7 +23,7 @@ export function createSources(project: Project, origins: Origins) {
   const messageListeners = new Set<ts.Node>();
 
   const functionOf = (expression: ts.Expression) => {
-    const value = origins.resolveValue(expression);
+    const value = origins.callableOf(expression);
     return value?.kind === "node" && ts.isFunctionLike(value.node) ? value.node : undefined;
   };
 
@@ -46,7 +47,12 @@ export function createSources(project: Project, origins: Origins) {
     }
     ts.forEachChild(node, visit);
   };
-  for (const source of project.sources) visit(source);
+  for (const source of project.sources) {
+    // a file too deeply nested to walk is reported by the analysis itself
+    try {
+      visit(source);
+    } catch {}
+  }
 
   /** How sure we are that `parameter` receives an HTTP request. */
   function requestConfidence(parameter: ts.ParameterDeclaration): Confidence | undefined {

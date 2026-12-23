@@ -2,7 +2,7 @@ import ts from "typescript";
 import type { Finding, RuleId, ScanResult } from "../types.ts";
 
 /** `sca-ignore <rule-id>: <reason>` in a comment. Without a reason it does nothing. */
-const MARKER = /sca-ignore\s+([a-z-]+)\s*:[ \t]*([^\s*][^\n]*?)\s*(?:\*\/)?\s*$/;
+const MARKER = /sca-ignore[ \t]+([a-z-]+)[ \t]*:(.*)/;
 
 interface Marker {
   line: number;
@@ -22,8 +22,11 @@ function markersIn(file: ts.SourceFile): Marker[] {
       seen.add(range.pos);
       const found = MARKER.exec(text.slice(range.pos, range.end));
       if (!found) continue;
+      const written = found[2]!.trim();
+      const reason = (written.endsWith("*/") ? written.slice(0, -2) : written).trim();
+      if (!reason) continue;
       const line = file.getLineAndCharacterOfPosition(range.end).line + 1;
-      markers.push({ line, rule: found[1] as RuleId, reason: found[2]! });
+      markers.push({ line, rule: found[1] as RuleId, reason });
     }
   };
   const visit = (node: ts.Node) => {
@@ -40,7 +43,16 @@ export function suppress(
   findings: Finding[],
   files: readonly ts.SourceFile[],
 ): Pick<ScanResult, "findings" | "suppressed"> {
-  const markers = new Map(files.map((file) => [file.fileName.slice(1), markersIn(file)]));
+  const markers = new Map(
+    files.map((file) => {
+      // a file too deeply nested to walk simply has no markers
+      try {
+        return [file.fileName.slice(1), markersIn(file)];
+      } catch {
+        return [file.fileName.slice(1), []];
+      }
+    }),
+  );
   const kept: Finding[] = [];
   const suppressed: ScanResult["suppressed"] = [];
   for (const finding of findings) {

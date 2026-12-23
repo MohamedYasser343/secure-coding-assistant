@@ -94,16 +94,21 @@ export function createSummaries(compute: (fn: ts.SignatureDeclaration) => Summar
     const outermost = running.size === 0;
     const before = provisional;
     running.set(fn, EMPTY);
-    let result = run(fn);
-    if (outermost) {
-      for (let pass = 1; pass < MAX_PASSES && provisional !== before; pass++) {
-        if (signature(result) === signature(running.get(fn)!)) break;
-        running.set(fn, result);
-        partial.clear();
-        result = run(fn);
+    let result: Summary;
+    try {
+      result = run(fn);
+      if (outermost) {
+        for (let pass = 1; pass < MAX_PASSES && provisional !== before; pass++) {
+          if (signature(result) === signature(running.get(fn)!)) break;
+          running.set(fn, result);
+          partial.clear();
+          result = run(fn);
+        }
       }
+    } finally {
+      // a function that failed must not look as if it were still being computed
+      running.delete(fn);
     }
-    running.delete(fn);
 
     if (outermost) partial.clear();
     if (outermost || provisional === before) done.set(fn, result);

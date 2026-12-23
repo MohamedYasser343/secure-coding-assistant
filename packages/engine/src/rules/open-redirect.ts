@@ -27,7 +27,8 @@ export const openRedirect: Rule = {
     why: "The destination comes from the input, so a link to your site can send the visitor anywhere.",
     attack:
       "A login link with ?next=https://evil.example/login lands the user on a copy of your sign-in page after they sign in.",
-    fix: "Redirect only to local paths, or check the host of the parsed URL against an allowlist.",
-    secureExample: 'if (!next.startsWith("/") || next.startsWith("//")) next = "/";',
+    fix: "Parse the destination against your own origin and redirect only if the origin is unchanged, or check its host against an allowlist. Checking the leading slashes of the text is easy to get past.",
+    secureExample:
+      'const url = new URL(next, ORIGIN);\nres.redirect(url.origin === ORIGIN ? url.href : "/");',
   },
 };

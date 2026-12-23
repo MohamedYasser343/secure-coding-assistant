@@ -52,8 +52,9 @@ function storedAs(node: ts.Node): string | undefined {
 }
 
 function looksLikeValue(text: string): boolean {
-  if (text.length < MIN_LENGTH || /\s/.test(text) || /^https?:\/\//i.test(text) || PLACEHOLDER.test(text))
-    return false;
+  if (text.length < MIN_LENGTH || /\s/.test(text) || PLACEHOLDER.test(text)) return false;
+  // addresses, routes, and single words such as "accessToken" or a translated label
+  if (/^(?:https?:\/\/|\.{0,2}\/)/i.test(text) || /^\p{L}+$/u.test(text)) return false;
   // "auth_token" and "jwt.secret" are keys under which a secret is kept
   return !(/^[a-z]+(?:[_.:-][a-z]+)+$/i.test(text) && SECRET_NAME.test(text));
 }
@@ -92,7 +93,8 @@ function match(node: ts.Node, context: PatternContext): PatternMatch[] {
         value = unwrap(declaration.initializer);
     }
     const text = literalText(value);
-    return text && !PLACEHOLDER.test(text) ? found(value, text, "high") : [];
+    // as a signing key even "secret" is one, and the worst one
+    return text ? found(value, text, "high") : [];
   }
 
   const text = literalText(node);

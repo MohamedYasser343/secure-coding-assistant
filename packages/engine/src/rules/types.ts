@@ -9,6 +9,8 @@ export interface SinkContext {
   /** The dangerous expression being checked. */
   value: ts.Expression;
   origins: Origins;
+  /** Whether input reaches `expression`, as far as this rule is concerned. */
+  isInput(expression: ts.Expression): boolean;
   /** The range a package.json in the input asks for. */
   dependencyVersion(name: string): string | undefined;
 }
@@ -20,7 +22,13 @@ export type SinkSpec = {
   /** Added to the finding when `when` cannot tell. */
   note?: string;
 } & (
-  | { kind: "call"; callee: string; args: number[] }
+  | {
+      kind: "call";
+      callee: string;
+      args: number[];
+      /** For an object written in place: the only properties that are dangerous. */
+      pick?: string[];
+    }
   | { kind: "property-write"; property: string; object?: string }
   | { kind: "jsx-attribute"; attribute: string }
   | { kind: "computed-write" }

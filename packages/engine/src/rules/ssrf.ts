@@ -2,26 +2,23 @@ import ts from "typescript";
 import type { Rule, SinkContext, SinkSpec } from "./types.ts";
 import { fixedDestination } from "./url.ts";
 
-/** For `axios({ url, data })` only the address matters. */
+/** `axios({ url, data })`: a fixed `url` leaves input nowhere to choose from. */
 const chosenByInput = (context: SinkContext) => {
   const value = context.value;
-  if (ts.isObjectLiteralExpression(value)) {
-    const address = value.properties.find(
-      (property) => ts.isPropertyAssignment(property) && property.name.getText() === "url",
-    ) as ts.PropertyAssignment | undefined;
-    return (
-      !address ||
-      (!fixedDestination({ ...context, value: address.initializer }) &&
-        !ts.isStringLiteralLike(address.initializer))
-    );
-  }
-  return !fixedDestination(context);
+  if (!ts.isObjectLiteralExpression(value)) return !fixedDestination(context);
+  const address = value.properties.find(
+    (property) => ts.isPropertyAssignment(property) && property.name.getText() === "url",
+  ) as ts.PropertyAssignment | undefined;
+  if (!address) return true;
+  const { initializer } = address;
+  return !ts.isStringLiteralLike(initializer) && !fixedDestination({ ...context, value: initializer });
 };
 
 const request = (callee: string): SinkSpec => ({
   kind: "call",
   callee,
   args: [0],
+  pick: ["url", "host", "hostname", "baseURL"],
   cwe: 918,
   severity: "high",
   when: chosenByInput,

@@ -4,12 +4,13 @@ import type { RuleId } from "../types.ts";
 
 export type GuardKind = "allowlist" | "regex" | "path-prefix" | "url-host" | "relative-url" | "proto-key";
 
-export type Fact = "leading-slash" | "not-double-slash" | "not-proto" | "not-constructor";
+export type Fact = "leading-slash" | "not-double-slash" | "not-backslash" | "not-proto" | "not-constructor";
 
-/** Pairs of facts that together make a value safe for a rule, however far apart the checks are. */
-export const PROVEN_BY: [Fact, Fact, RuleId][] = [
-  ["leading-slash", "not-double-slash", "open-redirect"],
-  ["not-proto", "not-constructor", "prototype-pollution"],
+/** Facts that together make a value safe for a rule, however far apart the checks are. */
+export const PROVEN_BY: [Fact[], RuleId][] = [
+  // browsers read "/\\host" like "//host"
+  [["leading-slash", "not-double-slash", "not-backslash"], "open-redirect"],
+  [["not-proto", "not-constructor"], "prototype-pollution"],
 ];
 
 /** `target` is safe for `rules` once the check is known to have held. */
@@ -41,9 +42,80 @@ function isStrictPattern(literal: string): boolean {
   return !/\\[SWD]|\[\^|[.|]/.test(unescaped);
 }
 
+/** The characters other than letters and digits that a strict pattern lets through. */
+function punctuation(source: string): Set<string> {
+  const admitted = new Set<string>();
+  const add = (char: string) => {
+    if (!/[A-Za-z0-9]/.test(char)) admitted.add(char);
+  };
+  let inClass = false;
+  for (let i = 1; i < source.length - 1; i++) {
+    const char = source[i]!;
+    if (char === "\\") {
+      const next = source[++i]!;
+      if (next === "w") add("_");
+      else if (next === "s") {
+        add(" ");
+        add("\n");
+      } else if (!/[dbBnrt0-9]/.test(next)) add(next);
+    } else if (inClass) {
+      if (char === "]") inClass = false;
+      else if (source[i + 1] === "-" && source[i + 2] !== "]" && source[i + 2] !== "\\") {
+        for (let code = char.charCodeAt(0); code <= source.charCodeAt(i + 2); code++)
+          add(String.fromCharCode(code));
+        i += 2;
+      } else add(char);
+    } else if (char === "[") inClass = true;
+    else if (char === "{") i = source.indexOf("}", i);
+    else if (char === "(" && source[i + 1] === "?") i += 2;
+    else if (!"()*+?^$]}".includes(char)) add(char);
+    if (i < 0) break;
+  }
+  return admitted;
+}
+
+/** The characters an attack needs, for each rule. A pattern admitting none of them protects that rule. */
+const NEEDS: [RuleId, string][] = [
+  ["sql-injection", "'\"`\\ ;"],
+  ["command-injection", " \n;|&$`()<>\"'\\"],
+  ["code-injection", "().;'\"`[]= "],
+  ["xss", "<>\"' "],
+  ["path-traversal", "/\\"],
+  ["ssrf", "/.:"],
+  ["open-redirect", "/.:"],
+  ["insecure-deserialization", "{(["],
+];
+
+/** The rules a strict pattern protects against, or nothing if it is not strict. */
+function protectedBy(literal: string): RuleId[] {
+  if (!isStrictPattern(literal)) return [];
+  const end = literal.lastIndexOf("/");
+  const source = literal.slice(1, end);
+  const admitted = punctuation(source);
+  const rules = NEEDS.filter(([, needed]) => ![...needed].some((char) => admitted.has(char))).map(
+    ([rule]) => rule,
+  );
+  // a host written out in the pattern cannot be chosen by the input
+  if (/^\^https\??:\\\/\\\/(?:[\w-]|\\\.)+\\\//.test(source)) rules.push("ssrf", "open-redirect");
+  try {
+    // two short probes, so even a hostile pattern finishes
+    const pattern = new RegExp(source, literal.slice(end + 1).replace(/[gy]/g, ""));
+    if (!pattern.test("__proto__") && !pattern.test("constructor")) rules.push("prototype-pollution");
+  } catch {}
+  return rules;
+}
+
 export function createGuards(origins: Origins, helper: (call: ts.CallExpression) => GuardEffect) {
   /** A list, set or map whose members are written out in the input. */
   function isConstantCollection(expression: ts.Expression): boolean {
+    const written = unwrap(expression);
+    if (
+      ts.isCallExpression(written) &&
+      /^global:Object\.(?:keys|values)$/.test(origins.originOf(written.expression) ?? "")
+    ) {
+      const [object] = written.arguments;
+      return !!object && isConstantCollection(object);
+    }
     const value = origins.resolveValue(expression);
     if (value?.kind !== "node") return false;
     const node = value.node;
@@ -124,12 +196,49 @@ export function createGuards(origins: Origins, helper: (call: ts.CallExpression)
   const all = (target: ts.Expression): Clear => ({ target, rules: "all" });
   const whenTrue = (...clears: Clear[]): GuardEffect => ({ whenTrue: clears, whenFalse: [] });
 
+  /** The source of a regular expression, written in place or held in a variable. */
+  function patternText(expression: ts.Expression): string {
+    const pattern = meaning(expression);
+    return ts.isRegularExpressionLiteral(pattern) ? pattern.text : "";
+  }
+
+  /** `LIST.indexOf(x) === -1` and its relatives. */
+  function fromPosition(node: ts.BinaryExpression): GuardEffect | undefined {
+    const call = unwrap(node.left);
+    if (!ts.isCallExpression(call) || !ts.isPropertyAccessExpression(call.expression)) return undefined;
+    const [value] = call.arguments;
+    if (call.expression.name.text !== "indexOf" || !value) return undefined;
+    if (!isConstantCollection(call.expression.expression)) return undefined;
+    const operator = node.operatorToken.kind;
+    const against = node.right.getText();
+    const missing =
+      (against === "-1" && EQUALS.has(operator)) ||
+      (against === "0" && operator === ts.SyntaxKind.LessThanToken);
+    const present =
+      (against === "-1" && (DIFFERS.has(operator) || operator === ts.SyntaxKind.GreaterThanToken)) ||
+      (against === "0" && operator === ts.SyntaxKind.GreaterThanEqualsToken);
+    if (!missing && !present) return undefined;
+    return missing ? { whenTrue: [], whenFalse: [all(value)] } : whenTrue(all(value));
+  }
+
+  /** A string or number written out, or a constant holding one. */
+  const isFixed = (expression: ts.Expression) => isLiteral(meaning(expression));
+
   function fromCall(node: ts.CallExpression): GuardEffect {
     const callee = node.expression;
-    if (!ts.isPropertyAccessExpression(callee)) return NONE;
     const [first, second] = node.arguments;
-    const method = callee.name.text;
     if (!first) return NONE;
+    const origin = origins.originOf(callee) ?? "";
+    if (origin === "global:isNaN") return { whenTrue: [], whenFalse: [all(first)] };
+    if (/^global:Number\.(?:isInteger|isSafeInteger|isFinite)$/.test(origin)) return whenTrue(all(first));
+    if (!ts.isPropertyAccessExpression(callee)) return NONE;
+    const method = callee.name.text;
+    if (method === "includes" && ts.isStringLiteralLike(first) && first.text === "\\")
+      return { whenTrue: [], whenFalse: [{ target: callee.expression, rules: [], fact: "not-backslash" }] };
+    if (method === "match") {
+      const rules = protectedBy(patternText(first));
+      return rules.length ? whenTrue({ target: callee.expression, rules }) : NONE;
+    }
     if ((method === "includes" || method === "has") && isConstantCollection(callee.expression))
       return {
         whenTrue: [all(first), ...hostChecked(first)],
@@ -147,18 +256,14 @@ export function createGuards(origins: Origins, helper: (call: ts.CallExpression)
       if (first.text === "/") return whenTrue({ target, rules: [], fact: "leading-slash" });
       if (first.text === "//")
         return { whenTrue: [], whenFalse: [{ target, rules: [], fact: "not-double-slash" }] };
+      if (first.text === "/\\")
+        return { whenTrue: [], whenFalse: [{ target, rules: [], fact: "not-backslash" }] };
     }
     if (method === "hasOwn" && second && origins.originOf(callee) === "global:Object.hasOwn")
       return isConstantCollection(first) ? whenTrue(all(second)) : NONE;
     if (method === "test") {
-      let pattern = unwrap(callee.expression);
-      if (ts.isIdentifier(pattern)) {
-        const declaration = origins.declarationOf(pattern);
-        if (declaration && ts.isVariableDeclaration(declaration) && declaration.initializer)
-          pattern = declaration.initializer;
-      }
-      if (ts.isRegularExpressionLiteral(pattern) && isStrictPattern(pattern.text))
-        return whenTrue(all(first));
+      const rules = protectedBy(patternText(callee.expression));
+      if (rules.length) return whenTrue({ target: first, rules });
     }
     return NONE;
   }
@@ -226,9 +331,18 @@ export function createGuards(origins: Origins, helper: (call: ts.CallExpression)
         whenFalse: [...left.whenFalse, ...right.whenFalse],
       };
     }
-    const literal = isLiteral(node.right) ? node.left : isLiteral(node.left) ? node.right : undefined;
-    if (!literal || !(EQUALS.has(operator) || DIFFERS.has(operator))) return NONE;
-    const written = (literal === node.left ? node.right : node.left) as ts.LiteralExpression;
+    const position = fromPosition(node);
+    if (position) return position;
+    if (!(EQUALS.has(operator) || DIFFERS.has(operator))) return NONE;
+    if (ts.isTypeOfExpression(node.left) && ts.isStringLiteralLike(node.right)) {
+      // only these two types cannot carry an attack
+      if (!/^(?:number|boolean)$/.test(node.right.text)) return NONE;
+      const checked = [all(node.left.expression)];
+      return EQUALS.has(operator) ? whenTrue(...checked) : { whenTrue: [], whenFalse: checked };
+    }
+    const literal = isFixed(node.right) ? node.left : isFixed(node.left) ? node.right : undefined;
+    if (!literal) return NONE;
+    const written = meaning(literal === node.left ? node.right : node.left) as ts.LiteralExpression;
     // being equal to "__proto__" is the dangerous case, not a proof of safety
     const same = KEY_FACTS.has(written.text) ? [] : [all(literal), ...hostChecked(literal)];
     const other = keyFact(literal, written.text);
