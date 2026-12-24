@@ -110,6 +110,11 @@ describe("scoring", () => {
     });
   });
 
+  it("keeps the highest confidence when one row is reported twice", () => {
+    const pooled = pool([hit({ confidence: "high" }), hit({ confidence: "low" })]);
+    expect([...pooled.confidence.values()]).toEqual(["high"]);
+  });
+
   it("scores each tool on its own rows", () => {
     const pooled = pool([hit(), hit({ tool: "semgrep", file: "src/other.js", confidence: undefined })]);
     const rows = judged(pooled.rows, { "src/db.js:10": "app/sqli" });

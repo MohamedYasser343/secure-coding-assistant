@@ -97,7 +97,9 @@ export function pool(hits: Hit[]): Pool {
       note: "",
     });
     tools.set(key, (tools.get(key) ?? new Set()).add(hit.tool));
-    if (hit.confidence) confidence.set(key, hit.confidence);
+    const levels: Confidence[] = ["low", "medium", "high"];
+    if (hit.confidence && levels.indexOf(hit.confidence) > levels.indexOf(confidence.get(key)!))
+      confidence.set(key, hit.confidence);
   }
   return { rows: [...rows.values()].sort(byPlace), tools, confidence };
 }

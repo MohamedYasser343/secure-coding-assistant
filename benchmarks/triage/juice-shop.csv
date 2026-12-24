@@ -1,0 +1,17 @@
+key,project,type,file,line,area,verdict,matches,by,note
+juice-shop:hardcoded-secret:frontend/src/app/faucet/faucet.component.ts:34,juice-shop,hardcoded-secret,frontend/src/app/faucet/faucet.component.ts,34,production,fp,,Claude (AI assistant),a public contract address
+juice-shop:xss:frontend/src/app/search-result/search-result.component.ts:146,juice-shop,xss,frontend/src/app/search-result/search-result.component.ts,146,production,tp,juice-shop/dom-search,Claude (AI assistant),
+juice-shop:hardcoded-secret:lib/insecurity.ts:21,juice-shop,hardcoded-secret,lib/insecurity.ts,21,production,tp,juice-shop/jwt-private-key,Claude (AI assistant),
+juice-shop:weak-crypto:lib/insecurity.ts:53,juice-shop,weak-crypto,lib/insecurity.ts,53,production,tp,,Claude (AI assistant),"Math.random as an HMAC secret; only used to deny, so little harm"
+juice-shop:path-traversal:routes/fileServer.ts:32,juice-shop,path-traversal,routes/fileServer.ts,32,production,fp,,Claude (AI assistant),names with / are refused
+juice-shop:path-traversal:routes/keyServer.ts:14,juice-shop,path-traversal,routes/keyServer.ts,14,production,fp,,Claude (AI assistant),names with / are refused
+juice-shop:path-traversal:routes/logfileServer.ts:14,juice-shop,path-traversal,routes/logfileServer.ts,14,production,fp,,Claude (AI assistant),names with / are refused
+juice-shop:sql-injection:routes/login.ts:34,juice-shop,sql-injection,routes/login.ts,34,production,tp,juice-shop/login,Claude (AI assistant),
+juice-shop:ssrf:routes/profileImageUrlUpload.ts:24,juice-shop,ssrf,routes/profileImageUrlUpload.ts,24,production,tp,juice-shop/profile-image-url,Claude (AI assistant),
+juice-shop:path-traversal:routes/profileImageUrlUpload.ts:29,juice-shop,path-traversal,routes/profileImageUrlUpload.ts,29,production,fp,,Claude (AI assistant),name is the user id and an allowed extension
+juice-shop:path-traversal:routes/quarantineServer.ts:14,juice-shop,path-traversal,routes/quarantineServer.ts,14,production,fp,,Claude (AI assistant),names with / are refused
+juice-shop:open-redirect:routes/redirect.ts:18,juice-shop,open-redirect,routes/redirect.ts,18,production,tp,juice-shop/redirect-allowlist,Claude (AI assistant),
+juice-shop:sql-injection:routes/search.ts:23,juice-shop,sql-injection,routes/search.ts,23,production,tp,juice-shop/product-search,Claude (AI assistant),
+juice-shop:path-traversal:routes/vulnCodeFixes.ts:83,juice-shop,path-traversal,routes/vulnCodeFixes.ts,83,production,fp,,Claude (AI assistant),key must be the prefix of an existing file name
+juice-shop:path-traversal:routes/vulnCodeSnippet.ts:90,juice-shop,path-traversal,routes/vulnCodeSnippet.ts,90,production,fp,,Claude (AI assistant),key must match a known challenge first
+juice-shop:hardcoded-secret:test/api/2fa.test.ts:83,juice-shop,hardcoded-secret,test/api/2fa.test.ts,83,test,fp,,Claude (AI assistant),a deliberately wrong key in a negative test

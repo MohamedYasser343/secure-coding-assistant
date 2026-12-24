@@ -1,0 +1,211 @@
+{
+  "tool": "sca",
+  "tag": "eval-v1",
+  "toolCommit": "3ca005e38a4de1b6f56086f33fbe94e794ca8772",
+  "project": "nodegoat",
+  "sha": "c5cb68a7084e4ae7dcc60e6a98768720a81841e8",
+  "durationMs": 413,
+  "scannedFiles": 46,
+  "skipped": [
+    {
+      "file": "app/assets/vendor/bootstrap/bootstrap.js",
+      "reason": "minified file"
+    },
+    {
+      "file": "app/assets/vendor/chart/morris-0.4.3.min.js",
+      "reason": "minified file"
+    },
+    {
+      "file": "app/assets/vendor/chart/raphael-min.js",
+      "reason": "minified file"
+    },
+    {
+      "file": "app/assets/vendor/jquery.min.js",
+      "reason": "minified file"
+    }
+  ],
+  "suppressed": 0,
+  "findings": [
+    {
+      "ruleId": "code-injection",
+      "severity": "critical",
+      "confidence": "medium",
+      "file": "app/routes/contributions.js",
+      "line": 32,
+      "path": [
+        {
+          "file": "app/routes/contributions.js",
+          "line": 32
+        },
+        {
+          "file": "app/routes/contributions.js",
+          "line": 32
+        }
+      ]
+    },
+    {
+      "ruleId": "code-injection",
+      "severity": "critical",
+      "confidence": "medium",
+      "file": "app/routes/contributions.js",
+      "line": 33,
+      "path": [
+        {
+          "file": "app/routes/contributions.js",
+          "line": 33
+        },
+        {
+          "file": "app/routes/contributions.js",
+          "line": 33
+        }
+      ]
+    },
+    {
+      "ruleId": "code-injection",
+      "severity": "critical",
+      "confidence": "medium",
+      "file": "app/routes/contributions.js",
+      "line": 34,
+      "path": [
+        {
+          "file": "app/routes/contributions.js",
+          "line": 34
+        },
+        {
+          "file": "app/routes/contributions.js",
+          "line": 34
+        }
+      ]
+    },
+    {
+      "ruleId": "open-redirect",
+      "severity": "medium",
+      "confidence": "medium",
+      "file": "app/routes/index.js",
+      "line": 72,
+      "path": [
+        {
+          "file": "app/routes/index.js",
+          "line": 72
+        },
+        {
+          "file": "app/routes/index.js",
+          "line": 72
+        }
+      ]
+    },
+    {
+      "ruleId": "hardcoded-secret",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "artifacts/db-reset.js",
+      "line": 18,
+      "path": [
+        {
+          "file": "artifacts/db-reset.js",
+          "line": 18
+        }
+      ]
+    },
+    {
+      "ruleId": "hardcoded-secret",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "artifacts/db-reset.js",
+      "line": 27,
+      "path": [
+        {
+          "file": "artifacts/db-reset.js",
+          "line": 27
+        }
+      ]
+    },
+    {
+      "ruleId": "hardcoded-secret",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "artifacts/db-reset.js",
+      "line": 35,
+      "path": [
+        {
+          "file": "artifacts/db-reset.js",
+          "line": 35
+        }
+      ]
+    },
+    {
+      "ruleId": "hardcoded-secret",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "config/env/development.js",
+      "line": 6,
+      "path": [
+        {
+          "file": "config/env/development.js",
+          "line": 6
+        }
+      ]
+    },
+    {
+      "ruleId": "hardcoded-secret",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "config/env/test.js",
+      "line": 6,
+      "path": [
+        {
+          "file": "config/env/test.js",
+          "line": 6
+        }
+      ]
+    }
+  ],
+  "scanned": [
+    "app/assets/js/chart/chart-data-morris.js",
+    "app/assets/js/tour/redirects-steps.js",
+    "app/assets/vendor/bootstrap/bootstrap-tour.js",
+    "app/assets/vendor/html5shiv.js",
+    "app/data/allocations-dao.js",
+    "app/data/benefits-dao.js",
+    "app/data/contributions-dao.js",
+    "app/data/memos-dao.js",
+    "app/data/profile-dao.js",
+    "app/data/research-dao.js",
+    "app/data/user-dao.js",
+    "app/routes/allocations.js",
+    "app/routes/benefits.js",
+    "app/routes/contributions.js",
+    "app/routes/error.js",
+    "app/routes/index.js",
+    "app/routes/memos.js",
+    "app/routes/profile.js",
+    "app/routes/research.js",
+    "app/routes/session.js",
+    "app/routes/tutorial.js",
+    "artifacts/db-reset.js",
+    "config/config.js",
+    "config/env/all.js",
+    "config/env/development.js",
+    "config/env/production.js",
+    "config/env/test.js",
+    "Gruntfile.js",
+    "server.js",
+    "test/e2e/integration/allocations_spec.js",
+    "test/e2e/integration/benefits_spec.js",
+    "test/e2e/integration/contributions_spec.js",
+    "test/e2e/integration/dashboard_spec.js",
+    "test/e2e/integration/general_spec.js",
+    "test/e2e/integration/learn_spec.js",
+    "test/e2e/integration/login_spec.js",
+    "test/e2e/integration/logout_spec.js",
+    "test/e2e/integration/memos_spec.js",
+    "test/e2e/integration/profile_spec.js",
+    "test/e2e/integration/research_spec.js",
+    "test/e2e/integration/signup_spec.js",
+    "test/e2e/integration/tutorial_spec.js",
+    "test/e2e/plugins/index.js",
+    "test/e2e/support/commands.js",
+    "test/e2e/support/index.js",
+    "test/security/profile-test.js"
+  ]
+}

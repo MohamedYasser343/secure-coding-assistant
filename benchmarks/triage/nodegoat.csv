@@ -1,0 +1,10 @@
+key,project,type,file,line,area,verdict,matches,by,note
+nodegoat:code-injection:app/routes/contributions.js:32,nodegoat,code-injection,app/routes/contributions.js,32,production,tp,nodegoat/contributions-eval,Claude (AI assistant),
+nodegoat:code-injection:app/routes/contributions.js:33,nodegoat,code-injection,app/routes/contributions.js,33,production,tp,nodegoat/contributions-eval,Claude (AI assistant),
+nodegoat:code-injection:app/routes/contributions.js:34,nodegoat,code-injection,app/routes/contributions.js,34,production,tp,nodegoat/contributions-eval,Claude (AI assistant),
+nodegoat:open-redirect:app/routes/index.js:72,nodegoat,open-redirect,app/routes/index.js,72,production,tp,nodegoat/learn-redirect,Claude (AI assistant),
+nodegoat:hardcoded-secret:artifacts/db-reset.js:18,nodegoat,hardcoded-secret,artifacts/db-reset.js,18,production,tp,nodegoat/seeded-passwords,Claude (AI assistant),
+nodegoat:hardcoded-secret:artifacts/db-reset.js:27,nodegoat,hardcoded-secret,artifacts/db-reset.js,27,production,tp,nodegoat/seeded-passwords,Claude (AI assistant),
+nodegoat:hardcoded-secret:artifacts/db-reset.js:35,nodegoat,hardcoded-secret,artifacts/db-reset.js,35,production,tp,nodegoat/seeded-passwords,Claude (AI assistant),
+nodegoat:hardcoded-secret:config/env/development.js:6,nodegoat,hardcoded-secret,config/env/development.js,6,production,tp,nodegoat/zap-api-key,Claude (AI assistant),
+nodegoat:hardcoded-secret:config/env/test.js:6,nodegoat,hardcoded-secret,config/env/test.js,6,production,tp,nodegoat/zap-api-key,Claude (AI assistant),

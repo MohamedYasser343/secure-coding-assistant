@@ -1,0 +1,53 @@
+key,project,type,file,line,area,verdict,matches,by,note
+express:hardcoded-secret:examples/auth/index.js:25,express,hardcoded-secret,examples/auth/index.js,25,production,tp,,Claude (AI assistant),secret committed in an example application
+express:path-traversal:examples/downloads/index.js:27,express,path-traversal,examples/downloads/index.js,27,production,fp,,Claude (AI assistant),the root option of res.download refuses traversal
+express:hardcoded-secret:examples/mvc/index.js:43,express,hardcoded-secret,examples/mvc/index.js,43,production,tp,,Claude (AI assistant),secret committed in an example application
+express:xss:examples/params/index.js:67,express,xss,examples/params/index.js,67,production,fp,,Claude (AI assistant),only names from a fixed list are sent
+express:open-redirect:examples/route-separation/user.js:46,express,open-redirect,examples/route-separation/user.js,46,production,tp,,Claude (AI assistant),redirects to whatever the Referer header says
+express:xss:examples/search/index.js:55,express,xss,examples/search/index.js,55,production,fp,,Claude (AI assistant),an array is sent as JSON
+express:hardcoded-secret:examples/session/index.js:19,express,hardcoded-secret,examples/session/index.js,19,production,tp,,Claude (AI assistant),secret committed in an example application
+express:hardcoded-secret:examples/session/redis.js:23,express,hardcoded-secret,examples/session/redis.js,23,production,tp,,Claude (AI assistant),secret committed in an example application
+express:xss:examples/vhost/index.js:30,express,xss,examples/vhost/index.js,30,production,fp,,Claude (AI assistant),a browser cannot put markup in the Host header
+express:xss:test/app.param.js:20,express,xss,test/app.param.js,20,test,fp,,Claude (AI assistant),value is converted to a number first
+express:xss:test/app.param.js:25,express,xss,test/app.param.js,25,test,fp,,Claude (AI assistant),value is converted to a number first
+express:xss:test/app.param.js:52,express,xss,test/app.param.js,52,test,fp,,Claude (AI assistant),value is converted to a number first
+express:xss:test/app.param.js:128,express,xss,test/app.param.js,128,test,fp,,Claude (AI assistant),the handler never receives request text
+express:xss:test/app.param.js:149,express,xss,test/app.param.js,149,test,fp,,Claude (AI assistant),the handler never receives request text
+express:xss:test/app.param.js:171,express,xss,test/app.param.js,171,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.param.js:188,express,xss,test/app.param.js,188,test,fp,,Claude (AI assistant),the handler never receives request text
+express:xss:test/app.param.js:209,express,xss,test/app.param.js,209,test,fp,,Claude (AI assistant),the handler never receives request text
+express:xss:test/app.param.js:226,express,xss,test/app.param.js,226,test,fp,,Claude (AI assistant),the handler never receives request text
+express:xss:test/app.route.js:47,express,xss,test/app.route.js,47,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:22,express,xss,test/app.router.js,22,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:99,express,xss,test/app.router.js,99,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:111,express,xss,test/app.router.js,111,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:123,express,xss,test/app.router.js,123,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:135,express,xss,test/app.router.js,135,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:188,express,xss,test/app.router.js,188,test,fp,,Claude (AI assistant),route pattern allows only digits and fixed words
+express:xss:test/app.router.js:204,express,xss,test/app.router.js,204,test,fp,,Claude (AI assistant),route pattern allows only digits and fixed words
+express:xss:test/app.router.js:309,express,xss,test/app.router.js,309,test,fp,,Claude (AI assistant),an array is sent as JSON
+express:xss:test/app.router.js:325,express,xss,test/app.router.js,325,test,fp,,Claude (AI assistant),an array is sent as JSON
+express:xss:test/app.router.js:341,express,xss,test/app.router.js,341,test,fp,,Claude (AI assistant),an array is sent as JSON
+express:xss:test/app.router.js:357,express,xss,test/app.router.js,357,test,fp,,Claude (AI assistant),an array is sent as JSON
+express:xss:test/app.router.js:373,express,xss,test/app.router.js,373,test,fp,,Claude (AI assistant),an array is sent as JSON
+express:xss:test/app.router.js:389,express,xss,test/app.router.js,389,test,fp,,Claude (AI assistant),an array is sent as JSON
+express:xss:test/app.router.js:413,express,xss,test/app.router.js,413,test,fp,,Claude (AI assistant),an array is sent as JSON
+express:xss:test/app.router.js:584,express,xss,test/app.router.js,584,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:597,express,xss,test/app.router.js,597,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:609,express,xss,test/app.router.js,609,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:621,express,xss,test/app.router.js,621,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:634,express,xss,test/app.router.js,634,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:650,express,xss,test/app.router.js,650,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:663,express,xss,test/app.router.js,663,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:682,express,xss,test/app.router.js,682,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:695,express,xss,test/app.router.js,695,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:709,express,xss,test/app.router.js,709,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:721,express,xss,test/app.router.js,721,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:733,express,xss,test/app.router.js,733,test,fp,,Claude (AI assistant),"an array cannot be passed to res.end, so nothing is sent"
+express:xss:test/app.router.js:747,express,xss,test/app.router.js,747,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:759,express,xss,test/app.router.js,759,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:771,express,xss,test/app.router.js,771,test,fp,,Claude (AI assistant),"an array cannot be passed to res.end, so nothing is sent"
+express:xss:test/app.router.js:786,express,xss,test/app.router.js,786,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:805,express,xss,test/app.router.js,805,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/app.router.js:1107,express,xss,test/app.router.js,1107,test,tp,,Claude (AI assistant),request value sent back as HTML
+express:xss:test/res.location.js:134,express,xss,test/res.location.js,134,test,fp,,Claude (AI assistant),only a host name is echoed
