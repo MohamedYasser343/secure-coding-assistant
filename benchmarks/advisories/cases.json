@@ -1,0 +1,39 @@
+{
+  "selection": "Chosen on 2026-12-24, before either version was run. GitHub Advisory Database, npm, newest first: the latest advisory for a program one runs (not a library one imports), with a public fix commit, of a type the analyser has a rule for; one case per project and per type. The candidates were the newest 100 advisories for each CWE whose name or summary reads like an application.",
+  "cases": [
+    {
+      "id": "GHSA-r86g-382c-jjp2",
+      "url": "https://github.com/advisories/GHSA-r86g-382c-jjp2",
+      "published": "2026-12-18",
+      "type": "ssrf",
+      "repo": "https://github.com/TerriaJS/terriajs-server",
+      "vulnerable": "5d25eee6881ec529a23e28019126aae8a018366d",
+      "fixed": "6946025d5e0fde7b7babc4511e76e725a96230a1",
+      "files": [
+        "lib/controllers/proxy/constants.js",
+        "lib/controllers/proxy/proxy-allowed-host.js",
+        "lib/controllers/proxy/secure-agent.js"
+      ]
+    },
+    {
+      "id": "GHSA-4pxc-9x5p-39fc",
+      "url": "https://github.com/advisories/GHSA-4pxc-9x5p-39fc",
+      "published": "2026-12-11",
+      "type": "path-traversal",
+      "repo": "https://github.com/CircleCI-Public/mcp-server-circleci",
+      "vulnerable": "8787136b6c8bf72752ebcffad1520c2a847b5276",
+      "fixed": "9455eb34c98dd9691e3fb510eddf63abffc4516d",
+      "files": ["src/lib", "src/tools"]
+    },
+    {
+      "id": "GHSA-jq3q-62jc-fqq9",
+      "url": "https://github.com/advisories/GHSA-jq3q-62jc-fqq9",
+      "published": "2026-11-16",
+      "type": "command-injection",
+      "repo": "https://github.com/Orcus2021/code-review-mcp-server",
+      "vulnerable": "8141a8f11dbfc5e7bc5bebe7f8290c70c341ad81",
+      "fixed": "d11642322b607556affaaa3fd631d4f8942c05d8",
+      "files": ["src/utils"]
+    }
+  ]
+}
