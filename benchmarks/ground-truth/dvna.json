@@ -1,0 +1,218 @@
+[
+  {
+    "id": "dvna/sqli-user-search",
+    "type": "sql-injection",
+    "cwe": 89,
+    "locations": [
+      {
+        "file": "core/appHandler.js",
+        "line": 10
+      },
+      {
+        "file": "core/appHandler.js",
+        "line": 11
+      }
+    ],
+    "source": "DVNA guide (OWASP Top 10 chapters), confirmed by reading the code"
+  },
+  {
+    "id": "dvna/ping",
+    "type": "command-injection",
+    "cwe": 78,
+    "locations": [
+      {
+        "file": "core/appHandler.js",
+        "line": 39
+      }
+    ],
+    "source": "DVNA guide (OWASP Top 10 chapters), confirmed by reading the code"
+  },
+  {
+    "id": "dvna/calculator-eval",
+    "type": "code-injection",
+    "cwe": 95,
+    "locations": [
+      {
+        "file": "core/appHandler.js",
+        "line": 197
+      }
+    ],
+    "source": "DVNA guide (OWASP Top 10 chapters), confirmed by reading the code"
+  },
+  {
+    "id": "dvna/product-import",
+    "type": "insecure-deserialization",
+    "cwe": 502,
+    "locations": [
+      {
+        "file": "core/appHandler.js",
+        "line": 218
+      }
+    ],
+    "source": "DVNA guide (OWASP Top 10 chapters), confirmed by reading the code"
+  },
+  {
+    "id": "dvna/xxe-product-import",
+    "type": "unsupported",
+    "cwe": 611,
+    "locations": [
+      {
+        "file": "core/appHandler.js",
+        "line": 235
+      }
+    ],
+    "source": "DVNA guide (OWASP Top 10 chapters), confirmed by reading the code"
+  },
+  {
+    "id": "dvna/redirect",
+    "type": "open-redirect",
+    "cwe": 601,
+    "locations": [
+      {
+        "file": "core/appHandler.js",
+        "line": 188
+      }
+    ],
+    "source": "DVNA guide (OWASP Top 10 chapters), confirmed by reading the code"
+  },
+  {
+    "id": "dvna/session-secret",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "server.js",
+        "line": 24
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "dvna/md5-reset-token",
+    "type": "weak-crypto",
+    "cwe": 327,
+    "locations": [
+      {
+        "file": "core/authHandler.js",
+        "line": 49
+      },
+      {
+        "file": "core/authHandler.js",
+        "line": 78
+      }
+    ],
+    "source": "DVNA guide (OWASP Top 10 chapters), confirmed by reading the code"
+  },
+  {
+    "id": "dvna/search-term-reflected",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "views/app/products.ejs",
+        "line": 20
+      }
+    ],
+    "source": "DVNA guide (OWASP Top 10 chapters), confirmed by reading the code"
+  },
+  {
+    "id": "dvna/products-stored",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "views/app/products.ejs",
+        "line": 49
+      },
+      {
+        "file": "views/app/products.ejs",
+        "line": 50
+      },
+      {
+        "file": "views/app/products.ejs",
+        "line": 51
+      },
+      {
+        "file": "views/app/products.ejs",
+        "line": 52
+      },
+      {
+        "file": "views/app/products.ejs",
+        "line": 53
+      }
+    ],
+    "source": "DVNA guide (OWASP Top 10 chapters), confirmed by reading the code"
+  },
+  {
+    "id": "dvna/admin-user-list-dom",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "views/app/adminusers.ejs",
+        "line": 40
+      },
+      {
+        "file": "views/app/adminusers.ejs",
+        "line": 41
+      },
+      {
+        "file": "views/app/adminusers.ejs",
+        "line": 42
+      }
+    ],
+    "source": "DVNA guide (OWASP Top 10 chapters), confirmed by reading the code"
+  },
+  {
+    "id": "dvna/idor-user-edit",
+    "type": "unsupported",
+    "cwe": 639,
+    "locations": [
+      {
+        "file": "core/appHandler.js",
+        "line": 145
+      },
+      {
+        "file": "core/appHandler.js",
+        "line": 146
+      },
+      {
+        "file": "core/appHandler.js",
+        "line": 147
+      },
+      {
+        "file": "core/appHandler.js",
+        "line": 148
+      }
+    ],
+    "source": "DVNA guide (OWASP Top 10 chapters), confirmed by reading the code"
+  },
+  {
+    "id": "dvna/user-list-api-no-authz",
+    "type": "unsupported",
+    "cwe": 862,
+    "locations": [
+      {
+        "file": "core/appHandler.js",
+        "line": 206
+      },
+      {
+        "file": "core/appHandler.js",
+        "line": 207
+      },
+      {
+        "file": "core/appHandler.js",
+        "line": 208
+      },
+      {
+        "file": "core/appHandler.js",
+        "line": 209
+      },
+      {
+        "file": "core/appHandler.js",
+        "line": 210
+      }
+    ],
+    "source": "DVNA guide (OWASP Top 10 chapters), confirmed by reading the code"
+  }
+]

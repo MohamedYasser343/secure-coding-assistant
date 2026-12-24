@@ -1,0 +1,202 @@
+[
+  {
+    "id": "nodegoat/contributions-eval",
+    "type": "code-injection",
+    "cwe": 95,
+    "locations": [
+      {
+        "file": "app/routes/contributions.js",
+        "line": 32
+      },
+      {
+        "file": "app/routes/contributions.js",
+        "line": 33
+      },
+      {
+        "file": "app/routes/contributions.js",
+        "line": 34
+      }
+    ],
+    "source": "NodeGoat tutorial (app/views/tutorial), confirmed by reading the code"
+  },
+  {
+    "id": "nodegoat/research-ssrf",
+    "type": "ssrf",
+    "cwe": 918,
+    "locations": [
+      {
+        "file": "app/routes/research.js",
+        "line": 15
+      },
+      {
+        "file": "app/routes/research.js",
+        "line": 16
+      }
+    ],
+    "source": "NodeGoat tutorial (app/views/tutorial), confirmed by reading the code"
+  },
+  {
+    "id": "nodegoat/research-reflected-body",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "app/routes/research.js",
+        "line": 25
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "nodegoat/profile-website-href",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "app/views/profile.html",
+        "line": 78
+      }
+    ],
+    "source": "NodeGoat tutorial (app/views/tutorial), confirmed by reading the code"
+  },
+  {
+    "id": "nodegoat/autoescape-disabled",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "server.js",
+        "line": 137
+      },
+      {
+        "file": "app/views/profile.html",
+        "line": 41
+      },
+      {
+        "file": "app/views/profile.html",
+        "line": 45
+      }
+    ],
+    "source": "NodeGoat tutorial (app/views/tutorial), confirmed by reading the code"
+  },
+  {
+    "id": "nodegoat/learn-redirect",
+    "type": "open-redirect",
+    "cwe": 601,
+    "locations": [
+      {
+        "file": "app/routes/index.js",
+        "line": 72
+      }
+    ],
+    "source": "NodeGoat tutorial (app/views/tutorial), confirmed by reading the code"
+  },
+  {
+    "id": "nodegoat/cookie-secret",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "config/env/all.js",
+        "line": 8
+      }
+    ],
+    "source": "NodeGoat tutorial (app/views/tutorial), confirmed by reading the code"
+  },
+  {
+    "id": "nodegoat/crypto-key",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "config/env/all.js",
+        "line": 9
+      }
+    ],
+    "source": "NodeGoat tutorial (app/views/tutorial), confirmed by reading the code"
+  },
+  {
+    "id": "nodegoat/zap-api-key",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "config/env/development.js",
+        "line": 6
+      },
+      {
+        "file": "config/env/test.js",
+        "line": 6
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "nodegoat/tls-private-key",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "artifacts/cert/server.key",
+        "line": 1
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "nodegoat/seeded-passwords",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "artifacts/db-reset.js",
+        "line": 18
+      },
+      {
+        "file": "artifacts/db-reset.js",
+        "line": 27
+      },
+      {
+        "file": "artifacts/db-reset.js",
+        "line": 35
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "nodegoat/nosql-where",
+    "type": "unsupported",
+    "cwe": 943,
+    "locations": [
+      {
+        "file": "app/data/allocations-dao.js",
+        "line": 78
+      }
+    ],
+    "source": "NodeGoat tutorial (app/views/tutorial), confirmed by reading the code"
+  },
+  {
+    "id": "nodegoat/log-injection",
+    "type": "unsupported",
+    "cwe": 117,
+    "locations": [
+      {
+        "file": "app/routes/session.js",
+        "line": 64
+      }
+    ],
+    "source": "NodeGoat tutorial (app/views/tutorial), confirmed by reading the code"
+  },
+  {
+    "id": "nodegoat/idor-allocations",
+    "type": "unsupported",
+    "cwe": 639,
+    "locations": [
+      {
+        "file": "app/routes/allocations.js",
+        "line": 18
+      }
+    ],
+    "source": "NodeGoat tutorial (app/views/tutorial), confirmed by reading the code"
+  }
+]

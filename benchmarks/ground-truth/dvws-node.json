@@ -1,0 +1,446 @@
+[
+  {
+    "id": "dvws-node/sqli-save",
+    "type": "sql-injection",
+    "cwe": 89,
+    "locations": [
+      {
+        "file": "src/controllers/passphrase.js",
+        "line": 44
+      },
+      {
+        "file": "src/controllers/passphrase.js",
+        "line": 45
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "dvws-node/sqli-get",
+    "type": "sql-injection",
+    "cwe": 89,
+    "locations": [
+      {
+        "file": "src/controllers/passphrase.js",
+        "line": 58
+      },
+      {
+        "file": "src/controllers/passphrase.js",
+        "line": 59
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/greeter-template",
+    "type": "code-injection",
+    "cwe": 95,
+    "locations": [
+      {
+        "file": "src/routes/notes.js",
+        "line": 25
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/yaml-supplier-import",
+    "type": "insecure-deserialization",
+    "cwe": 502,
+    "locations": [
+      {
+        "file": "src/controllers/integrations.js",
+        "line": 11
+      },
+      {
+        "file": "src/controllers/integrations.js",
+        "line": 76
+      },
+      {
+        "file": "src/controllers/integrations.js",
+        "line": 108
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/export-unserialize",
+    "type": "insecure-deserialization",
+    "cwe": 502,
+    "locations": [
+      {
+        "file": "src/controllers/passphrase.js",
+        "line": 96
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/sysinfo-exec",
+    "type": "command-injection",
+    "cwe": 78,
+    "locations": [
+      {
+        "file": "src/controllers/notes.js",
+        "line": 69
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/xmlrpc-uptime",
+    "type": "ssrf",
+    "cwe": 918,
+    "locations": [
+      {
+        "file": "src/services/xml-rpc/server.js",
+        "line": 29
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/jwt-jku-fetch",
+    "type": "ssrf",
+    "cwe": 918,
+    "locations": [
+      {
+        "file": "src/middleware/auth.js",
+        "line": 13
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/download",
+    "type": "path-traversal",
+    "cwe": 22,
+    "locations": [
+      {
+        "file": "src/controllers/files.js",
+        "line": 93
+      },
+      {
+        "file": "src/controllers/files.js",
+        "line": 94
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/graphql-file-write",
+    "type": "path-traversal",
+    "cwe": 22,
+    "locations": [
+      {
+        "file": "src/graphql/schema.js",
+        "line": 123
+      },
+      {
+        "file": "src/graphql/schema.js",
+        "line": 124
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/jwt-kid-path",
+    "type": "path-traversal",
+    "cwe": 22,
+    "locations": [
+      {
+        "file": "src/middleware/auth.js",
+        "line": 27
+      },
+      {
+        "file": "src/middleware/auth.js",
+        "line": 28
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/monthly-report-period",
+    "type": "path-traversal",
+    "cwe": 22,
+    "locations": [
+      {
+        "file": "src/controllers/integrations.js",
+        "line": 137
+      },
+      {
+        "file": "src/controllers/integrations.js",
+        "line": 138
+      },
+      {
+        "file": "src/controllers/integrations.js",
+        "line": 139
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/logout-redirect",
+    "type": "open-redirect",
+    "cwe": 601,
+    "locations": [
+      {
+        "file": "src/controllers/users.js",
+        "line": 138
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/upload-metadata-merge",
+    "type": "prototype-pollution",
+    "cwe": 1321,
+    "locations": [
+      {
+        "file": "src/controllers/files.js",
+        "line": 15
+      },
+      {
+        "file": "src/controllers/files.js",
+        "line": 19
+      },
+      {
+        "file": "src/controllers/files.js",
+        "line": 29
+      },
+      {
+        "file": "src/controllers/files.js",
+        "line": 51
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/note-body-public",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "frontend/src/routes/(app)/search/+page.svelte",
+        "line": 94
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "dvws-node/note-body-all",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "frontend/src/routes/(app)/search/+page.svelte",
+        "line": 128
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "dvws-node/soap-username",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "frontend/src/routes/(app)/admin/users/status/+page.svelte",
+        "line": 104
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/login-error-username",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "frontend/src/routes/+page.svelte",
+        "line": 118
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "dvws-node/jwt-secret",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": ".env",
+        "line": 4
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "line": 56
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/mysql-password",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": ".env",
+        "line": 10
+      },
+      {
+        "file": "docker-compose.yml",
+        "line": 14
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "line": 21
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "line": 45
+      },
+      {
+        "file": ".github/workflows/ci.yml",
+        "line": 54
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "dvws-node/seeded-passwords",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "scripts/seed-database.js",
+        "line": 73
+      },
+      {
+        "file": "scripts/seed-database.js",
+        "line": 88
+      },
+      {
+        "file": "scripts/seed-database.js",
+        "line": 103
+      },
+      {
+        "file": "scripts/seed-database.js",
+        "line": 127
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "dvws-node/jwt-none-algorithm",
+    "type": "unsupported",
+    "cwe": 347,
+    "locations": [
+      {
+        "file": "src/middleware/auth.js",
+        "line": 43
+      },
+      {
+        "file": "src/controllers/users.js",
+        "line": 17
+      },
+      {
+        "file": "src/controllers/users.js",
+        "line": 116
+      },
+      {
+        "file": "src/controllers/notes.js",
+        "line": 33
+      },
+      {
+        "file": "src/controllers/files.js",
+        "line": 11
+      },
+      {
+        "file": "src/controllers/passphrase.js",
+        "line": 26
+      },
+      {
+        "file": "src/server.js",
+        "line": 40
+      },
+      {
+        "file": "src/services/websocket-notifications.js",
+        "line": 8
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/nosql-note-search",
+    "type": "unsupported",
+    "cwe": 943,
+    "locations": [
+      {
+        "file": "src/controllers/notes.js",
+        "line": 164
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/xpath-injection",
+    "type": "unsupported",
+    "cwe": 643,
+    "locations": [
+      {
+        "file": "src/controllers/notes.js",
+        "line": 81
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/ldap-injection",
+    "type": "unsupported",
+    "cwe": 90,
+    "locations": [
+      {
+        "file": "src/controllers/users.js",
+        "line": 656
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/xxe",
+    "type": "unsupported",
+    "cwe": 611,
+    "locations": [
+      {
+        "file": "src/utils/vulnerable-xml.js",
+        "line": 64
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/soap-xml-injection",
+    "type": "unsupported",
+    "cwe": 91,
+    "locations": [
+      {
+        "file": "src/services/soap/user-service.js",
+        "line": 64
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/mass-assignment-preferences",
+    "type": "unsupported",
+    "cwe": 915,
+    "locations": [
+      {
+        "file": "src/controllers/integrations.js",
+        "line": 185
+      }
+    ],
+    "source": "CHALLENGES.md, confirmed by reading the code"
+  }
+]

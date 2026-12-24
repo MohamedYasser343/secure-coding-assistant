@@ -1,0 +1,242 @@
+[
+  {
+    "id": "nodejs-goof/login-redirect",
+    "type": "open-redirect",
+    "cwe": 601,
+    "locations": [
+      {
+        "file": "routes/index.js",
+        "line": 74
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "nodejs-goof/admin-redirect-page",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "views/admin.ejs",
+        "line": 17
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "nodejs-goof/todo-markdown-stored",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "views/index.ejs",
+        "line": 20
+      }
+    ],
+    "source": "nodejs-goof README and exploits/, confirmed by reading the code"
+  },
+  {
+    "id": "nodejs-goof/imagemagick-identify",
+    "type": "command-injection",
+    "cwe": 78,
+    "locations": [
+      {
+        "file": "routes/index.js",
+        "line": 174
+      }
+    ],
+    "source": "nodejs-goof README and exploits/, confirmed by reading the code"
+  },
+  {
+    "id": "nodejs-goof/zip-slip",
+    "type": "path-traversal",
+    "cwe": 22,
+    "locations": [
+      {
+        "file": "routes/index.js",
+        "line": 270
+      }
+    ],
+    "source": "nodejs-goof README and exploits/, confirmed by reading the code"
+  },
+  {
+    "id": "nodejs-goof/account-template-local-file-read",
+    "type": "path-traversal",
+    "cwe": 22,
+    "locations": [
+      {
+        "file": "routes/index.js",
+        "line": 120
+      }
+    ],
+    "source": "nodejs-goof README and exploits/, confirmed by reading the code"
+  },
+  {
+    "id": "nodejs-goof/chat-merge",
+    "type": "prototype-pollution",
+    "cwe": 1321,
+    "locations": [
+      {
+        "file": "routes/index.js",
+        "line": 360
+      }
+    ],
+    "source": "nodejs-goof README and exploits/, confirmed by reading the code"
+  },
+  {
+    "id": "nodejs-goof/secret-app-43",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "app.js",
+        "line": 43
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "nodejs-goof/secret-app-83",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "app.js",
+        "line": 83
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "nodejs-goof/mongo-seed-password",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "mongoose-db.js",
+        "line": 52
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "nodejs-goof/mysql-password",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "typeorm-db.js",
+        "line": 12
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "nodejs-goof/secret-routes-328",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "routes/index.js",
+        "line": 328
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "nodejs-goof/random-admin-password",
+    "type": "weak-crypto",
+    "cwe": 338,
+    "locations": [
+      {
+        "file": "routes/index.js",
+        "line": 330
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "nodejs-goof/nosql-login",
+    "type": "unsupported",
+    "cwe": 943,
+    "locations": [
+      {
+        "file": "routes/index.js",
+        "line": 52
+      }
+    ],
+    "source": "nodejs-goof README and exploits/, confirmed by reading the code"
+  },
+  {
+    "id": "nodejs-goof/dust-template-component",
+    "type": "unsupported",
+    "cwe": 1395,
+    "locations": [
+      {
+        "file": "routes/index.js",
+        "line": 313
+      },
+      {
+        "file": "routes/index.js",
+        "line": 314
+      },
+      {
+        "file": "routes/index.js",
+        "line": 315
+      },
+      {
+        "file": "routes/index.js",
+        "line": 316
+      },
+      {
+        "file": "routes/index.js",
+        "line": 317
+      }
+    ],
+    "source": "nodejs-goof README and exploits/, confirmed by reading the code"
+  },
+  {
+    "id": "nodejs-goof/moment-locale-component",
+    "type": "unsupported",
+    "cwe": 1395,
+    "locations": [
+      {
+        "file": "routes/index.js",
+        "line": 292
+      }
+    ],
+    "source": "nodejs-goof README and exploits/, confirmed by reading the code"
+  },
+  {
+    "id": "nodejs-goof/redos",
+    "type": "unsupported",
+    "cwe": 1333,
+    "locations": [
+      {
+        "file": "routes/index.js",
+        "line": 152
+      },
+      {
+        "file": "routes/index.js",
+        "line": 159
+      },
+      {
+        "file": "routes/index.js",
+        "line": 169
+      }
+    ],
+    "source": "nodejs-goof README and exploits/, confirmed by reading the code"
+  },
+  {
+    "id": "nodejs-goof/mass-assignment",
+    "type": "unsupported",
+    "cwe": 915,
+    "locations": [
+      {
+        "file": "routes/users.js",
+        "line": 34
+      }
+    ],
+    "source": "reading the code"
+  }
+]

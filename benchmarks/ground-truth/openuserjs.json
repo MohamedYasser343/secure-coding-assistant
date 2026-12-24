@@ -1,0 +1,98 @@
+[
+  {
+    "id": "openuserjs/markdown-autolink-reparse",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "libs/markdown.js",
+        "line": 252
+      },
+      {
+        "file": "libs/markdown.js",
+        "line": 258
+      },
+      {
+        "file": "libs/markdown.js",
+        "line": 268
+      }
+    ],
+    "source": "reading the code (no published list for this version); re-parse step reproduced locally with the pinned library versions; NOT reported upstream yet, do not publish"
+  },
+  {
+    "id": "openuserjs/upload-status-message",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "views/pages/statusCodePage.html",
+        "line": 56
+      },
+      {
+        "file": "controllers/user.js",
+        "line": 2076
+      }
+    ],
+    "source": "reading the code (no published list for this version)"
+  },
+  {
+    "id": "openuserjs/icon-fetch",
+    "type": "ssrf",
+    "cwe": 918,
+    "locations": [
+      {
+        "file": "controllers/scriptStorage.js",
+        "line": 1656
+      },
+      {
+        "file": "controllers/scriptStorage.js",
+        "line": 1657
+      }
+    ],
+    "source": "reading the code (no published list for this version)"
+  },
+  {
+    "id": "openuserjs/about-document",
+    "type": "path-traversal",
+    "cwe": 22,
+    "locations": [
+      {
+        "file": "controllers/document.js",
+        "line": 89
+      }
+    ],
+    "source": "reading the code (no published list for this version); limited to .md files"
+  },
+  {
+    "id": "openuserjs/session-secret-default",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "models/settings.json",
+        "line": 2
+      },
+      {
+        "file": "app.js",
+        "line": 70
+      }
+    ],
+    "source": "reading the code (no published list for this version)"
+  },
+  {
+    "id": "openuserjs/database-password-default",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "models/settings.json",
+        "line": 3
+      },
+      {
+        "file": "models/settings.json",
+        "line": 4
+      }
+    ],
+    "source": "reading the code (no published list for this version)"
+  }
+]
