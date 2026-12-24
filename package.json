@@ -15,10 +15,12 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
+    "@sca/report": "workspace:*",
     "@types/node": "24.19.5",
+    "docx": "9.17.0",
+    "pptxgenjs": "4.0.1",
     "typescript": "6.0.3",
     "vite": "8.4.5",
-    "vitest": "5.1.2",
-    "@sca/report": "workspace:*"
+    "vitest": "5.1.2"
   }
 }

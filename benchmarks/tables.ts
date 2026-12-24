@@ -134,6 +134,49 @@ const tables: Record<string, Table> = {
   },
 };
 
+// What a tool's true positives are, and what each project's list lost: production code only.
+const toolNames = ["sca", "semgrep"] as const;
+tables["breakdown"] = {
+  head: [
+    "Set",
+    "Tool",
+    "True positives",
+    "First line of a listed entry",
+    "Another line of one",
+    "Not on a list",
+    "False positives",
+  ],
+  rows: SETS.flatMap((set) =>
+    toolNames.map((tool) => {
+      const { pooled } = data[set]!;
+      const own = pooled.rows.filter((r) => r.area === "production" && pooled.tools.get(r.key)?.has(tool));
+      const right = own.filter((r) => r.verdict === "tp");
+      const listed = right.filter((r) => r.matches);
+      const entries = new Set(listed.map((r) => r.matches)).size;
+      return [
+        set,
+        TOOLS[tool],
+        String(right.length),
+        String(entries),
+        String(listed.length - entries),
+        String(right.length - listed.length),
+        String(own.length - right.length),
+      ];
+    }),
+  ),
+};
+tables["found"] = {
+  head: ["Project", "Set", "Found by this tool", "Found by Semgrep CE"],
+  rows: SETS.flatMap((set) =>
+    data[set]!.projects.filter((p) => data[set]!.truth[p.name]!.length).map((p) => {
+      const { pooled, truth } = data[set]!;
+      const rows = pooled.rows.filter((r) => r.project === p.name);
+      const only = { [p.name]: truth[p.name]! };
+      return [p.name, set, ...toolNames.map((tool) => share(score(rows, pooled, only, tool).recall))];
+    }),
+  ),
+};
+
 const { image, rulesets } = data.development!.projects[0]!.semgrep;
 const provenance = { tag: "eval-v1", image, rulesets };
 await writeFile(
