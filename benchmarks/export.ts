@@ -7,9 +7,9 @@ import { cp, mkdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-/** Under disclosure hold: see ground-truth/README.md. */
+/** Under disclosure hold (see ground-truth/README.md), and the test that has to name what is held. */
 const HELD =
-  /^benchmarks\/(ground-truth\/openuserjs[\w.-]*|results\/\w+\/openuserjs\.json|triage\/openuserjs\.csv)$/;
+  /^benchmarks\/(ground-truth\/openuserjs[\w.-]*|results\/\w+\/openuserjs\.json|triage\/openuserjs\.csv|test\/export\.test\.ts)$/;
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 

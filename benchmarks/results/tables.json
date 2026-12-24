@@ -635,6 +635,25 @@
      "7/49 (14%)"
     ]
    ]
+  },
+  "without-express": {
+   "head": [
+    "Tool",
+    "Precision, development, all projects",
+    "Precision, without Express"
+   ],
+   "rows": [
+    [
+     "This tool",
+     "25/37 (68%)",
+     "20/28 (71%)"
+    ],
+    [
+     "Semgrep CE",
+     "31/90 (34%)",
+     "23/60 (38%)"
+    ]
+   ]
   }
  },
  "whole": {

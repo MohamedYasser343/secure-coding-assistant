@@ -232,6 +232,20 @@ tables["rulesets"] = {
   }),
 };
 
+// Express keeps runnable examples beside the library, and they count as production code.
+tables["without-express"] = {
+  head: ["Tool", "Precision, development, all projects", "Precision, without Express"],
+  rows: (["sca", "semgrep"] as const).map((tool) => {
+    const { pooled, truth } = data.development!;
+    const rows = pooled.rows.filter((r) => r.project !== "express");
+    return [
+      TOOLS[tool],
+      share(whole.development![tool].precision),
+      share(score(rows, pooled, truth, tool).precision),
+    ];
+  }),
+};
+
 // Ids of a project under disclosure hold describe its weaknesses: they stay out of the output.
 for (const scores of [whole, shared])
   for (const set of SETS)

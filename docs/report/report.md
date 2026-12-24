@@ -137,7 +137,7 @@ Unit tests cover cross-file flows, guards, sanitizers, suppression, fingerprints
 - **Two sets of projects**, each pinned to a commit. The development set was used while building the tool, so its figures are after tuning. The held-out set was not used for tuning. "Held-out" means only that: the same AI assistant built the rules, wrote the ground truth and judged the findings, and it may already know these public projects.
 - **Ground truth** (`benchmarks/ground-truth/`) lists the known vulnerabilities of each project, written from the project's own material and its source, and committed before the held-out projects were scanned. One change followed: after the development scan and before the held-out scan, one held-out entry was removed because it broke the rule about what a browser can send, which made that list one entry shorter. It is not exhaustive. Entries of kinds the tool has no rule for are listed and left out of recall.
 - **Triage.** Every finding of the eleven types, from either tool, was judged true or false (`benchmarks/triage/`). The judging was not blind: this tool's rows were judged before Semgrep had run, so the rows added later were known to be Semgrep's, and its rule names were visible.
-- **Measures.** Precision is the share of findings judged true. Recall is the share of listed, supported entries that a tool reported. Headline figures count production code only. Counts are shown beside every percentage.
+- **Measures.** Precision is the share of findings judged true. Recall is the share of listed, supported entries that a tool reported. Headline figures count production code only, which by our path rules includes the `examples/` folder of Express. Counts are shown beside every percentage.
 - **Comparison.** Semgrep Community Edition 1.190.0 ran in its container without network access, with the registry rulesets `p/javascript`, `p/typescript`, `p/nodejsscan` and `p/secrets` (the first two were identical files). Only findings of the eleven types are compared. The rules' licence allows internal business use and says nothing about academic use, and they are not included in this repository [2].
 
 {{table:projects}}
@@ -160,7 +160,7 @@ Without the findings that only that ruleset reports, Semgrep's precision is clos
 
 {{table:found}}
 
-The held-out figure pools very different projects. Most of it comes from the two vulnerable-by-design ones. On OpenUserJS, the only held-out application that was not written to be vulnerable, our tool found {{cell:found:openuserjs:Found by this tool}} of the listed entries and its single finding there was wrong. That is the closest measurement we have of behaviour on a real application, and it is poor. The list for OpenUserJS has not been confirmed by its maintainers, and its details are deliberately left out of this report.
+The held-out figure pools very different projects. Most of it comes from the two vulnerable-by-design ones. On OpenUserJS, the only held-out application that was not written to be vulnerable, our tool found {{cell:found:openuserjs:Found by this tool}} of the listed entries and its single finding there was wrong. That is the closest measurement we have of behaviour on a real application, and it is poor. The list for OpenUserJS has not been confirmed by its maintainers, and its details are deliberately left out of this report. Its ground truth, findings and verdicts are also withheld from the submitted copy of the repository.
 
 ### 10.2 What the true positives are
 
@@ -185,6 +185,12 @@ Confidence did not rank correctness well: high-confidence findings were not more
 ### 10.5 Code that is not production
 
 {{table:areas}}
+
+The development figures include the Express examples. Without that project both tools' precision changes, and the order between them stays the same:
+
+{{table:without-express}}
+
+Semgrep also reported errors while scanning, mostly on Juice Shop ({{cell:outside:juice-shop:Semgrep errors}}) and a few on OpenUserJS ({{cell:outside:openuserjs:Semgrep errors}}), so parts of those projects may not have been fully checked by it.
 
 ### 10.6 Cases from real advisories
 

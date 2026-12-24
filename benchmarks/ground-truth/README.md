@@ -57,4 +57,5 @@ about what a browser can send. That made the held-out list one entry shorter.
 `openuserjs` is a live application and none of its entries have been reported to its
 maintainers. Do not put their locations or details in the report, slides or demo. A copy
 of this repository that leaves the team is made with `node benchmarks/export.ts <directory>`,
-which leaves out its files and the history. Counts may be published.
+which leaves out its files and the history. Counts may be published. The result tables are
+included in that copy but cannot be generated again from it.
