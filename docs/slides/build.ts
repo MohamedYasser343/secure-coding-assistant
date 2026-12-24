@@ -1,4 +1,5 @@
 /** `node docs/slides/build.ts`: docs/delivery/presentation.pptx. Figures come from tables.json. */
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import pptxgen from "pptxgenjs";
@@ -140,11 +141,11 @@ card(others, 7.3, 1.8, 5.4, 4.2, "Our contribution", "A taint engine written for
 const method = slide("How we measured, and how far to trust it", "Say clearly that one AI assistant built the tool, wrote the answer key and judged the findings.");
 card(method, 0.6, 1.8, 3.9, 3.6, "Frozen first", "The engine was tagged before the held-out projects were scanned. No rule changed afterwards.");
 card(method, 4.72, 1.8, 3.9, 3.6, "Two sets", "Five projects used while building (after tuning). Three held out: two vulnerable by design, one real application.");
-card(method, 8.84, 1.8, 3.9, 3.6, "One baseline", "Semgrep Community Edition, same code, same eleven types, every finding of both tools judged.");
+card(method, 8.84, 1.8, 3.9, 3.6, "One baseline", "Semgrep Community Edition, same code, same eleven types, every finding of those types judged.");
 card(method, 0.6, 5.6, 12.14, 1.5, "Limit", "The same AI assistant wrote the rules, the list of known vulnerabilities and the verdicts. No person checked them.", "FFF1D6");
 
 // 9
-const results = slide("More precise than Semgrep CE, but both miss most", "Recall: Semgrep is ahead on development, we are ahead on held-out. Counts are under the chart.");
+const results = slide("Fewer false alarms in this setup, but both tools miss most", "Semgrep ran with four registry rulesets. Without what only p/nodejsscan reports, its precision is close to ours and its recall lower. Recall: Semgrep is ahead on development, we are ahead on held-out.");
 const series = (name: string, tool: "sca" | "semgrep") => ({
   name,
   labels: ["Precision, development", "Precision, held-out", "Recall, development", "Recall, held-out"],
@@ -160,12 +161,13 @@ table(results, [
     tool === "sca" ? "This tool" : "Semgrep CE",
     ...(["precision", "recall"] as const).flatMap((m) => (["development", "held-out"] as const).map((set) => counts(whole[set][tool][m]))),
   ]),
-], 0.6, 5.45, [2.1, 2.5, 2.5, 2.5, 2.5], 13);
+], 0.6, 5.3, [2.1, 2.5, 2.5, 2.5, 2.5], 13);
+text(results, "Semgrep's precision depends heavily on the p/nodejsscan ruleset: without what only it reports, it is close to ours.", 0.6, 6.85, 11.5, 0.35, { fontSize: 13, color: GREY });
 
 // 10
 const fails = slide("Where it fails", "Say these before being asked. No details of any unreported weakness in a real application.");
 card(fails, 0.6, 1.8, 5.95, 2.4, "A real application", "On the one held-out application not built to be vulnerable, none of the listed entries was found and the single finding was wrong.");
-card(fails, 6.79, 1.8, 5.95, 2.4, "HTML templates", "EJS, Svelte and Mustache files are not read, so most listed cross-site scripting is missed.");
+card(fails, 6.79, 1.8, 5.95, 2.4, "Templates and stored data", "Templates are not read, and data from the server or a database is not treated as input: most listed cross-site scripting is missed.");
 card(fails, 0.6, 4.45, 5.95, 2.4, "Real advisories", "None of three recent cases was detected: tool arguments are not treated as input, and a flawed filter is not a data flow.");
 card(fails, 6.79, 4.45, 5.95, 2.4, "Confidence", "High-confidence findings were not more often right than medium ones.");
 
@@ -195,4 +197,6 @@ end.addText(
 );
 
 await pres.writeFile({ fileName: here("../delivery/presentation.pptx") });
+// folder entries in the archive have stopped PowerPoint's cloud service from opening a file
+execFileSync("zip", ["-dq", here("../delivery/presentation.pptx"), "*/"]);
 console.log("built docs/delivery/presentation.pptx");

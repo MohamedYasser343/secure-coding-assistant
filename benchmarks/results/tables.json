@@ -353,7 +353,7 @@
    "head": [
     "Project",
     "Semgrep findings outside the eleven types",
-    "Semgrep files with errors"
+    "Semgrep errors"
    ],
    "rows": [
     [
@@ -490,6 +490,149 @@
      "held-out",
      "0/11 (0%)",
      "2/11 (18%)"
+    ]
+   ]
+  },
+  "misses": {
+   "head": [
+    "Set",
+    "Type",
+    "Missed",
+    "Listed in a file the tool read",
+    "Listed only in files it does not read"
+   ],
+   "rows": [
+    [
+     "development",
+     "code-injection",
+     "3",
+     "3",
+     "0"
+    ],
+    [
+     "development",
+     "hardcoded-secret",
+     "12",
+     "9",
+     "3"
+    ],
+    [
+     "development",
+     "insecure-deserialization",
+     "1",
+     "1",
+     "0"
+    ],
+    [
+     "development",
+     "path-traversal",
+     "2",
+     "2",
+     "0"
+    ],
+    [
+     "development",
+     "ssrf",
+     "1",
+     "1",
+     "0"
+    ],
+    [
+     "development",
+     "weak-crypto",
+     "3",
+     "3",
+     "0"
+    ],
+    [
+     "development",
+     "xss",
+     "14",
+     "10",
+     "4"
+    ],
+    [
+     "held-out",
+     "hardcoded-secret",
+     "8",
+     "5",
+     "3"
+    ],
+    [
+     "held-out",
+     "insecure-deserialization",
+     "1",
+     "1",
+     "0"
+    ],
+    [
+     "held-out",
+     "open-redirect",
+     "2",
+     "2",
+     "0"
+    ],
+    [
+     "held-out",
+     "path-traversal",
+     "4",
+     "4",
+     "0"
+    ],
+    [
+     "held-out",
+     "prototype-pollution",
+     "1",
+     "1",
+     "0"
+    ],
+    [
+     "held-out",
+     "ssrf",
+     "2",
+     "2",
+     "0"
+    ],
+    [
+     "held-out",
+     "xss",
+     "13",
+     "5",
+     "8"
+    ]
+   ]
+  },
+  "rulesets": {
+   "head": [
+    "Set",
+    "Semgrep CE rules",
+    "Precision",
+    "Recall"
+   ],
+   "rows": [
+    [
+     "development",
+     "all four rulesets",
+     "31/90 (34%)",
+     "18/50 (36%)"
+    ],
+    [
+     "development",
+     "without what only p/nodejsscan reports",
+     "21/32 (66%)",
+     "13/50 (26%)"
+    ],
+    [
+     "held-out",
+     "all four rulesets",
+     "18/53 (34%)",
+     "14/49 (29%)"
+    ],
+    [
+     "held-out",
+     "without what only p/nodejsscan reports",
+     "8/12 (67%)",
+     "7/49 (14%)"
     ]
    ]
   }
@@ -1061,18 +1204,7 @@
      "dvws-node/mysql-password",
      "dvws-node/register-success-username",
      "dvws-node/admin-create-username",
-     "dvws-node/sql-error-reflected",
-     "openuserjs/markdown-autolink-reparse",
-     "openuserjs/status-page-unescaped-message",
-     "openuserjs/icon-fetch",
-     "openuserjs/about-document",
-     "openuserjs/session-secret-default",
-     "openuserjs/database-password-default",
-     "openuserjs/icon-attribute",
-     "openuserjs/support-url-attribute",
-     "openuserjs/login-redirect-pathname",
-     "openuserjs/referrer-path-redirect",
-     "openuserjs/dev-object-store-credential"
+     "dvws-node/sql-error-reflected"
     ],
     "unsupported": [
      "nodejs-goof/nosql-login",
@@ -1268,16 +1400,7 @@
      "dvws-node/register-success-username",
      "dvws-node/admin-create-username",
      "dvws-node/sql-error-reflected",
-     "dvws-node/upload-username-path",
-     "openuserjs/status-page-unescaped-message",
-     "openuserjs/icon-fetch",
-     "openuserjs/about-document",
-     "openuserjs/session-secret-default",
-     "openuserjs/database-password-default",
-     "openuserjs/icon-attribute",
-     "openuserjs/support-url-attribute",
-     "openuserjs/referrer-path-redirect",
-     "openuserjs/dev-object-store-credential"
+     "dvws-node/upload-username-path"
     ],
     "unsupported": [
      "nodejs-goof/nosql-login",
@@ -1840,17 +1963,7 @@
      "dvws-node/yaml-supplier-import",
      "dvws-node/xmlrpc-uptime",
      "dvws-node/graphql-file-write",
-     "dvws-node/sql-error-reflected",
-     "openuserjs/markdown-autolink-reparse",
-     "openuserjs/status-page-unescaped-message",
-     "openuserjs/icon-fetch",
-     "openuserjs/about-document",
-     "openuserjs/session-secret-default",
-     "openuserjs/icon-attribute",
-     "openuserjs/support-url-attribute",
-     "openuserjs/login-redirect-pathname",
-     "openuserjs/referrer-path-redirect",
-     "openuserjs/dev-object-store-credential"
+     "dvws-node/sql-error-reflected"
     ],
     "unsupported": [
      "nodejs-goof/nosql-login",
@@ -2036,15 +2149,7 @@
      "dvws-node/upload-metadata-merge",
      "dvws-node/seeded-passwords",
      "dvws-node/sql-error-reflected",
-     "dvws-node/upload-username-path",
-     "openuserjs/status-page-unescaped-message",
-     "openuserjs/icon-fetch",
-     "openuserjs/about-document",
-     "openuserjs/session-secret-default",
-     "openuserjs/icon-attribute",
-     "openuserjs/support-url-attribute",
-     "openuserjs/referrer-path-redirect",
-     "openuserjs/dev-object-store-credential"
+     "dvws-node/upload-username-path"
     ],
     "unsupported": [
      "nodejs-goof/nosql-login",

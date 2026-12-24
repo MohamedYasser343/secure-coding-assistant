@@ -123,7 +123,7 @@ const tables: Record<string, Table> = {
     ),
   },
   outside: {
-    head: ["Project", "Semgrep findings outside the eleven types", "Semgrep files with errors"],
+    head: ["Project", "Semgrep findings outside the eleven types", "Semgrep errors"],
     rows: SETS.flatMap((set) =>
       data[set]!.projects.map((p) => [
         p.name,
@@ -176,6 +176,69 @@ tables["found"] = {
     }),
   ),
 };
+
+// Why this tool missed what it missed: could it see the file at all?
+tables["misses"] = {
+  head: ["Set", "Type", "Missed", "Listed in a file the tool read", "Listed only in files it does not read"],
+  rows: SETS.flatMap((set) => {
+    const { truth, scanned } = data[set]!;
+    const missed = new Set(whole[set]!.sca.missed);
+    const entries = Object.entries(truth).flatMap(([project, list]) =>
+      list
+        .filter((entry) => missed.has(entry.id))
+        .map((entry) => ({
+          type: entry.type,
+          read: entry.locations.some((at) => scanned[project]!.sca.includes(at.file)),
+        })),
+    );
+    return [...new Set(entries.map((entry) => entry.type))].sort().map((type) => {
+      const own = entries.filter((entry) => entry.type === type);
+      const read = own.filter((entry) => entry.read).length;
+      return [set, type, String(own.length), String(read), String(own.length - read)];
+    });
+  }),
+};
+
+// How much of Semgrep's result is one ruleset's: its findings, without those only p/nodejsscan reports.
+const only = new Set<string>(await json("./results/nodejsscan-only.json"));
+tables["rulesets"] = {
+  head: ["Set", "Semgrep CE rules", "Precision", "Recall"],
+  rows: SETS.flatMap((set) => {
+    const { pooled, truth, projects } = data[set]!;
+    const otherwise = new Set(
+      projects.flatMap((p) =>
+        p.semgrep.findings
+          .filter((f: { rule: string }) => !only.has(f.rule))
+          .map(
+            (f: { ruleId: string; file: string; line: number }) =>
+              `${p.name}:${f.ruleId}:${f.file}:${f.line}`,
+          ),
+      ),
+    );
+    const tools = new Map(
+      [...pooled.tools].map(([key, found]) => {
+        const rest = new Set(found);
+        if (!otherwise.has(key)) rest.delete("semgrep");
+        return [key, rest] as const;
+      }),
+    );
+    const without = score(pooled.rows, { tools, confidence: pooled.confidence }, truth, "semgrep");
+    return (
+      [
+        ["all four rulesets", whole[set]!.semgrep],
+        ["without what only p/nodejsscan reports", without],
+      ] as const
+    ).map(([rules, result]) => [set, rules, share(result.precision), share(result.recall)]);
+  }),
+};
+
+// Ids of a project under disclosure hold describe its weaknesses: they stay out of the output.
+for (const scores of [whole, shared])
+  for (const set of SETS)
+    for (const result of Object.values(scores[set]!)) {
+      result.missed = result.missed.filter((id) => !id.startsWith("openuserjs/"));
+      result.unsupported = result.unsupported.filter((id) => !id.startsWith("openuserjs/"));
+    }
 
 const { image, rulesets } = data.development!.projects[0]!.semgrep;
 const provenance = { tag: "eval-v1", image, rulesets };

@@ -135,8 +135,8 @@ Unit tests cover cross-file flows, guards, sanitizers, suppression, fingerprints
 
 - **Frozen engine.** All measurements use the version tagged `eval-v1`, set before the held-out projects were scanned. No rule was changed after seeing results.
 - **Two sets of projects**, each pinned to a commit. The development set was used while building the tool, so its figures are after tuning. The held-out set was not used for tuning. "Held-out" means only that: the same AI assistant built the rules, wrote the ground truth and judged the findings, and it may already know these public projects.
-- **Ground truth** (`benchmarks/ground-truth/`) lists the known vulnerabilities of each project, written from the project's own material and its source, and committed before the held-out projects were scanned. It is not exhaustive. Entries of kinds the tool has no rule for are listed and left out of recall.
-- **Triage.** Every finding in the union of both tools' results was judged true or false (`benchmarks/triage/`). The sheets were not blind: rule names showed which tool reported a row.
+- **Ground truth** (`benchmarks/ground-truth/`) lists the known vulnerabilities of each project, written from the project's own material and its source, and committed before the held-out projects were scanned. One change followed: after the development scan and before the held-out scan, one held-out entry was removed because it broke the rule about what a browser can send, which made that list one entry shorter. It is not exhaustive. Entries of kinds the tool has no rule for are listed and left out of recall.
+- **Triage.** Every finding of the eleven types, from either tool, was judged true or false (`benchmarks/triage/`). The judging was not blind: this tool's rows were judged before Semgrep had run, so the rows added later were known to be Semgrep's, and its rule names were visible.
 - **Measures.** Precision is the share of findings judged true. Recall is the share of listed, supported entries that a tool reported. Headline figures count production code only. Counts are shown beside every percentage.
 - **Comparison.** Semgrep Community Edition 1.190.0 ran in its container without network access, with the registry rulesets `p/javascript`, `p/typescript`, `p/nodejsscan` and `p/secrets` (the first two were identical files). Only findings of the eleven types are compared. The rules' licence allows internal business use and says nothing about academic use, and they are not included in this repository [2].
 
@@ -148,7 +148,13 @@ The two time columns are not a speed comparison. Each is the wall time of one ru
 
 {{table:headline}}
 
-On both sets our tool was more precise. Recall is low for both: on the development set Semgrep found more of the listed entries ({{cell:headline:development+Semgrep CE:Recall}}) than we did ({{cell:headline:development+This tool:Recall}}), and on the held-out set we found more.
+With the rulesets we chose, our tool was more precise on both sets. Recall is low for both: on the development set Semgrep found more of the listed entries ({{cell:headline:development+Semgrep CE:Recall}}) than we did ({{cell:headline:development+This tool:Recall}}), and on the held-out set we found more.
+
+Semgrep's figures depend a great deal on one of its four rulesets, `p/nodejsscan`:
+
+{{table:rulesets}}
+
+Without the findings that only that ruleset reports, Semgrep's precision is close to ours and it finds fewer of the listed entries. The difference in precision above is therefore largely a matter of configuration.
 
 ### 10.1 By project
 
@@ -170,7 +176,7 @@ True positives and found entries differ because a tool may report a second line 
 
 {{table:types}}
 
-Cross-site scripting is the clearest gap: the tool does not read HTML templates (EJS, Svelte, Mustache and others), where most of the listed XSS entries are. Perfect figures in some rows rest on one to four cases.
+Cross-site scripting and hardcoded secrets are the clearest gaps (section 11 gives the causes). Perfect figures in some rows rest on one to four cases.
 
 {{table:confidence}}
 
@@ -209,12 +215,17 @@ The target was about half a second on a mid-sized project. It is met on Express.
 
 - a check the engine does not recognise makes the value safe: a route that refuses names containing `/`, a key that must match a known item, a fixed list applied another way, or the `root` option of `res.download`;
 - what is sent cannot run as a page: an object or array that becomes JSON, XML built by the server, or a host name, in which a browser cannot send markup;
-- a value that looks like a secret is not one: a user name or message stored under a secret-like name, or a value public by design such as a contract address;
-- `Math.random` produces data that protects nothing, although the name it is stored under suggests it does.
+- a value that looks like a secret is public by design, such as a contract address.
 
-**Misses** come mostly from what the engine does not model:
+**Misses.** For our tool, by whether it could read the file at all:
 
-- HTML templates are not read;
+{{table:misses}}
+
+The causes, from the missed entries:
+
+- HTML templates and other files that are not JavaScript or TypeScript are not read;
+- data that comes back from the server to the browser, or out of a database, is not a source, so stored cross-site scripting is missed even in files that are read;
+- a secret is found only by a known key format, a secret-like name with a value that does not look like a word or a placeholder, or the signing key of two libraries. Keys passed to other functions, short or word-like passwords and key files are missed;
 - arguments of exported functions and of tool interfaces are not sources;
 - libraries without rules are unknown;
 - dynamic JavaScript: computed calls, reflection, code held in strings, `(await import(x)).f()`;
@@ -242,7 +253,7 @@ A tool that reads untrusted code must not be harmed by it.
 In the order the evaluation suggests:
 
 1. Read HTML templates and follow values into them.
-2. Treat the parameters of tool and library entry points as sources, as an option.
+2. Treat stored data, server responses and the parameters of tool and library entry points as sources, as an option, and recognise more forms of secret.
 3. Calibrate confidence against triaged results.
 4. Add rules for more libraries and for browser-only and server-only sinks.
 5. Have people write and check the ground truth, and measure on more applications that were not built to be vulnerable.

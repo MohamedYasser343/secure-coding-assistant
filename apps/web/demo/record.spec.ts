@@ -117,6 +117,9 @@ test("demonstration", async ({ page }) => {
     const directory = "fixtures/sql-injection/express-pg/vulnerable";
     const args = ["apps/cli/dist/main.js", "scan", directory, "--fail-on", "high"];
     const run = spawnSync(process.execPath, args, { cwd: at("."), encoding: "utf8" });
+    // a command line that crashed would also exit with 1
+    expect(run.stdout).toContain("sql-injection");
+    expect(run.stdout).toContain("1 finding(s), 1 file(s) scanned");
     expect(run.status).toBe(1);
     await page.setContent('<pre style="font:15px monospace;padding:20px;white-space:pre-wrap"></pre>');
     await page.locator("pre").evaluate(

@@ -1,6 +1,6 @@
 # Demonstration script
 
-About eight minutes. Every step below is also run automatically by `pnpm --filter @sca/web demo`, which
+About eight minutes. Steps 2 to 10 are also run automatically (except clicking through each path step) by `pnpm --filter @sca/web demo`, which
 fails if a finding or a "resolved" mark is missing and records `demo.webm` in this folder.
 
 ## Before the room
@@ -36,8 +36,8 @@ fails if a finding or a "resolved" mark is missing and records `demo.webm` in th
 
 - *Is this just Semgrep underneath?* No. The engine is our own taint analysis on the TypeScript compiler.
   Semgrep appears only in the evaluation, as a comparison.
-- *Why is recall low?* HTML templates are not read, tool and library arguments are not sources, and
-  libraries without rules are unknown.
+- *Why is recall low?* Templates are not read; data from the server or a database, and tool and library
+  arguments, are not sources; many forms of secret are not recognised; libraries without rules are unknown.
 - *Did a person check the results?* Answer truthfully with what is in the report; as delivered, no.
 - *Did you test on real applications?* Yes, and it did poorly on the one held-out application: report
   section 10.1. Do not name or describe any unreported weakness in it.

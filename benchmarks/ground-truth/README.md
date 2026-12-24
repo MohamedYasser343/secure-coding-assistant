@@ -33,7 +33,9 @@ true finding outside the list is judged during triage instead.
 
 ## Considered and excluded
 
-Decided before any tool output existed.
+Decided before any tool output existed, except for one: an `openuserjs` entry was moved
+here after the development scan and before the held-out scan, because it broke the rule
+about what a browser can send. That made the held-out list one entry shorter.
 
 | Where                                                                    | Why it is not an entry                                                     |
 | ------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
@@ -49,18 +51,10 @@ Decided before any tool output existed.
 | juice-shop `ftp/incident-support.kdbx`                                   | encrypted password database                                                |
 | juice-shop `codefixes/`                                                  | copies of code for the coding challenges; not run                          |
 | nodejs-goof `utils.js` random id                                         | not used                                                                   |
-| openuserjs `groupSelector.html:5`                                        | group names have `<`, `>`, quotes and slashes removed                      |
-| openuserjs `routes.js:99,345`                                            | the command takes only the client address                                  |
-| openuserjs `app.js:342`                                                  | redirect uses the request's own host                                       |
-| openuserjs `user.js:133-270`                                             | redirect target keeps the checked origin                                   |
-| openuserjs `scriptViewSourcePage.html:38`                                | echoes the raw request URL, where browsers encode quotes                   |
-| openuserjs `@homepageURL`, `@downloadURL`, `@supportURL` (http)          | URL check rejects characters that would be encoded                         |
 
 ## Not for publication
 
 `openuserjs` is a live application and none of its entries have been reported to its
-maintainers. Do not put their locations or details in the report, slides or demo, and
-remove `openuserjs.json`, its scan results and its triage sheet from any copy of this
-repository that leaves the team, until they are reported. Counts may be published.
-Only the Markdown re-parse step was reproduced (locally, outside the application);
-the others come from reading the code.
+maintainers. Do not put their locations or details in the report, slides or demo. A copy
+of this repository that leaves the team is made with `node benchmarks/export.ts <directory>`,
+which leaves out its files and the history. Counts may be published.
