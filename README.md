@@ -16,8 +16,13 @@ pnpm build
 node apps/cli/dist/main.js scan <directory> [--format text|json|html] [--fail-on critical|high|medium|low]
 ```
 
+`--help` (`-h`) lists the options and `--version` prints the version.
+
 Exit code 0: nothing at or above `--fail-on` (default `high`; low-confidence findings never fail). 1: found.
-2: usage or read error.
+2: usage or read error, or no JavaScript or TypeScript file could be scanned (the report is still printed).
+
+A comment `sca-ignore <rule-id>: <reason>` suppresses that rule on its own line and on the next line that is
+not only a comment; a blank line ends its reach. An unknown rule id is listed as skipped.
 
 ## Web app
 

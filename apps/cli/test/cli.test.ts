@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -113,5 +113,64 @@ describe("sca scan", () => {
   it("strips terminal control characters from text output", () => {
     const code = 'import { Pool } from "pg";\nnew Pool().query(location.hash + "\u001b[2J");\n';
     expect(sca("scan", project({ "a.js": code })).stdout).not.toContain("\u001b");
+  });
+
+  it.each([
+    ["an empty directory", {}],
+    ["only a file that does not parse", { "a.js": "const = ;" }],
+    ["no code", { "package.json": "{}" }],
+  ] as [string, Record<string, string>][])("reports and then exits 2 for %s", (_name, files) => {
+    const result = sca("scan", project(files), "--format", "json");
+    expect(result.status).toBe(2);
+    expect(parseJson(result.stdout).scannedFiles).toEqual([]);
+    expect(result.stderr).toBe("sca: no JavaScript or TypeScript file could be scanned\n");
+  });
+
+  it("passes when at least one file could be scanned", () => {
+    const result = sca("scan", project({ "a.js": "const = ;", "b.js": "export const b = 1;" }));
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+    expect(result.stdout).toContain("1 file(s) scanned, 1 skipped");
+  });
+
+  it("warns of an unknown rule without counting its file as skipped", () => {
+    const code = "// sca-ignore no\u001b[2J: typo\nexport const a = 1;\n";
+    const result = sca("scan", project({ "a.js": code }));
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("skipped a.js: unknown rule in sca-ignore on line 1: no?[2J");
+    expect(result.stdout).toContain("1 file(s) scanned, 0 skipped");
+  });
+
+  it.each(["--help", "-h"])("prints usage for %s", (flag) => {
+    const result = sca(flag);
+    expect(result.status).toBe(0);
+    for (const word of ["usage: sca scan", "--format", "--fail-on", "--version", "Exit codes"])
+      expect(result.stdout).toContain(word);
+  });
+
+  it("prints the version of its package", () => {
+    const { version } = JSON.parse(readFileSync(join(root, "apps/cli/package.json"), "utf8"));
+    const result = sca("--version");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe(`${version}\n`);
+  });
+
+  it("answers an unknown option with a short message and the usage", () => {
+    const result = sca("scan", ".", "--nope");
+    expect(result.status).toBe(2);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toMatch(/^sca: Unknown option '--nope'\nusage: sca scan/);
+  });
+
+  it("keeps a message of several lines short", () => {
+    const { stderr } = sca("scan", ".", "--format", "--fail-on", "high");
+    expect(stderr).toMatch(/^sca: Option '--format[^\n?]*\nusage: sca scan/);
+  });
+
+  it("says that a single file is not a directory", () => {
+    const file = join(project({ "a.js": "1;" }), "a.js");
+    const result = sca("scan", file);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toBe(`sca: not a directory: ${file}\n`);
   });
 });
