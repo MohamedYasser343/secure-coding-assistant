@@ -61,7 +61,7 @@ function readArgs(args: string[]) {
     });
   } catch (error) {
     // Node's message goes on to explain how to pass a file name that starts with a dash
-    const [short] = (error as Error).message.split(". To specify");
+    const [short] = (error as Error).message.split(/\n|\. To specify/);
     throw new Error(`${oneLine(short!)}\n${USAGE}`);
   }
 }

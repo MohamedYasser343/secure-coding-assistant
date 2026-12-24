@@ -162,6 +162,11 @@ describe("sca scan", () => {
     expect(result.stderr).toMatch(/^sca: Unknown option '--nope'\nusage: sca scan/);
   });
 
+  it("keeps a message of several lines short", () => {
+    const { stderr } = sca("scan", ".", "--format", "--fail-on", "high");
+    expect(stderr).toMatch(/^sca: Option '--format[^\n?]*\nusage: sca scan/);
+  });
+
   it("says that a single file is not a directory", () => {
     const file = join(project({ "a.js": "1;" }), "a.js");
     const result = sca("scan", file);

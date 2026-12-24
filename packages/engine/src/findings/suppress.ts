@@ -64,6 +64,9 @@ function markersIn(file: ts.SourceFile): Marker[] {
 
   const lineAt = (position: number) => file.getLineAndCharacterOfPosition(position).line + 1;
   const onlyComment = commentLines(text, [...emptyBraces, ...comments]);
+  // from the bottom up, so that a long run of comments is walked once
+  const codeBelow = new Map<number, number>();
+  for (const line of [...onlyComment].reverse()) codeBelow.set(line, codeBelow.get(line + 1) ?? line + 1);
   const markers: Marker[] = [];
   for (const range of comments) {
     const found = MARKER.exec(text.slice(range.pos, range.end));
@@ -71,8 +74,7 @@ function markersIn(file: ts.SourceFile): Marker[] {
     const written = found[2]!.trim();
     const reason = (written.endsWith("*/") ? written.slice(0, -2) : written).trim();
     const own = lineAt(range.end);
-    let below = own + 1;
-    while (onlyComment.has(below)) below++;
+    const below = codeBelow.get(own + 1) ?? own + 1;
     markers.push({
       lines: [own, below],
       rule: found[1]!,
