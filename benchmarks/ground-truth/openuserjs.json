@@ -188,26 +188,6 @@
     "source": "reading the code (no published list for this version); the mailto: branch accepts quotes"
   },
   {
-    "id": "openuserjs/view-source-url",
-    "type": "xss",
-    "cwe": 79,
-    "locations": [
-      {
-        "file": "views/pages/scriptViewSourcePage.html",
-        "line": 38
-      },
-      {
-        "file": "controllers/user.js",
-        "line": 2498
-      },
-      {
-        "file": "controllers/user.js",
-        "line": 2553
-      }
-    ],
-    "source": "reading the code (no published list for this version)"
-  },
-  {
     "id": "openuserjs/login-redirect-pathname",
     "type": "open-redirect",
     "cwe": 601,

@@ -46,7 +46,9 @@
   {
     "id": "dvws-node/yaml-supplier-import",
     "type": "insecure-deserialization",
-    "alsoTypes": ["code-injection"],
+    "alsoTypes": [
+      "code-injection"
+    ],
     "cwe": 502,
     "locations": [
       {
