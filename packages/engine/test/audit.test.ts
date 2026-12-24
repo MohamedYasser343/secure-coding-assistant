@@ -151,3 +151,57 @@ describe("what the server chose about an upload", () => {
   ]);
   reported([["the name through a variable", "const file = req.file;\nfs.readFileSync(file.originalname);"]]);
 });
+
+describe("operations that keep the text of the input", () => {
+  const X = "const x = String(req.query.x);\n";
+  const run = (expression: string) => `${X}exec(${expression});`;
+  const high = (name: string, expression: string): [string, string] => [name, run(expression)];
+  it.each([
+    ...["substr(1)", "trimStart()", "trimEnd()", "padStart(9)", "padEnd(9)", "at(0)", "charAt(0)"].map(
+      (call) => high(call, `x.${call}`),
+    ),
+    ...["repeat(2)", "toLocaleLowerCase()", "toLocaleUpperCase()", "normalize()"].map((call) =>
+      high(call, `x.${call}`),
+    ),
+    high("reverse()", '[x].reverse().join("")'),
+    high("flat()", '[[x]].flat().join("")'),
+    high("a padding taken from the input", '"ping ".padEnd(99, x)'),
+    high("JSON.parse", "JSON.parse(x).cmd"),
+    high("decodeURIComponent", "decodeURIComponent(x)"),
+    high("decodeURI", "decodeURI(x)"),
+    high("Buffer.from", "Buffer.from(x).toString()"),
+    high("Buffer.from a decoding", 'Buffer.from(x, "base64").toString("utf8")'),
+    high("Object.values", 'Object.values(req.query).join(" ")'),
+    high("Object.keys", 'Object.keys(req.query).join(" ")'),
+    high("Object.entries", "Object.entries(req.query)[0][1]"),
+    high("String.raw", "String.raw`ping ${x}`"),
+    high("a word replaced", 'x.replace("HOST", "")'),
+    high("every word replaced", 'x.replaceAll("a b", "")'),
+    high("a pattern of letters replaced", "x.replace(/foo\\s+bar/g, '')"),
+    high("the first of a character replaced", 'x.replace(";", "")'),
+    high("input put into a template", '"ping HOST".replace("HOST", x)'),
+  ])("keeps confidence through %s", (_name, body) => {
+    expect(found(body)).toEqual(["high"]);
+  });
+
+  it.each([
+    ["an escaper of its own", 'x.replace(/</g, "&lt;")'],
+    ["a class of characters removed", 'x.replace(/[;&|]/g, "")'],
+    ["every one of a character", 'x.replaceAll(";", "")'],
+    ["a replacement that is computed", "x.replace(/a/g, (m) => encode(m))"],
+    ["a pattern that is not written out", 'x.replace(P, "")'],
+    ["input in another encoding", 'Buffer.from(x).toString("base64")'],
+  ])("stays unsure about %s", (_name, expression) => {
+    expect(found(run(expression))).toEqual(["low"]);
+  });
+
+  it.each([
+    ["an index into a list", run('["ls", "du"].at(x)')],
+    ["a repeat count", run('"-".repeat(x)')],
+    ["keys written out", 'exec(Object.keys({ a: req.query.x }).join(" "));'],
+    ["keys of its own object", 'exec(Object.keys({ a: 1 }).join(" "));'],
+    ["positions in a list", 'exec(Object.keys([req.query.x]).join(" "));'],
+  ])("does not raise confidence for %s", (_name, body) => {
+    expect(found(body).filter((confidence) => confidence !== "low")).toEqual([]);
+  });
+});

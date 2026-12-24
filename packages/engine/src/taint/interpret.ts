@@ -20,6 +20,23 @@ const KNOWN_METHODS = new Set([
   "join",
   "toString",
 ]); // prettier-ignore
+/** Methods that hand back text of the receiver; an argument says where or how often, not what. */
+const RECEIVER_METHODS = new Set([
+  "substr",
+  "trimStart",
+  "trimEnd",
+  "at",
+  "charAt",
+  "repeat",
+  "reverse",
+  "flat",
+  "toLocaleLowerCase",
+  "toLocaleUpperCase",
+  "normalize",
+]); // prettier-ignore
+const ENCODINGS = /^(?:hex|base64|base64url)$/;
+/** Nothing but words and the space between them: removing these cannot be meant to make input safe. */
+const WORDS = /^\/(?:[A-Za-z0-9 ]|\\[stnr]|[+*?])+\/[a-z]*$/;
 const KNOWN_FUNCTIONS = new Set([
   "global:String",
   "global:URL",
@@ -29,6 +46,13 @@ const KNOWN_FUNCTIONS = new Set([
   "path:join",
   "path:resolve",
   "path:normalize",
+  "global:JSON.parse",
+  "global:decodeURIComponent",
+  "global:decodeURI",
+  "global:Buffer.from",
+  "buffer:Buffer.from",
+  "global:Object.values",
+  "global:Object.entries",
 ]); // prettier-ignore
 const SUBSCRIBED_SOURCE =
   /ActivatedRoute\.(?:queryParams|params|queryParamMap|paramMap|fragment)\.subscribe$/;
@@ -649,6 +673,40 @@ export function createInterpreter(context: Context) {
     }
   }
 
+  /** Positions in a list are not input, whatever the list holds. */
+  function isList(expression: ts.Expression): boolean {
+    let node = unwrap(expression);
+    if (ts.isIdentifier(node)) {
+      const declaration = origins.declarationOf(node);
+      if (declaration && ts.isVariableDeclaration(declaration) && declaration.initializer)
+        node = unwrap(declaration.initializer);
+    }
+    if (ts.isArrayLiteralExpression(node)) return true;
+    return (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      /^(?:split|map|filter)$/.test(node.expression.name.text)
+    );
+  }
+
+  /** What the names of the properties of `expression` hold, given `flows` for the whole of it. */
+  function keyFlows(expression: ts.Expression, flows: Flow[]): Flow[] {
+    if (isList(expression)) return [];
+    // an object written out has the names written there; only a spread brings others
+    const shape = shapes.get(unwrap(expression));
+    if (shape) return shape.rest;
+    const key = keyOf(expression);
+    return (key === undefined ? undefined : state.get(key)) ?? flows;
+  }
+
+  /** `text.replace(pattern, by)` that leaves every character an attack is made of. */
+  function onlyRewords(method: string, [pattern, by]: ts.Expression[]): boolean {
+    if (!pattern || !by || localFunction(by)) return false;
+    const written = unwrap(pattern);
+    if (ts.isRegularExpressionLiteral(written)) return WORDS.test(written.text);
+    return ts.isStringLiteralLike(written) && (method === "replace" || /^[A-Za-z0-9\s]*$/.test(written.text));
+  }
+
   function call(node: ts.CallExpression | ts.NewExpression): Flow[] {
     const callee = unwrap(node.expression);
     const method = ts.isPropertyAccessExpression(callee) ? callee.name.text : undefined;
@@ -714,6 +772,7 @@ export function createInterpreter(context: Context) {
     const escapes = origin ? context.sanitizers.get(origin) : undefined;
     if (escapes)
       return everything.map((flow) => ({ ...flow, cleared: new Set([...flow.cleared, ...escapes]) }));
+    if (origin === "global:Object.keys" && nodes[0]) return keyFlows(nodes[0], args[0]!);
     if (origin && KNOWN_FUNCTIONS.has(origin)) return everything;
     const [callback] = nodes;
     if (elementCallback && callback) {
@@ -726,7 +785,16 @@ export function createInterpreter(context: Context) {
       // `then(ok, failed)` and `reduce(step, initial)` pass their other argument on
       return method === "map" || method === "flatMap" ? answered : union(answered, ...args.slice(1));
     }
+    const [first] = nodes;
+    // encoded, the text can no longer carry an attack as it stands
+    if (method === "toString" && first && ts.isStringLiteralLike(first) && ENCODINGS.test(first.text))
+      return degrade(everything, "low");
     if (method && KNOWN_METHODS.has(method)) return everything;
+    if (method && RECEIVER_METHODS.has(method)) return union(receiver, degrade(union(...args), "low"));
+    if (method === "padStart" || method === "padEnd")
+      return union(receiver, args[1] ?? [], degrade(args[0] ?? [], "low"));
+    if ((method === "replace" || method === "replaceAll") && onlyRewords(method, nodes))
+      return union(receiver, args[1]!);
     return degrade(everything, "low");
   }
 
@@ -757,7 +825,9 @@ export function createInterpreter(context: Context) {
       return union(...node.templateSpans.map((span) => evaluate(span.expression)));
     if (ts.isTaggedTemplateExpression(node)) {
       evaluate(node.tag);
-      return ts.isTemplateExpression(node.template) ? degrade(evaluate(node.template), "low") : [];
+      if (!ts.isTemplateExpression(node.template)) return [];
+      const inside = evaluate(node.template);
+      return origins.originOf(node.tag) === "global:String.raw" ? inside : degrade(inside, "low");
     }
     if (ts.isBinaryExpression(node)) {
       const operator = node.operatorToken.kind;
