@@ -71,16 +71,16 @@ File names, code and imported reports are untrusted everywhere: `report/src/html
 
 Before starting a task, check the skills available in the session, load the ones that fit with the Skill tool, and follow them while working. Pick by the task, usually one or two; the table lists good matches, not the only ones. If a skill is not installed, carry on without it. Where a skill and this file disagree, this file wins.
 
-| Task | Skill |
-| --- | --- |
-| Rule, engine or CLI behaviour | `tdd` |
-| Wrong result, crash or slow scan with an unclear cause | `diagnosing-bugs` |
-| Moving module boundaries or changing an interface | `codebase-design` |
-| Web interface | `impeccable` or `frontend-design:frontend-design`, keeping the existing look |
-| Exploring the web app as a user, beyond the e2e suite | `flow-e2e` |
-| Reviewing a finished change | `code-review` |
-| About to say the work is done | `verification-before-completion` |
-| Editing this file | `writing-for-agents` |
+| Task                                                   | Skill                                                                        |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Rule, engine or CLI behaviour                          | `tdd`                                                                        |
+| Wrong result, crash or slow scan with an unclear cause | `diagnosing-bugs`                                                            |
+| Moving module boundaries or changing an interface      | `codebase-design`                                                            |
+| Web interface                                          | `impeccable` or `frontend-design:frontend-design`, keeping the existing look |
+| Exploring the web app as a user, beyond the e2e suite  | `flow-e2e`                                                                   |
+| Reviewing a finished change                            | `code-review`                                                                |
+| About to say the work is done                          | `verification-before-completion`                                             |
+| Editing this file                                      | `writing-for-agents`                                                         |
 
 ## Changing the tool
 
@@ -90,16 +90,16 @@ When asked to modify the tool:
 2. **Failing test first.** Work on a branch and write the test that shows the wanted behaviour, then the change. For a detection change, test both directions: the unsafe code is reported and the closest safe code stays quiet.
 3. **Make the change where it belongs:**
 
-| Request | Where | Also update |
-| --- | --- | --- |
-| Detect another library or function | a sink in `rules/<rule-id>.ts` | a test in `packages/engine/test/`; a fixture pair if it is worth showing as an example |
-| New vulnerability type | see "Rules and fixtures" | every place that says "eleven": `README.md`, `docs/report/report.md`, `docs/slides/build.ts`, `docs/delivery/rubric.md`, `apps/web/demo/record.spec.ts` |
-| False positive | the sink's `when`, a sanitizer, or `taint/guards.ts` | a test that the unsafe variant is still reported |
-| Missed vulnerability | find the step that loses it: `originOf`, `taint/sources.ts`, the sink, or `taint/interpret.ts` | a test with the smallest code that shows it |
-| Explanation or fix text | `explain` in the rule | nothing: CLI, web app and reports all read it |
-| Shape of `ScanResult` or `Finding` | `packages/engine/src/types.ts` | `parseJson` in `packages/report/src/json.ts`, and `html.ts`; reports exported earlier must still import, or `version` changes |
-| Limits | `packages/engine/src/config.ts`; for zips `apps/web/src/upload/{zip.ts,Pickers.tsx}`; web time limit `apps/web/src/worker/client.ts` | `README.md` and section 11 of `report.md` |
-| Web interface | `apps/web/src` | the matching spec in `apps/web/e2e/`; report figures if a pictured screen changed |
+| Request                            | Where                                                                                                                                | Also update                                                                                                                                             |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Detect another library or function | a sink in `rules/<rule-id>.ts`                                                                                                       | a test in `packages/engine/test/`; a fixture pair if it is worth showing as an example                                                                  |
+| New vulnerability type             | see "Rules and fixtures"                                                                                                             | every place that says "eleven": `README.md`, `docs/report/report.md`, `docs/slides/build.ts`, `docs/delivery/rubric.md`, `apps/web/demo/record.spec.ts` |
+| False positive                     | the sink's `when`, a sanitizer, or `taint/guards.ts`                                                                                 | a test that the unsafe variant is still reported                                                                                                        |
+| Missed vulnerability               | find the step that loses it: `originOf`, `taint/sources.ts`, the sink, or `taint/interpret.ts`                                       | a test with the smallest code that shows it                                                                                                             |
+| Explanation or fix text            | `explain` in the rule                                                                                                                | nothing: CLI, web app and reports all read it                                                                                                           |
+| Shape of `ScanResult` or `Finding` | `packages/engine/src/types.ts`                                                                                                       | `parseJson` in `packages/report/src/json.ts`, and `html.ts`; reports exported earlier must still import, or `version` changes                           |
+| Limits                             | `packages/engine/src/config.ts`; for zips `apps/web/src/upload/{zip.ts,Pickers.tsx}`; web time limit `apps/web/src/worker/client.ts` | `README.md` and section 11 of `report.md`                                                                                                               |
+| Web interface                      | `apps/web/src`                                                                                                                       | the matching spec in `apps/web/e2e/`; report figures if a pictured screen changed                                                                       |
 
 4. **Verify.** Run test, typecheck and lint, then `pnpm build`, then e2e if the engine, report package, fixtures or web app changed. For engine changes that could affect speed, compare `node benchmarks/live.ts <directory>` before and after. Done means all of them pass, with no fixture or test weakened to get there.
 5. **Documents.** Update what the change made untrue in `README.md`, this file and `report.md`, and rebuild the report or slides if their source changed.
