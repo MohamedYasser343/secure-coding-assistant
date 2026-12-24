@@ -1,0 +1,443 @@
+{
+  "tool": "semgrep",
+  "image": "semgrep/semgrep@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402",
+  "rulesets": [
+    {
+      "name": "p/javascript",
+      "sha256": "745b13761f38588a36695be1da76b251369d4f6f61c22122a21e4386eae46b90",
+      "fetched": "2026-12-24"
+    },
+    {
+      "name": "p/typescript",
+      "sha256": "745b13761f38588a36695be1da76b251369d4f6f61c22122a21e4386eae46b90",
+      "fetched": "2026-12-24"
+    },
+    {
+      "name": "p/nodejsscan",
+      "sha256": "2b224f745f11f6242a2b27e0f77662b79ee7444d39ac89befc3ce4f239186935",
+      "fetched": "2026-12-24"
+    },
+    {
+      "name": "p/secrets",
+      "sha256": "64bc763d47a751a9950705cad60c4d840e598409700b2f01ab0fb249f51a880c",
+      "fetched": "2026-12-24"
+    }
+  ],
+  "project": "dvws-node",
+  "sha": "4221c04f132960a0ccca4bf5aa5f3a9f53172778",
+  "durationMs": 10836,
+  "errors": 0,
+  "findings": [
+    {
+      "ruleId": "weak-crypto",
+      "rule": "node_insecure_random_generator",
+      "file": "frontend/src/lib/stores/notifications.ts",
+      "line": 16,
+      "endLine": 16
+    },
+    {
+      "ruleId": "weak-crypto",
+      "rule": "node_insecure_random_generator",
+      "file": "frontend/src/lib/utils/passgen.js",
+      "line": 10,
+      "endLine": 10
+    },
+    {
+      "ruleId": "path-traversal",
+      "rule": "join_resolve_path_traversal",
+      "file": "src/controllers/files.js",
+      "line": 93,
+      "endLine": 93
+    },
+    {
+      "ruleId": "path-traversal",
+      "rule": "express-path-join-resolve-traversal",
+      "file": "src/controllers/files.js",
+      "line": 93,
+      "endLine": 93
+    },
+    {
+      "ruleId": "insecure-deserialization",
+      "rule": "yaml_deserialize",
+      "file": "src/controllers/integrations.js",
+      "line": 76,
+      "endLine": 76
+    },
+    {
+      "ruleId": "path-traversal",
+      "rule": "join_resolve_path_traversal",
+      "file": "src/controllers/integrations.js",
+      "line": 130,
+      "endLine": 148
+    },
+    {
+      "ruleId": "path-traversal",
+      "rule": "join_resolve_path_traversal",
+      "file": "src/controllers/integrations.js",
+      "line": 137,
+      "endLine": 138
+    },
+    {
+      "ruleId": "path-traversal",
+      "rule": "express-path-join-resolve-traversal",
+      "file": "src/controllers/integrations.js",
+      "line": 138,
+      "endLine": 138
+    },
+    {
+      "ruleId": "command-injection",
+      "rule": "generic_os_command_exec",
+      "file": "src/controllers/notes.js",
+      "line": 69,
+      "endLine": 75
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "node_nosqli_js_injection",
+      "file": "src/controllers/notes.js",
+      "line": 161,
+      "endLine": 166
+    },
+    {
+      "ruleId": "xss",
+      "rule": "direct-response-write",
+      "file": "src/controllers/notes.js",
+      "line": 167,
+      "endLine": 167
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "src/controllers/notes.js",
+      "line": 204,
+      "endLine": 255
+    },
+    {
+      "ruleId": "sql-injection",
+      "rule": "express-sequelize-injection",
+      "file": "src/controllers/passphrase.js",
+      "line": 45,
+      "endLine": 45
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "src/controllers/passphrase.js",
+      "line": 58,
+      "endLine": 62
+    },
+    {
+      "ruleId": "sql-injection",
+      "rule": "express-sequelize-injection",
+      "file": "src/controllers/passphrase.js",
+      "line": 59,
+      "endLine": 59
+    },
+    {
+      "ruleId": "xss",
+      "rule": "direct-response-write",
+      "file": "src/controllers/passphrase.js",
+      "line": 62,
+      "endLine": 62
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "node_nosqli_injection",
+      "file": "src/controllers/passphrase.js",
+      "line": 85,
+      "endLine": 85
+    },
+    {
+      "ruleId": "insecure-deserialization",
+      "rule": "node_deserialize",
+      "file": "src/controllers/passphrase.js",
+      "line": 96,
+      "endLine": 96
+    },
+    {
+      "ruleId": "insecure-deserialization",
+      "rule": "express-third-party-object-deserialization",
+      "file": "src/controllers/passphrase.js",
+      "line": 96,
+      "endLine": 96
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "regex_dos",
+      "file": "src/controllers/support-tickets.js",
+      "line": 24,
+      "endLine": 24
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "node_nosqli_injection",
+      "file": "src/controllers/users.js",
+      "line": 80,
+      "endLine": 80
+    },
+    {
+      "ruleId": "xss",
+      "rule": "direct-response-write",
+      "file": "src/controllers/users.js",
+      "line": 84,
+      "endLine": 84
+    },
+    {
+      "ruleId": "open-redirect",
+      "rule": "express_open_redirect",
+      "file": "src/controllers/users.js",
+      "line": 138,
+      "endLine": 138
+    },
+    {
+      "ruleId": "open-redirect",
+      "rule": "express-open-redirect",
+      "file": "src/controllers/users.js",
+      "line": 138,
+      "endLine": 138
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "node_nosqli_injection",
+      "file": "src/controllers/users.js",
+      "line": 163,
+      "endLine": 163
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "node_nosqli_injection",
+      "file": "src/controllers/users.js",
+      "line": 238,
+      "endLine": 238
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "src/controllers/users.js",
+      "line": 294,
+      "endLine": 299
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "src/controllers/users.js",
+      "line": 353,
+      "endLine": 358
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "src/controllers/users.js",
+      "line": 415,
+      "endLine": 421
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "node_nosqli_injection",
+      "file": "src/controllers/users.js",
+      "line": 424,
+      "endLine": 424
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "src/controllers/users.js",
+      "line": 446,
+      "endLine": 461
+    },
+    {
+      "ruleId": "xss",
+      "rule": "direct-response-write",
+      "file": "src/controllers/users.js",
+      "line": 461,
+      "endLine": 461
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "src/controllers/users.js",
+      "line": 471,
+      "endLine": 474
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "node_nosqli_injection",
+      "file": "src/controllers/users.js",
+      "line": 471,
+      "endLine": 471
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "src/controllers/users.js",
+      "line": 507,
+      "endLine": 515
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "node_nosqli_injection",
+      "file": "src/controllers/users.js",
+      "line": 617,
+      "endLine": 617
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "node_nosqli_injection",
+      "file": "src/controllers/users.js",
+      "line": 630,
+      "endLine": 630
+    },
+    {
+      "ruleId": "code-injection",
+      "rule": "eval_nodejs",
+      "file": "src/routes/notes.js",
+      "line": 22,
+      "endLine": 29
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "node_nosqli_injection",
+      "file": "src/routes/resource-store.js",
+      "line": 75,
+      "endLine": 77
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "node_nosqli_injection",
+      "file": "src/services/soap/user-service.js",
+      "line": 49,
+      "endLine": 49
+    },
+    {
+      "ruleId": "xss",
+      "rule": "raw-html-format",
+      "file": "src/services/soap/user-service.js",
+      "line": 64,
+      "endLine": 65
+    },
+    {
+      "ruleId": "ssrf",
+      "rule": "node_ssrf",
+      "file": "src/services/xml-rpc/server.js",
+      "line": 28,
+      "endLine": 33
+    }
+  ],
+  "scanned": [
+    ".dockerignore",
+    ".env",
+    ".github/workflows/ci.yml",
+    ".gitignore",
+    ".gitpod.yml",
+    ".nvmrc",
+    "CHALLENGES.md",
+    "Dockerfile",
+    "LICENSE",
+    "README.md",
+    "codeql-results.sarif",
+    "config/operations.xml",
+    "docker-compose.tls.yml",
+    "docker-compose.yml",
+    "docs/openapi/openapi.json",
+    "docs/openapi/swagger-source.js",
+    "fixtures/xml/test.xml",
+    "frontend/.gitignore",
+    "frontend/.npmrc",
+    "frontend/.vscode/extensions.json",
+    "frontend/README.md",
+    "frontend/SECURITY.md",
+    "frontend/package-lock.json",
+    "frontend/package.json",
+    "frontend/postcss.config.js",
+    "frontend/src/app.css",
+    "frontend/src/app.d.ts",
+    "frontend/src/app.html",
+    "frontend/src/lib/api/client.ts",
+    "frontend/src/lib/assets/favicon.svg",
+    "frontend/src/lib/components/layout/AppShell.svelte",
+    "frontend/src/lib/components/layout/Sidebar.svelte",
+    "frontend/src/lib/components/layout/TopBar.svelte",
+    "frontend/src/lib/components/ui/Button.svelte",
+    "frontend/src/lib/components/ui/Card.svelte",
+    "frontend/src/lib/components/ui/Icon.svelte",
+    "frontend/src/lib/components/ui/Input.svelte",
+    "frontend/src/lib/components/ui/StatusMessage.svelte",
+    "frontend/src/lib/components/vulnerable/ReceiverIframe.svelte",
+    "frontend/src/lib/components/vulnerable/UnsafeHTML.svelte",
+    "frontend/src/lib/index.ts",
+    "frontend/src/lib/stores/auth.ts",
+    "frontend/src/lib/stores/notifications.ts",
+    "frontend/src/lib/types/index.ts",
+    "frontend/src/lib/utils/errorHandler.ts",
+    "frontend/src/lib/utils/passgen.js",
+    "frontend/src/routes/(app)/+layout.svelte",
+    "frontend/src/routes/(app)/+layout.ts",
+    "frontend/src/routes/(app)/admin/+page.svelte",
+    "frontend/src/routes/(app)/admin/users/create/+page.svelte",
+    "frontend/src/routes/(app)/admin/users/status/+page.svelte",
+    "frontend/src/routes/(app)/dashboard/+page.svelte",
+    "frontend/src/routes/(app)/files/+page.svelte",
+    "frontend/src/routes/(app)/notes/+page.svelte",
+    "frontend/src/routes/(app)/notes/import/+page.svelte",
+    "frontend/src/routes/(app)/passphrase/+page.svelte",
+    "frontend/src/routes/(app)/profile/+page.svelte",
+    "frontend/src/routes/(app)/resource-store/+page.svelte",
+    "frontend/src/routes/(app)/search/+page.svelte",
+    "frontend/src/routes/+layout.svelte",
+    "frontend/src/routes/+layout.ts",
+    "frontend/src/routes/+page.svelte",
+    "frontend/src/routes/logout/+page.svelte",
+    "frontend/static/robots.txt",
+    "frontend/tailwind.config.js",
+    "frontend/tsconfig.json",
+    "frontend/vite.config.ts",
+    "index.html",
+    "package-lock.json",
+    "package.json",
+    "public/index.html",
+    "public/robots.txt",
+    "scripts/generate-openapi.js",
+    "scripts/seed-database.js",
+    "scripts/solve-promotion-timing.js",
+    "src/controllers/files.js",
+    "src/controllers/integrations.js",
+    "src/controllers/notes.js",
+    "src/controllers/passphrase.js",
+    "src/controllers/support-tickets.js",
+    "src/controllers/users.js",
+    "src/graphql/schema.js",
+    "src/middleware/auth.js",
+    "src/middleware/rate-limiter.js",
+    "src/models/activity-event.js",
+    "src/models/auto-increment.js",
+    "src/models/db.js",
+    "src/models/note.js",
+    "src/models/notification.js",
+    "src/models/passphrase.js",
+    "src/models/resource-store-order.js",
+    "src/models/resource-store-promotion.js",
+    "src/models/resource-store-wallet.js",
+    "src/models/support-ticket.js",
+    "src/models/user.js",
+    "src/routes/files.js",
+    "src/routes/index.js",
+    "src/routes/integrations.js",
+    "src/routes/notes.js",
+    "src/routes/passphrase.js",
+    "src/routes/resource-store.js",
+    "src/routes/support-tickets.js",
+    "src/routes/users.js",
+    "src/server.js",
+    "src/services/account-directory.js",
+    "src/services/activity-events.js",
+    "src/services/monthly-report-cache.js",
+    "src/services/notifications.js",
+    "src/services/operational-config.js",
+    "src/services/soap/user-service.js",
+    "src/services/soap/user-service.wsdl",
+    "src/services/uuid-v1.js",
+    "src/services/websocket-notifications.js",
+    "src/services/xml-rpc/server.js",
+    "src/utils/vulnerable-xml.js"
+  ]
+}

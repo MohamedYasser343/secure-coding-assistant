@@ -37,6 +37,11 @@ Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'
 
 It expects to be served from the root of its origin.
 
+## Before sharing this repository
+
+It holds unpublished findings about a live application. Hand over only the copy made by
+`node benchmarks/export.ts <directory>`, never the repository or its history.
+
 ## Limits
 
 | What                       | Limit                             |

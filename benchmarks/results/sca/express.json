@@ -1,0 +1,1367 @@
+{
+  "tool": "sca",
+  "tag": "eval-v1",
+  "toolCommit": "3ca005e38a4de1b6f56086f33fbe94e794ca8772",
+  "project": "express",
+  "sha": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+  "durationMs": 725,
+  "scannedFiles": 142,
+  "skipped": [],
+  "suppressed": 0,
+  "findings": [
+    {
+      "ruleId": "hardcoded-secret",
+      "severity": "high",
+      "confidence": "high",
+      "file": "examples/auth/index.js",
+      "line": 25,
+      "path": [
+        {
+          "file": "examples/auth/index.js",
+          "line": 25
+        }
+      ]
+    },
+    {
+      "ruleId": "path-traversal",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "examples/downloads/index.js",
+      "line": 27,
+      "path": [
+        {
+          "file": "examples/downloads/index.js",
+          "line": 27
+        },
+        {
+          "file": "examples/downloads/index.js",
+          "line": 27
+        }
+      ]
+    },
+    {
+      "ruleId": "hardcoded-secret",
+      "severity": "high",
+      "confidence": "high",
+      "file": "examples/mvc/index.js",
+      "line": 43,
+      "path": [
+        {
+          "file": "examples/mvc/index.js",
+          "line": 43
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "examples/params/index.js",
+      "line": 67,
+      "path": [
+        {
+          "file": "examples/params/index.js",
+          "line": 64
+        },
+        {
+          "file": "examples/params/index.js",
+          "line": 67
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "examples/params/index.js",
+      "line": 67,
+      "path": [
+        {
+          "file": "examples/params/index.js",
+          "line": 65
+        },
+        {
+          "file": "examples/params/index.js",
+          "line": 67
+        }
+      ]
+    },
+    {
+      "ruleId": "open-redirect",
+      "severity": "medium",
+      "confidence": "low",
+      "file": "examples/route-separation/user.js",
+      "line": 46,
+      "path": [
+        {
+          "file": "examples/route-separation/user.js",
+          "line": 43
+        },
+        {
+          "file": "examples/route-separation/user.js",
+          "line": 44
+        },
+        {
+          "file": "examples/route-separation/user.js",
+          "line": 46
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "low",
+      "file": "examples/search/index.js",
+      "line": 55,
+      "path": [
+        {
+          "file": "examples/search/index.js",
+          "line": 53
+        },
+        {
+          "file": "examples/search/index.js",
+          "line": 55
+        },
+        {
+          "file": "examples/search/index.js",
+          "line": 55
+        }
+      ]
+    },
+    {
+      "ruleId": "hardcoded-secret",
+      "severity": "high",
+      "confidence": "high",
+      "file": "examples/session/index.js",
+      "line": 19,
+      "path": [
+        {
+          "file": "examples/session/index.js",
+          "line": 19
+        }
+      ]
+    },
+    {
+      "ruleId": "hardcoded-secret",
+      "severity": "high",
+      "confidence": "high",
+      "file": "examples/session/redis.js",
+      "line": 23,
+      "path": [
+        {
+          "file": "examples/session/redis.js",
+          "line": 23
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "examples/vhost/index.js",
+      "line": 30,
+      "path": [
+        {
+          "file": "examples/vhost/index.js",
+          "line": 30
+        },
+        {
+          "file": "examples/vhost/index.js",
+          "line": 30
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.param.js",
+      "line": 20,
+      "path": [
+        {
+          "file": "test/app.param.js",
+          "line": 19
+        },
+        {
+          "file": "test/app.param.js",
+          "line": 20
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.param.js",
+      "line": 25,
+      "path": [
+        {
+          "file": "test/app.param.js",
+          "line": 24
+        },
+        {
+          "file": "test/app.param.js",
+          "line": 25
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.param.js",
+      "line": 52,
+      "path": [
+        {
+          "file": "test/app.param.js",
+          "line": 51
+        },
+        {
+          "file": "test/app.param.js",
+          "line": 52
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.param.js",
+      "line": 128,
+      "path": [
+        {
+          "file": "test/app.param.js",
+          "line": 128
+        },
+        {
+          "file": "test/app.param.js",
+          "line": 128
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.param.js",
+      "line": 149,
+      "path": [
+        {
+          "file": "test/app.param.js",
+          "line": 149
+        },
+        {
+          "file": "test/app.param.js",
+          "line": 149
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.param.js",
+      "line": 171,
+      "path": [
+        {
+          "file": "test/app.param.js",
+          "line": 170
+        },
+        {
+          "file": "test/app.param.js",
+          "line": 171
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.param.js",
+      "line": 188,
+      "path": [
+        {
+          "file": "test/app.param.js",
+          "line": 187
+        },
+        {
+          "file": "test/app.param.js",
+          "line": 188
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.param.js",
+      "line": 209,
+      "path": [
+        {
+          "file": "test/app.param.js",
+          "line": 208
+        },
+        {
+          "file": "test/app.param.js",
+          "line": 209
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.param.js",
+      "line": 226,
+      "path": [
+        {
+          "file": "test/app.param.js",
+          "line": 225
+        },
+        {
+          "file": "test/app.param.js",
+          "line": 226
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.route.js",
+      "line": 47,
+      "path": [
+        {
+          "file": "test/app.route.js",
+          "line": 47
+        },
+        {
+          "file": "test/app.route.js",
+          "line": 47
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 22,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 22
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 22
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 99,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 99
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 99
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 111,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 111
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 111
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 123,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 123
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 123
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 135,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 135
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 135
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 188,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 187
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 188
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 188,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 186
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 188
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 204,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 203
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 204
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 204,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 202
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 204
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "low",
+      "file": "test/app.router.js",
+      "line": 309,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 308
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 309
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 309
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 309,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 309
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 309
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "low",
+      "file": "test/app.router.js",
+      "line": 325,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 324
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 325
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 325
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 325,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 325
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 325
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "low",
+      "file": "test/app.router.js",
+      "line": 341,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 340
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 341
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 341
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 341,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 341
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 341
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "low",
+      "file": "test/app.router.js",
+      "line": 357,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 356
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 357
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 357
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 357,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 357
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 357
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "low",
+      "file": "test/app.router.js",
+      "line": 373,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 372
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 373
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 373
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 373,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 373
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 373
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "low",
+      "file": "test/app.router.js",
+      "line": 389,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 388
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 389
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 389
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 389,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 389
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 389
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "low",
+      "file": "test/app.router.js",
+      "line": 413,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 412
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 413
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 413
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 413,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 413
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 413
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 584,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 581
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 584
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 584,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 582
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 584
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 597,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 597
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 597
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 609,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 609
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 609
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 621,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 621
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 621
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 621,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 621
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 621
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 634,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 634
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 634
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 634,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 634
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 634
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 650,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 650
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 650
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 650,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 650
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 650
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 663,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 663
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 663
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 682,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 681
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 682
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 682,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 682
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 682
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 695,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 694
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 695
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 695,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 695
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 695
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 709,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 709
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 709
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 721,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 721
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 721
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 733,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 733
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 733
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 747,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 747
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 747
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 759,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 759
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 759
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 771,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 771
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 771
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 786,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 786
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 786
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 786,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 786
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 786
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 805,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 805
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 805
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 805,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 805
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 805
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "test/app.router.js",
+      "line": 1107,
+      "path": [
+        {
+          "file": "test/app.router.js",
+          "line": 1107
+        },
+        {
+          "file": "test/app.router.js",
+          "line": 1107
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "low",
+      "file": "test/res.location.js",
+      "line": 134,
+      "path": [
+        {
+          "file": "test/res.location.js",
+          "line": 130
+        },
+        {
+          "file": "test/res.location.js",
+          "line": 134
+        }
+      ]
+    }
+  ],
+  "scanned": [
+    "examples/auth/index.js",
+    "examples/content-negotiation/db.js",
+    "examples/content-negotiation/index.js",
+    "examples/content-negotiation/users.js",
+    "examples/cookie-sessions/index.js",
+    "examples/cookies/index.js",
+    "examples/downloads/index.js",
+    "examples/ejs/index.js",
+    "examples/error/index.js",
+    "examples/error-pages/index.js",
+    "examples/hello-world/index.js",
+    "examples/markdown/index.js",
+    "examples/multi-router/controllers/api_v1.js",
+    "examples/multi-router/controllers/api_v2.js",
+    "examples/multi-router/index.js",
+    "examples/mvc/controllers/main/index.js",
+    "examples/mvc/controllers/pet/index.js",
+    "examples/mvc/controllers/user/index.js",
+    "examples/mvc/controllers/user-pet/index.js",
+    "examples/mvc/db.js",
+    "examples/mvc/index.js",
+    "examples/mvc/lib/boot.js",
+    "examples/online/index.js",
+    "examples/params/index.js",
+    "examples/resource/index.js",
+    "examples/route-map/index.js",
+    "examples/route-middleware/index.js",
+    "examples/route-separation/index.js",
+    "examples/route-separation/post.js",
+    "examples/route-separation/site.js",
+    "examples/route-separation/user.js",
+    "examples/search/index.js",
+    "examples/search/public/client.js",
+    "examples/session/index.js",
+    "examples/session/redis.js",
+    "examples/static-files/index.js",
+    "examples/static-files/public/js/app.js",
+    "examples/vhost/index.js",
+    "examples/view-constructor/github-view.js",
+    "examples/view-constructor/index.js",
+    "examples/view-locals/index.js",
+    "examples/view-locals/user.js",
+    "examples/web-service/index.js",
+    "index.js",
+    "lib/application.js",
+    "lib/express.js",
+    "lib/request.js",
+    "lib/response.js",
+    "lib/utils.js",
+    "lib/view.js",
+    "test/acceptance/auth.js",
+    "test/acceptance/content-negotiation.js",
+    "test/acceptance/cookie-sessions.js",
+    "test/acceptance/cookies.js",
+    "test/acceptance/downloads.js",
+    "test/acceptance/ejs.js",
+    "test/acceptance/error-pages.js",
+    "test/acceptance/error.js",
+    "test/acceptance/hello-world.js",
+    "test/acceptance/markdown.js",
+    "test/acceptance/multi-router.js",
+    "test/acceptance/mvc.js",
+    "test/acceptance/params.js",
+    "test/acceptance/resource.js",
+    "test/acceptance/route-map.js",
+    "test/acceptance/route-separation.js",
+    "test/acceptance/vhost.js",
+    "test/acceptance/web-service.js",
+    "test/app.all.js",
+    "test/app.engine.js",
+    "test/app.head.js",
+    "test/app.js",
+    "test/app.listen.js",
+    "test/app.locals.js",
+    "test/app.options.js",
+    "test/app.param.js",
+    "test/app.render.js",
+    "test/app.request.js",
+    "test/app.response.js",
+    "test/app.route.js",
+    "test/app.router.js",
+    "test/app.routes.error.js",
+    "test/app.use.js",
+    "test/config.js",
+    "test/exports.js",
+    "test/express.json.js",
+    "test/express.raw.js",
+    "test/express.static.js",
+    "test/express.text.js",
+    "test/express.urlencoded.js",
+    "test/middleware.basic.js",
+    "test/regression.js",
+    "test/req.accepts.js",
+    "test/req.acceptsCharsets.js",
+    "test/req.acceptsEncodings.js",
+    "test/req.acceptsLanguages.js",
+    "test/req.baseUrl.js",
+    "test/req.fresh.js",
+    "test/req.get.js",
+    "test/req.host.js",
+    "test/req.hostname.js",
+    "test/req.ip.js",
+    "test/req.ips.js",
+    "test/req.is.js",
+    "test/req.path.js",
+    "test/req.protocol.js",
+    "test/req.query.js",
+    "test/req.range.js",
+    "test/req.route.js",
+    "test/req.secure.js",
+    "test/req.signedCookies.js",
+    "test/req.stale.js",
+    "test/req.subdomains.js",
+    "test/req.xhr.js",
+    "test/res.append.js",
+    "test/res.attachment.js",
+    "test/res.clearCookie.js",
+    "test/res.cookie.js",
+    "test/res.download.js",
+    "test/res.format.js",
+    "test/res.get.js",
+    "test/res.json.js",
+    "test/res.jsonp.js",
+    "test/res.links.js",
+    "test/res.locals.js",
+    "test/res.location.js",
+    "test/res.redirect.js",
+    "test/res.render.js",
+    "test/res.send.js",
+    "test/res.sendFile.js",
+    "test/res.sendStatus.js",
+    "test/res.set.js",
+    "test/res.status.js",
+    "test/res.type.js",
+    "test/res.vary.js",
+    "test/Route.js",
+    "test/Router.js",
+    "test/support/env.js",
+    "test/support/tmpl.js",
+    "test/support/utils.js",
+    "test/utils.js",
+    "test/view.js"
+  ]
+}

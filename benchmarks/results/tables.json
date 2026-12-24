@@ -1,0 +1,2190 @@
+{
+ "provenance": {
+  "tag": "eval-v1",
+  "image": "semgrep/semgrep@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402",
+  "rulesets": [
+   {
+    "name": "p/javascript",
+    "sha256": "745b13761f38588a36695be1da76b251369d4f6f61c22122a21e4386eae46b90",
+    "fetched": "2026-12-24"
+   },
+   {
+    "name": "p/typescript",
+    "sha256": "745b13761f38588a36695be1da76b251369d4f6f61c22122a21e4386eae46b90",
+    "fetched": "2026-12-24"
+   },
+   {
+    "name": "p/nodejsscan",
+    "sha256": "2b224f745f11f6242a2b27e0f77662b79ee7444d39ac89befc3ce4f239186935",
+    "fetched": "2026-12-24"
+   },
+   {
+    "name": "p/secrets",
+    "sha256": "64bc763d47a751a9950705cad60c4d840e598409700b2f01ab0fb249f51a880c",
+    "fetched": "2026-12-24"
+   }
+  ]
+ },
+ "tables": {
+  "projects": {
+   "head": [
+    "Project",
+    "Set",
+    "Kind",
+    "Files read",
+    "Listed (supported + other)",
+    "This tool",
+    "Semgrep CE"
+   ],
+   "rows": [
+    [
+     "juice-shop",
+     "development",
+     "vulnerable-by-design",
+     "641",
+     "29 + 7",
+     "7.6 s",
+     "38.0 s"
+    ],
+    [
+     "nodegoat",
+     "development",
+     "vulnerable-by-design",
+     "46",
+     "11 + 3",
+     "0.4 s",
+     "8.0 s"
+    ],
+    [
+     "dvna",
+     "development",
+     "vulnerable-by-design",
+     "12",
+     "10 + 3",
+     "0.3 s",
+     "8.4 s"
+    ],
+    [
+     "express",
+     "development",
+     "library",
+     "142",
+     "no list",
+     "0.7 s",
+     "9.0 s"
+    ],
+    [
+     "realworld",
+     "development",
+     "application",
+     "38",
+     "no list",
+     "0.3 s",
+     "7.1 s"
+    ],
+    [
+     "nodejs-goof",
+     "held-out",
+     "vulnerable-by-design",
+     "10",
+     "13 + 5",
+     "0.3 s",
+     "7.8 s"
+    ],
+    [
+     "dvws-node",
+     "held-out",
+     "vulnerable-by-design",
+     "72",
+     "25 + 7",
+     "0.5 s",
+     "10.8 s"
+    ],
+    [
+     "openuserjs",
+     "held-out",
+     "application",
+     "55",
+     "11 + 0",
+     "0.8 s",
+     "46.7 s"
+    ]
+   ]
+  },
+  "headline": {
+   "head": [
+    "Set",
+    "Tool",
+    "Precision",
+    "Recall"
+   ],
+   "rows": [
+    [
+     "development",
+     "This tool",
+     "25/37 (68%)",
+     "14/50 (28%)"
+    ],
+    [
+     "development",
+     "Semgrep CE",
+     "31/90 (34%)",
+     "18/50 (36%)"
+    ],
+    [
+     "held-out",
+     "This tool",
+     "21/28 (75%)",
+     "18/49 (37%)"
+    ],
+    [
+     "held-out",
+     "Semgrep CE",
+     "18/53 (34%)",
+     "14/49 (29%)"
+    ]
+   ]
+  },
+  "shared": {
+   "head": [
+    "Set",
+    "Tool",
+    "Precision",
+    "Recall"
+   ],
+   "rows": [
+    [
+     "development",
+     "This tool",
+     "25/37 (68%)",
+     "14/43 (33%)"
+    ],
+    [
+     "development",
+     "Semgrep CE",
+     "30/89 (34%)",
+     "17/43 (40%)"
+    ],
+    [
+     "held-out",
+     "This tool",
+     "21/28 (75%)",
+     "18/38 (47%)"
+    ],
+    [
+     "held-out",
+     "Semgrep CE",
+     "18/53 (34%)",
+     "14/38 (37%)"
+    ]
+   ]
+  },
+  "types": {
+   "head": [
+    "Type",
+    "Precision, development",
+    "Recall, development",
+    "Precision, held-out",
+    "Recall, held-out"
+   ],
+   "rows": [
+    [
+     "sql-injection",
+     "3/3 (100%)",
+     "3/3 (100%)",
+     "2/2 (100%)",
+     "2/2 (100%)"
+    ],
+    [
+     "xss",
+     "1/4 (25%)",
+     "1/15 (7%)",
+     "0/5 (0%)",
+     "0/13 (0%)"
+    ],
+    [
+     "command-injection",
+     "1/1 (100%)",
+     "1/1 (100%)",
+     "2/2 (100%)",
+     "2/2 (100%)"
+    ],
+    [
+     "code-injection",
+     "3/3 (100%)",
+     "1/4 (25%)",
+     "1/1 (100%)",
+     "1/1 (100%)"
+    ],
+    [
+     "path-traversal",
+     "0/8 (0%)",
+     "0/2 (0%)",
+     "5/6 (83%)",
+     "4/8 (50%)"
+    ],
+    [
+     "ssrf",
+     "1/1 (100%)",
+     "1/2 (50%)",
+     "1/1 (100%)",
+     "1/3 (33%)"
+    ],
+    [
+     "insecure-deserialization",
+     "0/0",
+     "0/1 (0%)",
+     "1/1 (100%)",
+     "1/2 (50%)"
+    ],
+    [
+     "hardcoded-secret",
+     "11/12 (92%)",
+     "4/16 (25%)",
+     "4/4 (100%)",
+     "3/11 (27%)"
+    ],
+    [
+     "weak-crypto",
+     "1/1 (100%)",
+     "0/3 (0%)",
+     "1/1 (100%)",
+     "1/1 (100%)"
+    ],
+    [
+     "open-redirect",
+     "4/4 (100%)",
+     "3/3 (100%)",
+     "2/3 (67%)",
+     "2/4 (50%)"
+    ],
+    [
+     "prototype-pollution",
+     "0/0",
+     "0/0",
+     "2/2 (100%)",
+     "1/2 (50%)"
+    ]
+   ]
+  },
+  "confidence": {
+   "head": [
+    "Confidence",
+    "Precision, development",
+    "Precision, held-out"
+   ],
+   "rows": [
+    [
+     "high",
+     "15/22 (68%)",
+     "2/3 (67%)"
+    ],
+    [
+     "medium",
+     "9/13 (69%)",
+     "11/12 (92%)"
+    ],
+    [
+     "low",
+     "1/2 (50%)",
+     "8/13 (62%)"
+    ]
+   ]
+  },
+  "areas": {
+   "head": [
+    "Code",
+    "Tool",
+    "Precision, development",
+    "Precision, held-out"
+   ],
+   "rows": [
+    [
+     "production",
+     "This tool",
+     "25/37 (68%)",
+     "21/28 (75%)"
+    ],
+    [
+     "production",
+     "Semgrep CE",
+     "31/90 (34%)",
+     "18/53 (34%)"
+    ],
+    [
+     "test",
+     "This tool",
+     "23/44 (52%)",
+     "0/0"
+    ],
+    [
+     "test",
+     "Semgrep CE",
+     "0/6 (0%)",
+     "0/0"
+    ],
+    [
+     "vendored",
+     "This tool",
+     "0/0",
+     "0/0"
+    ],
+    [
+     "vendored",
+     "Semgrep CE",
+     "0/0",
+     "0/0"
+    ],
+    [
+     "codefix",
+     "This tool",
+     "0/0",
+     "0/0"
+    ],
+    [
+     "codefix",
+     "Semgrep CE",
+     "0/4 (0%)",
+     "0/0"
+    ]
+   ]
+  },
+  "outside": {
+   "head": [
+    "Project",
+    "Semgrep findings outside the eleven types",
+    "Semgrep errors"
+   ],
+   "rows": [
+    [
+     "juice-shop",
+     "40",
+     "36"
+    ],
+    [
+     "nodegoat",
+     "14",
+     "0"
+    ],
+    [
+     "dvna",
+     "15",
+     "0"
+    ],
+    [
+     "express",
+     "62",
+     "0"
+    ],
+    [
+     "realworld",
+     "1",
+     "0"
+    ],
+    [
+     "nodejs-goof",
+     "8",
+     "0"
+    ],
+    [
+     "dvws-node",
+     "12",
+     "0"
+    ],
+    [
+     "openuserjs",
+     "22",
+     "5"
+    ]
+   ]
+  },
+  "breakdown": {
+   "head": [
+    "Set",
+    "Tool",
+    "True positives",
+    "First line of a listed entry",
+    "Another line of one",
+    "Not on a list",
+    "False positives"
+   ],
+   "rows": [
+    [
+     "development",
+     "This tool",
+     "25",
+     "14",
+     "5",
+     "6",
+     "12"
+    ],
+    [
+     "development",
+     "Semgrep CE",
+     "31",
+     "18",
+     "4",
+     "9",
+     "59"
+    ],
+    [
+     "held-out",
+     "This tool",
+     "21",
+     "18",
+     "2",
+     "1",
+     "7"
+    ],
+    [
+     "held-out",
+     "Semgrep CE",
+     "18",
+     "14",
+     "3",
+     "1",
+     "35"
+    ]
+   ]
+  },
+  "found": {
+   "head": [
+    "Project",
+    "Set",
+    "Found by this tool",
+    "Found by Semgrep CE"
+   ],
+   "rows": [
+    [
+     "juice-shop",
+     "development",
+     "6/29 (21%)",
+     "9/29 (31%)"
+    ],
+    [
+     "nodegoat",
+     "development",
+     "4/11 (36%)",
+     "5/11 (45%)"
+    ],
+    [
+     "dvna",
+     "development",
+     "4/10 (40%)",
+     "4/10 (40%)"
+    ],
+    [
+     "nodejs-goof",
+     "held-out",
+     "5/13 (38%)",
+     "2/13 (15%)"
+    ],
+    [
+     "dvws-node",
+     "held-out",
+     "13/25 (52%)",
+     "10/25 (40%)"
+    ],
+    [
+     "openuserjs",
+     "held-out",
+     "0/11 (0%)",
+     "2/11 (18%)"
+    ]
+   ]
+  },
+  "misses": {
+   "head": [
+    "Set",
+    "Type",
+    "Missed",
+    "Listed in a file the tool read",
+    "Listed only in files it does not read"
+   ],
+   "rows": [
+    [
+     "development",
+     "code-injection",
+     "3",
+     "3",
+     "0"
+    ],
+    [
+     "development",
+     "hardcoded-secret",
+     "12",
+     "9",
+     "3"
+    ],
+    [
+     "development",
+     "insecure-deserialization",
+     "1",
+     "1",
+     "0"
+    ],
+    [
+     "development",
+     "path-traversal",
+     "2",
+     "2",
+     "0"
+    ],
+    [
+     "development",
+     "ssrf",
+     "1",
+     "1",
+     "0"
+    ],
+    [
+     "development",
+     "weak-crypto",
+     "3",
+     "3",
+     "0"
+    ],
+    [
+     "development",
+     "xss",
+     "14",
+     "10",
+     "4"
+    ],
+    [
+     "held-out",
+     "hardcoded-secret",
+     "8",
+     "5",
+     "3"
+    ],
+    [
+     "held-out",
+     "insecure-deserialization",
+     "1",
+     "1",
+     "0"
+    ],
+    [
+     "held-out",
+     "open-redirect",
+     "2",
+     "2",
+     "0"
+    ],
+    [
+     "held-out",
+     "path-traversal",
+     "4",
+     "4",
+     "0"
+    ],
+    [
+     "held-out",
+     "prototype-pollution",
+     "1",
+     "1",
+     "0"
+    ],
+    [
+     "held-out",
+     "ssrf",
+     "2",
+     "2",
+     "0"
+    ],
+    [
+     "held-out",
+     "xss",
+     "13",
+     "5",
+     "8"
+    ]
+   ]
+  },
+  "rulesets": {
+   "head": [
+    "Set",
+    "Semgrep CE rules",
+    "Precision",
+    "Recall"
+   ],
+   "rows": [
+    [
+     "development",
+     "all four rulesets",
+     "31/90 (34%)",
+     "18/50 (36%)"
+    ],
+    [
+     "development",
+     "without what only p/nodejsscan reports",
+     "21/32 (66%)",
+     "13/50 (26%)"
+    ],
+    [
+     "held-out",
+     "all four rulesets",
+     "18/53 (34%)",
+     "14/49 (29%)"
+    ],
+    [
+     "held-out",
+     "without what only p/nodejsscan reports",
+     "8/12 (67%)",
+     "7/49 (14%)"
+    ]
+   ]
+  },
+  "without-express": {
+   "head": [
+    "Tool",
+    "Precision, development, all projects",
+    "Precision, without Express"
+   ],
+   "rows": [
+    [
+     "This tool",
+     "25/37 (68%)",
+     "20/28 (71%)"
+    ],
+    [
+     "Semgrep CE",
+     "31/90 (34%)",
+     "23/60 (38%)"
+    ]
+   ]
+  }
+ },
+ "whole": {
+  "development": {
+   "sca": {
+    "precision": {
+     "ok": 25,
+     "of": 37
+    },
+    "recall": {
+     "ok": 14,
+     "of": 50
+    },
+    "byType": {
+     "sql-injection": {
+      "precision": {
+       "ok": 3,
+       "of": 3
+      },
+      "recall": {
+       "ok": 3,
+       "of": 3
+      }
+     },
+     "xss": {
+      "precision": {
+       "ok": 1,
+       "of": 4
+      },
+      "recall": {
+       "ok": 1,
+       "of": 15
+      }
+     },
+     "command-injection": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 1
+      }
+     },
+     "code-injection": {
+      "precision": {
+       "ok": 3,
+       "of": 3
+      },
+      "recall": {
+       "ok": 1,
+       "of": 4
+      }
+     },
+     "path-traversal": {
+      "precision": {
+       "ok": 0,
+       "of": 8
+      },
+      "recall": {
+       "ok": 0,
+       "of": 2
+      }
+     },
+     "ssrf": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 2
+      }
+     },
+     "insecure-deserialization": {
+      "precision": {
+       "ok": 0,
+       "of": 0
+      },
+      "recall": {
+       "ok": 0,
+       "of": 1
+      }
+     },
+     "hardcoded-secret": {
+      "precision": {
+       "ok": 11,
+       "of": 12
+      },
+      "recall": {
+       "ok": 4,
+       "of": 16
+      }
+     },
+     "weak-crypto": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 0,
+       "of": 3
+      }
+     },
+     "open-redirect": {
+      "precision": {
+       "ok": 4,
+       "of": 4
+      },
+      "recall": {
+       "ok": 3,
+       "of": 3
+      }
+     }
+    },
+    "byConfidence": {
+     "high": {
+      "ok": 15,
+      "of": 22
+     },
+     "medium": {
+      "ok": 9,
+      "of": 13
+     },
+     "low": {
+      "ok": 1,
+      "of": 2
+     }
+    },
+    "byArea": {
+     "production": {
+      "ok": 25,
+      "of": 37
+     },
+     "test": {
+      "ok": 23,
+      "of": 44
+     },
+     "vendored": {
+      "ok": 0,
+      "of": 0
+     },
+     "codefix": {
+      "ok": 0,
+      "of": 0
+     }
+    },
+    "missed": [
+     "juice-shop/b2b-order-sandbox",
+     "juice-shop/profile-username-eval",
+     "juice-shop/zip-slip",
+     "juice-shop/data-erasure-layout",
+     "juice-shop/product-description",
+     "juice-shop/feedback-about",
+     "juice-shop/admin-user-email",
+     "juice-shop/admin-feedback",
+     "juice-shop/last-login-ip",
+     "juice-shop/track-order-id",
+     "juice-shop/video-subtitles",
+     "juice-shop/hmac-key",
+     "juice-shop/cookie-secret",
+     "juice-shop/ctf-key",
+     "juice-shop/testing-password",
+     "juice-shop/seeded-passwords",
+     "juice-shop/md5-password-hash",
+     "juice-shop/random-user-passwords",
+     "juice-shop/profile-username-template",
+     "juice-shop/premium-key",
+     "juice-shop/wallet-mnemonic",
+     "juice-shop/leaked-api-key",
+     "juice-shop/continue-code-salts",
+     "nodegoat/research-ssrf",
+     "nodegoat/research-reflected-body",
+     "nodegoat/profile-website-href",
+     "nodegoat/autoescape-disabled",
+     "nodegoat/cookie-secret",
+     "nodegoat/crypto-key",
+     "nodegoat/tls-private-key",
+     "dvna/calculator-eval",
+     "dvna/product-import",
+     "dvna/md5-reset-token",
+     "dvna/search-term-reflected",
+     "dvna/products-stored",
+     "dvna/admin-user-list-dom"
+    ],
+    "unsupported": [
+     "juice-shop/forgeable-coupon",
+     "juice-shop/nosql-track-order",
+     "juice-shop/nosql-show-reviews",
+     "juice-shop/nosql-update-reviews",
+     "juice-shop/nosql-chat-reviews",
+     "juice-shop/xxe-upload",
+     "juice-shop/jwt-verification",
+     "nodegoat/nosql-where",
+     "nodegoat/log-injection",
+     "nodegoat/idor-allocations",
+     "dvna/xxe-product-import",
+     "dvna/idor-user-edit",
+     "dvna/user-list-api-no-authz"
+    ]
+   },
+   "semgrep": {
+    "precision": {
+     "ok": 31,
+     "of": 90
+    },
+    "recall": {
+     "ok": 18,
+     "of": 50
+    },
+    "byType": {
+     "sql-injection": {
+      "precision": {
+       "ok": 3,
+       "of": 3
+      },
+      "recall": {
+       "ok": 3,
+       "of": 3
+      }
+     },
+     "xss": {
+      "precision": {
+       "ok": 1,
+       "of": 19
+      },
+      "recall": {
+       "ok": 1,
+       "of": 15
+      }
+     },
+     "command-injection": {
+      "precision": {
+       "ok": 0,
+       "of": 0
+      },
+      "recall": {
+       "ok": 0,
+       "of": 1
+      }
+     },
+     "code-injection": {
+      "precision": {
+       "ok": 4,
+       "of": 4
+      },
+      "recall": {
+       "ok": 2,
+       "of": 4
+      }
+     },
+     "path-traversal": {
+      "precision": {
+       "ok": 0,
+       "of": 8
+      },
+      "recall": {
+       "ok": 0,
+       "of": 2
+      }
+     },
+     "ssrf": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 2
+      }
+     },
+     "insecure-deserialization": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 1
+      }
+     },
+     "hardcoded-secret": {
+      "precision": {
+       "ok": 11,
+       "of": 21
+      },
+      "recall": {
+       "ok": 5,
+       "of": 16
+      }
+     },
+     "weak-crypto": {
+      "precision": {
+       "ok": 3,
+       "of": 22
+      },
+      "recall": {
+       "ok": 2,
+       "of": 3
+      }
+     },
+     "open-redirect": {
+      "precision": {
+       "ok": 7,
+       "of": 11
+      },
+      "recall": {
+       "ok": 3,
+       "of": 3
+      }
+     }
+    },
+    "byConfidence": {
+     "high": {
+      "ok": 11,
+      "of": 15
+     },
+     "medium": {
+      "ok": 4,
+      "of": 6
+     },
+     "low": {
+      "ok": 1,
+      "of": 1
+     }
+    },
+    "byArea": {
+     "production": {
+      "ok": 31,
+      "of": 90
+     },
+     "test": {
+      "ok": 0,
+      "of": 6
+     },
+     "vendored": {
+      "ok": 0,
+      "of": 0
+     },
+     "codefix": {
+      "ok": 0,
+      "of": 4
+     }
+    },
+    "missed": [
+     "juice-shop/b2b-order-sandbox",
+     "juice-shop/zip-slip",
+     "juice-shop/data-erasure-layout",
+     "juice-shop/profile-image-url",
+     "juice-shop/dom-search",
+     "juice-shop/product-description",
+     "juice-shop/feedback-about",
+     "juice-shop/admin-user-email",
+     "juice-shop/admin-feedback",
+     "juice-shop/last-login-ip",
+     "juice-shop/track-order-id",
+     "juice-shop/video-subtitles",
+     "juice-shop/hmac-key",
+     "juice-shop/cookie-secret",
+     "juice-shop/ctf-key",
+     "juice-shop/seeded-passwords",
+     "juice-shop/premium-key",
+     "juice-shop/wallet-mnemonic",
+     "juice-shop/leaked-api-key",
+     "juice-shop/continue-code-salts",
+     "nodegoat/research-reflected-body",
+     "nodegoat/profile-website-href",
+     "nodegoat/autoescape-disabled",
+     "nodegoat/cookie-secret",
+     "nodegoat/crypto-key",
+     "nodegoat/zap-api-key",
+     "dvna/ping",
+     "dvna/calculator-eval",
+     "dvna/md5-reset-token",
+     "dvna/search-term-reflected",
+     "dvna/products-stored",
+     "dvna/admin-user-list-dom"
+    ],
+    "unsupported": [
+     "juice-shop/forgeable-coupon",
+     "juice-shop/nosql-track-order",
+     "juice-shop/nosql-show-reviews",
+     "juice-shop/nosql-update-reviews",
+     "juice-shop/nosql-chat-reviews",
+     "juice-shop/xxe-upload",
+     "juice-shop/jwt-verification",
+     "nodegoat/nosql-where",
+     "nodegoat/log-injection",
+     "nodegoat/idor-allocations",
+     "dvna/xxe-product-import",
+     "dvna/idor-user-edit",
+     "dvna/user-list-api-no-authz"
+    ]
+   }
+  },
+  "held-out": {
+   "sca": {
+    "precision": {
+     "ok": 21,
+     "of": 28
+    },
+    "recall": {
+     "ok": 18,
+     "of": 49
+    },
+    "byType": {
+     "sql-injection": {
+      "precision": {
+       "ok": 2,
+       "of": 2
+      },
+      "recall": {
+       "ok": 2,
+       "of": 2
+      }
+     },
+     "xss": {
+      "precision": {
+       "ok": 0,
+       "of": 5
+      },
+      "recall": {
+       "ok": 0,
+       "of": 13
+      }
+     },
+     "command-injection": {
+      "precision": {
+       "ok": 2,
+       "of": 2
+      },
+      "recall": {
+       "ok": 2,
+       "of": 2
+      }
+     },
+     "code-injection": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 1
+      }
+     },
+     "path-traversal": {
+      "precision": {
+       "ok": 5,
+       "of": 6
+      },
+      "recall": {
+       "ok": 4,
+       "of": 8
+      }
+     },
+     "ssrf": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 3
+      }
+     },
+     "insecure-deserialization": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 2
+      }
+     },
+     "hardcoded-secret": {
+      "precision": {
+       "ok": 4,
+       "of": 4
+      },
+      "recall": {
+       "ok": 3,
+       "of": 11
+      }
+     },
+     "weak-crypto": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 1
+      }
+     },
+     "open-redirect": {
+      "precision": {
+       "ok": 2,
+       "of": 3
+      },
+      "recall": {
+       "ok": 2,
+       "of": 4
+      }
+     },
+     "prototype-pollution": {
+      "precision": {
+       "ok": 2,
+       "of": 2
+      },
+      "recall": {
+       "ok": 1,
+       "of": 2
+      }
+     }
+    },
+    "byConfidence": {
+     "high": {
+      "ok": 2,
+      "of": 3
+     },
+     "medium": {
+      "ok": 11,
+      "of": 12
+     },
+     "low": {
+      "ok": 8,
+      "of": 13
+     }
+    },
+    "byArea": {
+     "production": {
+      "ok": 21,
+      "of": 28
+     },
+     "test": {
+      "ok": 0,
+      "of": 0
+     },
+     "vendored": {
+      "ok": 0,
+      "of": 0
+     },
+     "codefix": {
+      "ok": 0,
+      "of": 0
+     }
+    },
+    "missed": [
+     "nodejs-goof/admin-redirect-page",
+     "nodejs-goof/todo-markdown-stored",
+     "nodejs-goof/zip-slip",
+     "nodejs-goof/account-template-local-file-read",
+     "nodejs-goof/chat-merge",
+     "nodejs-goof/mongo-seed-password",
+     "nodejs-goof/mysql-password",
+     "nodejs-goof/secret-routes-328",
+     "dvws-node/yaml-supplier-import",
+     "dvws-node/xmlrpc-uptime",
+     "dvws-node/graphql-file-write",
+     "dvws-node/note-body-public",
+     "dvws-node/note-body-all",
+     "dvws-node/soap-username",
+     "dvws-node/login-error-username",
+     "dvws-node/jwt-secret",
+     "dvws-node/mysql-password",
+     "dvws-node/register-success-username",
+     "dvws-node/admin-create-username",
+     "dvws-node/sql-error-reflected"
+    ],
+    "unsupported": [
+     "nodejs-goof/nosql-login",
+     "nodejs-goof/dust-template-component",
+     "nodejs-goof/moment-locale-component",
+     "nodejs-goof/redos",
+     "nodejs-goof/mass-assignment",
+     "dvws-node/jwt-none-algorithm",
+     "dvws-node/nosql-note-search",
+     "dvws-node/xpath-injection",
+     "dvws-node/ldap-injection",
+     "dvws-node/xxe",
+     "dvws-node/soap-xml-injection",
+     "dvws-node/mass-assignment-preferences"
+    ]
+   },
+   "semgrep": {
+    "precision": {
+     "ok": 18,
+     "of": 53
+    },
+    "recall": {
+     "ok": 14,
+     "of": 49
+    },
+    "byType": {
+     "sql-injection": {
+      "precision": {
+       "ok": 2,
+       "of": 2
+      },
+      "recall": {
+       "ok": 2,
+       "of": 2
+      }
+     },
+     "xss": {
+      "precision": {
+       "ok": 2,
+       "of": 14
+      },
+      "recall": {
+       "ok": 1,
+       "of": 13
+      }
+     },
+     "command-injection": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 2
+      }
+     },
+     "code-injection": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 1
+      }
+     },
+     "path-traversal": {
+      "precision": {
+       "ok": 4,
+       "of": 4
+      },
+      "recall": {
+       "ok": 2,
+       "of": 8
+      }
+     },
+     "ssrf": {
+      "precision": {
+       "ok": 1,
+       "of": 2
+      },
+      "recall": {
+       "ok": 1,
+       "of": 3
+      }
+     },
+     "insecure-deserialization": {
+      "precision": {
+       "ok": 2,
+       "of": 2
+      },
+      "recall": {
+       "ok": 2,
+       "of": 2
+      }
+     },
+     "hardcoded-secret": {
+      "precision": {
+       "ok": 1,
+       "of": 6
+      },
+      "recall": {
+       "ok": 1,
+       "of": 11
+      }
+     },
+     "weak-crypto": {
+      "precision": {
+       "ok": 1,
+       "of": 4
+      },
+      "recall": {
+       "ok": 1,
+       "of": 1
+      }
+     },
+     "open-redirect": {
+      "precision": {
+       "ok": 3,
+       "of": 17
+      },
+      "recall": {
+       "ok": 2,
+       "of": 4
+      }
+     },
+     "prototype-pollution": {
+      "precision": {
+       "ok": 0,
+       "of": 0
+      },
+      "recall": {
+       "ok": 0,
+       "of": 2
+      }
+     }
+    },
+    "byConfidence": {
+     "high": {
+      "ok": 2,
+      "of": 3
+     },
+     "medium": {
+      "ok": 3,
+      "of": 3
+     },
+     "low": {
+      "ok": 1,
+      "of": 2
+     }
+    },
+    "byArea": {
+     "production": {
+      "ok": 18,
+      "of": 53
+     },
+     "test": {
+      "ok": 0,
+      "of": 0
+     },
+     "vendored": {
+      "ok": 0,
+      "of": 0
+     },
+     "codefix": {
+      "ok": 0,
+      "of": 0
+     }
+    },
+    "missed": [
+     "nodejs-goof/login-redirect",
+     "nodejs-goof/admin-redirect-page",
+     "nodejs-goof/todo-markdown-stored",
+     "nodejs-goof/imagemagick-identify",
+     "nodejs-goof/zip-slip",
+     "nodejs-goof/account-template-local-file-read",
+     "nodejs-goof/chat-merge",
+     "nodejs-goof/secret-app-83",
+     "nodejs-goof/mongo-seed-password",
+     "nodejs-goof/mysql-password",
+     "nodejs-goof/secret-routes-328",
+     "dvws-node/jwt-jku-fetch",
+     "dvws-node/graphql-file-write",
+     "dvws-node/jwt-kid-path",
+     "dvws-node/upload-metadata-merge",
+     "dvws-node/note-body-public",
+     "dvws-node/note-body-all",
+     "dvws-node/soap-username",
+     "dvws-node/login-error-username",
+     "dvws-node/jwt-secret",
+     "dvws-node/mysql-password",
+     "dvws-node/seeded-passwords",
+     "dvws-node/register-success-username",
+     "dvws-node/admin-create-username",
+     "dvws-node/sql-error-reflected",
+     "dvws-node/upload-username-path"
+    ],
+    "unsupported": [
+     "nodejs-goof/nosql-login",
+     "nodejs-goof/dust-template-component",
+     "nodejs-goof/moment-locale-component",
+     "nodejs-goof/redos",
+     "nodejs-goof/mass-assignment",
+     "dvws-node/jwt-none-algorithm",
+     "dvws-node/nosql-note-search",
+     "dvws-node/xpath-injection",
+     "dvws-node/ldap-injection",
+     "dvws-node/xxe",
+     "dvws-node/soap-xml-injection",
+     "dvws-node/mass-assignment-preferences"
+    ]
+   }
+  }
+ },
+ "shared": {
+  "development": {
+   "sca": {
+    "precision": {
+     "ok": 25,
+     "of": 37
+    },
+    "recall": {
+     "ok": 14,
+     "of": 43
+    },
+    "byType": {
+     "sql-injection": {
+      "precision": {
+       "ok": 3,
+       "of": 3
+      },
+      "recall": {
+       "ok": 3,
+       "of": 3
+      }
+     },
+     "xss": {
+      "precision": {
+       "ok": 1,
+       "of": 4
+      },
+      "recall": {
+       "ok": 1,
+       "of": 11
+      }
+     },
+     "command-injection": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 1
+      }
+     },
+     "code-injection": {
+      "precision": {
+       "ok": 3,
+       "of": 3
+      },
+      "recall": {
+       "ok": 1,
+       "of": 4
+      }
+     },
+     "path-traversal": {
+      "precision": {
+       "ok": 0,
+       "of": 8
+      },
+      "recall": {
+       "ok": 0,
+       "of": 2
+      }
+     },
+     "ssrf": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 2
+      }
+     },
+     "insecure-deserialization": {
+      "precision": {
+       "ok": 0,
+       "of": 0
+      },
+      "recall": {
+       "ok": 0,
+       "of": 1
+      }
+     },
+     "hardcoded-secret": {
+      "precision": {
+       "ok": 11,
+       "of": 12
+      },
+      "recall": {
+       "ok": 4,
+       "of": 13
+      }
+     },
+     "weak-crypto": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 0,
+       "of": 3
+      }
+     },
+     "open-redirect": {
+      "precision": {
+       "ok": 4,
+       "of": 4
+      },
+      "recall": {
+       "ok": 3,
+       "of": 3
+      }
+     }
+    },
+    "byConfidence": {
+     "high": {
+      "ok": 15,
+      "of": 22
+     },
+     "medium": {
+      "ok": 9,
+      "of": 13
+     },
+     "low": {
+      "ok": 1,
+      "of": 2
+     }
+    },
+    "byArea": {
+     "production": {
+      "ok": 25,
+      "of": 37
+     },
+     "test": {
+      "ok": 0,
+      "of": 0
+     },
+     "vendored": {
+      "ok": 0,
+      "of": 0
+     },
+     "codefix": {
+      "ok": 0,
+      "of": 0
+     }
+    },
+    "missed": [
+     "juice-shop/b2b-order-sandbox",
+     "juice-shop/profile-username-eval",
+     "juice-shop/zip-slip",
+     "juice-shop/data-erasure-layout",
+     "juice-shop/product-description",
+     "juice-shop/feedback-about",
+     "juice-shop/admin-user-email",
+     "juice-shop/admin-feedback",
+     "juice-shop/last-login-ip",
+     "juice-shop/track-order-id",
+     "juice-shop/video-subtitles",
+     "juice-shop/hmac-key",
+     "juice-shop/cookie-secret",
+     "juice-shop/testing-password",
+     "juice-shop/seeded-passwords",
+     "juice-shop/md5-password-hash",
+     "juice-shop/random-user-passwords",
+     "juice-shop/profile-username-template",
+     "juice-shop/wallet-mnemonic",
+     "juice-shop/leaked-api-key",
+     "juice-shop/continue-code-salts",
+     "nodegoat/research-ssrf",
+     "nodegoat/research-reflected-body",
+     "nodegoat/autoescape-disabled",
+     "nodegoat/cookie-secret",
+     "nodegoat/crypto-key",
+     "dvna/calculator-eval",
+     "dvna/product-import",
+     "dvna/md5-reset-token"
+    ],
+    "unsupported": [
+     "juice-shop/forgeable-coupon",
+     "juice-shop/nosql-track-order",
+     "juice-shop/nosql-show-reviews",
+     "juice-shop/nosql-update-reviews",
+     "juice-shop/nosql-chat-reviews",
+     "juice-shop/xxe-upload",
+     "juice-shop/jwt-verification",
+     "nodegoat/nosql-where",
+     "nodegoat/log-injection",
+     "nodegoat/idor-allocations",
+     "dvna/xxe-product-import",
+     "dvna/idor-user-edit",
+     "dvna/user-list-api-no-authz"
+    ]
+   },
+   "semgrep": {
+    "precision": {
+     "ok": 30,
+     "of": 89
+    },
+    "recall": {
+     "ok": 17,
+     "of": 43
+    },
+    "byType": {
+     "sql-injection": {
+      "precision": {
+       "ok": 3,
+       "of": 3
+      },
+      "recall": {
+       "ok": 3,
+       "of": 3
+      }
+     },
+     "xss": {
+      "precision": {
+       "ok": 1,
+       "of": 19
+      },
+      "recall": {
+       "ok": 1,
+       "of": 11
+      }
+     },
+     "command-injection": {
+      "precision": {
+       "ok": 0,
+       "of": 0
+      },
+      "recall": {
+       "ok": 0,
+       "of": 1
+      }
+     },
+     "code-injection": {
+      "precision": {
+       "ok": 4,
+       "of": 4
+      },
+      "recall": {
+       "ok": 2,
+       "of": 4
+      }
+     },
+     "path-traversal": {
+      "precision": {
+       "ok": 0,
+       "of": 8
+      },
+      "recall": {
+       "ok": 0,
+       "of": 2
+      }
+     },
+     "ssrf": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 2
+      }
+     },
+     "insecure-deserialization": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 1
+      }
+     },
+     "hardcoded-secret": {
+      "precision": {
+       "ok": 10,
+       "of": 20
+      },
+      "recall": {
+       "ok": 4,
+       "of": 13
+      }
+     },
+     "weak-crypto": {
+      "precision": {
+       "ok": 3,
+       "of": 22
+      },
+      "recall": {
+       "ok": 2,
+       "of": 3
+      }
+     },
+     "open-redirect": {
+      "precision": {
+       "ok": 7,
+       "of": 11
+      },
+      "recall": {
+       "ok": 3,
+       "of": 3
+      }
+     }
+    },
+    "byConfidence": {
+     "high": {
+      "ok": 11,
+      "of": 15
+     },
+     "medium": {
+      "ok": 4,
+      "of": 6
+     },
+     "low": {
+      "ok": 1,
+      "of": 1
+     }
+    },
+    "byArea": {
+     "production": {
+      "ok": 30,
+      "of": 89
+     },
+     "test": {
+      "ok": 0,
+      "of": 6
+     },
+     "vendored": {
+      "ok": 0,
+      "of": 0
+     },
+     "codefix": {
+      "ok": 0,
+      "of": 4
+     }
+    },
+    "missed": [
+     "juice-shop/b2b-order-sandbox",
+     "juice-shop/zip-slip",
+     "juice-shop/data-erasure-layout",
+     "juice-shop/profile-image-url",
+     "juice-shop/dom-search",
+     "juice-shop/product-description",
+     "juice-shop/feedback-about",
+     "juice-shop/admin-user-email",
+     "juice-shop/admin-feedback",
+     "juice-shop/last-login-ip",
+     "juice-shop/track-order-id",
+     "juice-shop/video-subtitles",
+     "juice-shop/hmac-key",
+     "juice-shop/cookie-secret",
+     "juice-shop/seeded-passwords",
+     "juice-shop/wallet-mnemonic",
+     "juice-shop/leaked-api-key",
+     "juice-shop/continue-code-salts",
+     "nodegoat/research-reflected-body",
+     "nodegoat/autoescape-disabled",
+     "nodegoat/cookie-secret",
+     "nodegoat/crypto-key",
+     "nodegoat/zap-api-key",
+     "dvna/ping",
+     "dvna/calculator-eval",
+     "dvna/md5-reset-token"
+    ],
+    "unsupported": [
+     "juice-shop/forgeable-coupon",
+     "juice-shop/nosql-track-order",
+     "juice-shop/nosql-show-reviews",
+     "juice-shop/nosql-update-reviews",
+     "juice-shop/nosql-chat-reviews",
+     "juice-shop/xxe-upload",
+     "juice-shop/jwt-verification",
+     "nodegoat/nosql-where",
+     "nodegoat/log-injection",
+     "nodegoat/idor-allocations",
+     "dvna/xxe-product-import",
+     "dvna/idor-user-edit",
+     "dvna/user-list-api-no-authz"
+    ]
+   }
+  },
+  "held-out": {
+   "sca": {
+    "precision": {
+     "ok": 21,
+     "of": 28
+    },
+    "recall": {
+     "ok": 18,
+     "of": 38
+    },
+    "byType": {
+     "sql-injection": {
+      "precision": {
+       "ok": 2,
+       "of": 2
+      },
+      "recall": {
+       "ok": 2,
+       "of": 2
+      }
+     },
+     "xss": {
+      "precision": {
+       "ok": 0,
+       "of": 5
+      },
+      "recall": {
+       "ok": 0,
+       "of": 5
+      }
+     },
+     "command-injection": {
+      "precision": {
+       "ok": 2,
+       "of": 2
+      },
+      "recall": {
+       "ok": 2,
+       "of": 2
+      }
+     },
+     "code-injection": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 1
+      }
+     },
+     "path-traversal": {
+      "precision": {
+       "ok": 5,
+       "of": 6
+      },
+      "recall": {
+       "ok": 4,
+       "of": 8
+      }
+     },
+     "ssrf": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 3
+      }
+     },
+     "insecure-deserialization": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 2
+      }
+     },
+     "hardcoded-secret": {
+      "precision": {
+       "ok": 4,
+       "of": 4
+      },
+      "recall": {
+       "ok": 3,
+       "of": 8
+      }
+     },
+     "weak-crypto": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 1
+      }
+     },
+     "open-redirect": {
+      "precision": {
+       "ok": 2,
+       "of": 3
+      },
+      "recall": {
+       "ok": 2,
+       "of": 4
+      }
+     },
+     "prototype-pollution": {
+      "precision": {
+       "ok": 2,
+       "of": 2
+      },
+      "recall": {
+       "ok": 1,
+       "of": 2
+      }
+     }
+    },
+    "byConfidence": {
+     "high": {
+      "ok": 2,
+      "of": 3
+     },
+     "medium": {
+      "ok": 11,
+      "of": 12
+     },
+     "low": {
+      "ok": 8,
+      "of": 13
+     }
+    },
+    "byArea": {
+     "production": {
+      "ok": 21,
+      "of": 28
+     },
+     "test": {
+      "ok": 0,
+      "of": 0
+     },
+     "vendored": {
+      "ok": 0,
+      "of": 0
+     },
+     "codefix": {
+      "ok": 0,
+      "of": 0
+     }
+    },
+    "missed": [
+     "nodejs-goof/zip-slip",
+     "nodejs-goof/account-template-local-file-read",
+     "nodejs-goof/chat-merge",
+     "nodejs-goof/mongo-seed-password",
+     "nodejs-goof/mysql-password",
+     "nodejs-goof/secret-routes-328",
+     "dvws-node/yaml-supplier-import",
+     "dvws-node/xmlrpc-uptime",
+     "dvws-node/graphql-file-write",
+     "dvws-node/sql-error-reflected"
+    ],
+    "unsupported": [
+     "nodejs-goof/nosql-login",
+     "nodejs-goof/dust-template-component",
+     "nodejs-goof/moment-locale-component",
+     "nodejs-goof/redos",
+     "nodejs-goof/mass-assignment",
+     "dvws-node/jwt-none-algorithm",
+     "dvws-node/nosql-note-search",
+     "dvws-node/xpath-injection",
+     "dvws-node/ldap-injection",
+     "dvws-node/xxe",
+     "dvws-node/soap-xml-injection",
+     "dvws-node/mass-assignment-preferences"
+    ]
+   },
+   "semgrep": {
+    "precision": {
+     "ok": 18,
+     "of": 53
+    },
+    "recall": {
+     "ok": 14,
+     "of": 38
+    },
+    "byType": {
+     "sql-injection": {
+      "precision": {
+       "ok": 2,
+       "of": 2
+      },
+      "recall": {
+       "ok": 2,
+       "of": 2
+      }
+     },
+     "xss": {
+      "precision": {
+       "ok": 2,
+       "of": 14
+      },
+      "recall": {
+       "ok": 1,
+       "of": 5
+      }
+     },
+     "command-injection": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 2
+      }
+     },
+     "code-injection": {
+      "precision": {
+       "ok": 1,
+       "of": 1
+      },
+      "recall": {
+       "ok": 1,
+       "of": 1
+      }
+     },
+     "path-traversal": {
+      "precision": {
+       "ok": 4,
+       "of": 4
+      },
+      "recall": {
+       "ok": 2,
+       "of": 8
+      }
+     },
+     "ssrf": {
+      "precision": {
+       "ok": 1,
+       "of": 2
+      },
+      "recall": {
+       "ok": 1,
+       "of": 3
+      }
+     },
+     "insecure-deserialization": {
+      "precision": {
+       "ok": 2,
+       "of": 2
+      },
+      "recall": {
+       "ok": 2,
+       "of": 2
+      }
+     },
+     "hardcoded-secret": {
+      "precision": {
+       "ok": 1,
+       "of": 6
+      },
+      "recall": {
+       "ok": 1,
+       "of": 8
+      }
+     },
+     "weak-crypto": {
+      "precision": {
+       "ok": 1,
+       "of": 4
+      },
+      "recall": {
+       "ok": 1,
+       "of": 1
+      }
+     },
+     "open-redirect": {
+      "precision": {
+       "ok": 3,
+       "of": 17
+      },
+      "recall": {
+       "ok": 2,
+       "of": 4
+      }
+     },
+     "prototype-pollution": {
+      "precision": {
+       "ok": 0,
+       "of": 0
+      },
+      "recall": {
+       "ok": 0,
+       "of": 2
+      }
+     }
+    },
+    "byConfidence": {
+     "high": {
+      "ok": 2,
+      "of": 3
+     },
+     "medium": {
+      "ok": 3,
+      "of": 3
+     },
+     "low": {
+      "ok": 1,
+      "of": 2
+     }
+    },
+    "byArea": {
+     "production": {
+      "ok": 18,
+      "of": 53
+     },
+     "test": {
+      "ok": 0,
+      "of": 0
+     },
+     "vendored": {
+      "ok": 0,
+      "of": 0
+     },
+     "codefix": {
+      "ok": 0,
+      "of": 0
+     }
+    },
+    "missed": [
+     "nodejs-goof/login-redirect",
+     "nodejs-goof/imagemagick-identify",
+     "nodejs-goof/zip-slip",
+     "nodejs-goof/account-template-local-file-read",
+     "nodejs-goof/chat-merge",
+     "nodejs-goof/secret-app-83",
+     "nodejs-goof/mongo-seed-password",
+     "nodejs-goof/mysql-password",
+     "nodejs-goof/secret-routes-328",
+     "dvws-node/jwt-jku-fetch",
+     "dvws-node/graphql-file-write",
+     "dvws-node/jwt-kid-path",
+     "dvws-node/upload-metadata-merge",
+     "dvws-node/seeded-passwords",
+     "dvws-node/sql-error-reflected",
+     "dvws-node/upload-username-path"
+    ],
+    "unsupported": [
+     "nodejs-goof/nosql-login",
+     "nodejs-goof/dust-template-component",
+     "nodejs-goof/moment-locale-component",
+     "nodejs-goof/redos",
+     "nodejs-goof/mass-assignment",
+     "dvws-node/jwt-none-algorithm",
+     "dvws-node/nosql-note-search",
+     "dvws-node/xpath-injection",
+     "dvws-node/ldap-injection",
+     "dvws-node/xxe",
+     "dvws-node/soap-xml-injection",
+     "dvws-node/mass-assignment-preferences"
+    ]
+   }
+  }
+ }
+}

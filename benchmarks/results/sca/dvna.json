@@ -1,0 +1,100 @@
+{
+  "tool": "sca",
+  "tag": "eval-v1",
+  "toolCommit": "3ca005e38a4de1b6f56086f33fbe94e794ca8772",
+  "project": "dvna",
+  "sha": "9ba473add536f66ac9007966acb2a775dd31277a",
+  "durationMs": 291,
+  "scannedFiles": 12,
+  "skipped": [
+    {
+      "file": "public/assets/jquery-3.2.1.min.js",
+      "reason": "minified file"
+    },
+    {
+      "file": "public/assets/showdown.min.js",
+      "reason": "minified file"
+    }
+  ],
+  "suppressed": 0,
+  "findings": [
+    {
+      "ruleId": "sql-injection",
+      "severity": "critical",
+      "confidence": "high",
+      "file": "core/appHandler.js",
+      "line": 11,
+      "path": [
+        {
+          "file": "core/appHandler.js",
+          "line": 10
+        },
+        {
+          "file": "core/appHandler.js",
+          "line": 11
+        }
+      ]
+    },
+    {
+      "ruleId": "command-injection",
+      "severity": "critical",
+      "confidence": "high",
+      "file": "core/appHandler.js",
+      "line": 39,
+      "path": [
+        {
+          "file": "core/appHandler.js",
+          "line": 39
+        },
+        {
+          "file": "core/appHandler.js",
+          "line": 39
+        }
+      ]
+    },
+    {
+      "ruleId": "open-redirect",
+      "severity": "medium",
+      "confidence": "high",
+      "file": "core/appHandler.js",
+      "line": 188,
+      "path": [
+        {
+          "file": "core/appHandler.js",
+          "line": 188
+        },
+        {
+          "file": "core/appHandler.js",
+          "line": 188
+        }
+      ]
+    },
+    {
+      "ruleId": "hardcoded-secret",
+      "severity": "high",
+      "confidence": "high",
+      "file": "server.js",
+      "line": 24,
+      "path": [
+        {
+          "file": "server.js",
+          "line": 24
+        }
+      ]
+    }
+  ],
+  "scanned": [
+    "config/db.js",
+    "config/server.js",
+    "config/vulns.js",
+    "core/appHandler.js",
+    "core/authHandler.js",
+    "core/passport.js",
+    "models/index.js",
+    "models/product.js",
+    "models/user.js",
+    "routes/app.js",
+    "routes/main.js",
+    "server.js"
+  ]
+}

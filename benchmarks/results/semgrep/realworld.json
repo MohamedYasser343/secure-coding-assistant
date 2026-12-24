@@ -1,0 +1,99 @@
+{
+  "tool": "semgrep",
+  "image": "semgrep/semgrep@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402",
+  "rulesets": [
+    {
+      "name": "p/javascript",
+      "sha256": "745b13761f38588a36695be1da76b251369d4f6f61c22122a21e4386eae46b90",
+      "fetched": "2026-12-24"
+    },
+    {
+      "name": "p/typescript",
+      "sha256": "745b13761f38588a36695be1da76b251369d4f6f61c22122a21e4386eae46b90",
+      "fetched": "2026-12-24"
+    },
+    {
+      "name": "p/nodejsscan",
+      "sha256": "2b224f745f11f6242a2b27e0f77662b79ee7444d39ac89befc3ce4f239186935",
+      "fetched": "2026-12-24"
+    },
+    {
+      "name": "p/secrets",
+      "sha256": "64bc763d47a751a9950705cad60c4d840e598409700b2f01ab0fb249f51a880c",
+      "fetched": "2026-12-24"
+    }
+  ],
+  "project": "realworld",
+  "sha": "30b68e1e881462b2f4164ea09ab4c4f5699c7b0b",
+  "durationMs": 7104,
+  "errors": 0,
+  "findings": [
+    {
+      "ruleId": "unsupported",
+      "rule": "generic_error_disclosure",
+      "file": "src/prisma/seed.ts",
+      "line": 40,
+      "endLine": 56
+    }
+  ],
+  "scanned": [
+    ".eslintignore",
+    ".eslintrc.json",
+    ".gitignore",
+    ".prettierignore",
+    ".prettierrc",
+    ".vscode/extensions.json",
+    "Dockerfile",
+    "README.md",
+    "e2e/.eslintrc.json",
+    "e2e/jest.config.ts",
+    "e2e/project.json",
+    "e2e/src/server/server.spec.ts",
+    "e2e/src/support/global-setup.ts",
+    "e2e/src/support/global-teardown.ts",
+    "e2e/src/support/test-setup.ts",
+    "e2e/tsconfig.json",
+    "e2e/tsconfig.spec.json",
+    "jest.config.ts",
+    "jest.preset.js",
+    "nx.json",
+    "package-lock.json",
+    "package.json",
+    "project.json",
+    "src/app/models/http-exception.model.ts",
+    "src/app/routes/article/article.controller.ts",
+    "src/app/routes/article/article.mapper.ts",
+    "src/app/routes/article/article.model.ts",
+    "src/app/routes/article/article.service.ts",
+    "src/app/routes/article/author.mapper.ts",
+    "src/app/routes/article/comment.model.ts",
+    "src/app/routes/auth/auth.controller.ts",
+    "src/app/routes/auth/auth.service.ts",
+    "src/app/routes/auth/auth.ts",
+    "src/app/routes/auth/register-input.model.ts",
+    "src/app/routes/auth/registered-user.model.ts",
+    "src/app/routes/auth/token.utils.ts",
+    "src/app/routes/auth/user-request.d.ts",
+    "src/app/routes/auth/user.model.ts",
+    "src/app/routes/profile/profile.controller.ts",
+    "src/app/routes/profile/profile.model.ts",
+    "src/app/routes/profile/profile.service.ts",
+    "src/app/routes/profile/profile.utils.ts",
+    "src/app/routes/routes.ts",
+    "src/app/routes/tag/tag.controller.ts",
+    "src/app/routes/tag/tag.model.ts",
+    "src/app/routes/tag/tag.service.ts",
+    "src/main.ts",
+    "src/prisma/migrations/20210924225358_initial/migration.sql",
+    "src/prisma/migrations/20211001143221_implicit_tags/migration.sql",
+    "src/prisma/migrations/20211105153605_api_url/migration.sql",
+    "src/prisma/migrations/20211221184529_deprecated_preview/migration.sql",
+    "src/prisma/migrations/migration_lock.toml",
+    "src/prisma/prisma-client.ts",
+    "src/prisma/schema.prisma",
+    "src/prisma/seed.ts",
+    "tsconfig.app.json",
+    "tsconfig.json",
+    "tsconfig.spec.json"
+  ]
+}

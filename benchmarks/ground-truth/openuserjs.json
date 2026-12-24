@@ -1,0 +1,258 @@
+[
+  {
+    "id": "openuserjs/markdown-autolink-reparse",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "libs/markdown.js",
+        "line": 252
+      },
+      {
+        "file": "libs/markdown.js",
+        "line": 258
+      },
+      {
+        "file": "libs/markdown.js",
+        "line": 268
+      }
+    ],
+    "source": "reading the code (no published list for this version); re-parse step reproduced locally with the pinned library versions; NOT reported upstream yet, do not publish"
+  },
+  {
+    "id": "openuserjs/status-page-unescaped-message",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "views/pages/statusCodePage.html",
+        "line": 48
+      },
+      {
+        "file": "views/pages/statusCodePage.html",
+        "line": 51
+      },
+      {
+        "file": "views/pages/statusCodePage.html",
+        "line": 56
+      },
+      {
+        "file": "controllers/user.js",
+        "line": 2076
+      },
+      {
+        "file": "controllers/scriptStorage.js",
+        "line": 2050
+      },
+      {
+        "file": "controllers/scriptStorage.js",
+        "line": 2075
+      },
+      {
+        "file": "controllers/scriptStorage.js",
+        "line": 2084
+      }
+    ],
+    "source": "reading the code (no published list for this version)"
+  },
+  {
+    "id": "openuserjs/icon-fetch",
+    "type": "ssrf",
+    "cwe": 918,
+    "locations": [
+      {
+        "file": "controllers/scriptStorage.js",
+        "line": 1656
+      },
+      {
+        "file": "controllers/scriptStorage.js",
+        "line": 1657
+      }
+    ],
+    "source": "reading the code (no published list for this version)"
+  },
+  {
+    "id": "openuserjs/about-document",
+    "type": "path-traversal",
+    "cwe": 22,
+    "locations": [
+      {
+        "file": "controllers/document.js",
+        "line": 89
+      }
+    ],
+    "source": "reading the code (no published list for this version); limited to .md files"
+  },
+  {
+    "id": "openuserjs/session-secret-default",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "models/settings.json",
+        "line": 2
+      },
+      {
+        "file": "app.js",
+        "line": 70
+      }
+    ],
+    "source": "reading the code (no published list for this version)"
+  },
+  {
+    "id": "openuserjs/database-password-default",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "models/settings.json",
+        "line": 3
+      },
+      {
+        "file": "models/settings.json",
+        "line": 4
+      }
+    ],
+    "source": "reading the code (no published list for this version)"
+  },
+  {
+    "id": "openuserjs/icon-attribute",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "views/pages/scriptPage.html",
+        "line": 76
+      },
+      {
+        "file": "views/pages/scriptPage.html",
+        "line": 103
+      },
+      {
+        "file": "views/includes/scriptPageHeader.html",
+        "line": 56
+      },
+      {
+        "file": "views/includes/scriptList.html",
+        "line": 21
+      },
+      {
+        "file": "views/includes/scriptList.html",
+        "line": 68
+      },
+      {
+        "file": "libs/modelParser.js",
+        "line": 363
+      },
+      {
+        "file": "libs/modelParser.js",
+        "line": 364
+      },
+      {
+        "file": "libs/modelParser.js",
+        "line": 367
+      },
+      {
+        "file": "libs/modelParser.js",
+        "line": 370
+      },
+      {
+        "file": "controllers/scriptStorage.js",
+        "line": 1606
+      },
+      {
+        "file": "controllers/scriptStorage.js",
+        "line": 1618
+      }
+    ],
+    "source": "reading the code (no published list for this version); @icon64 is not validated and a data: URI @icon may hold quotes"
+  },
+  {
+    "id": "openuserjs/support-url-attribute",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "views/pages/scriptPage.html",
+        "line": 44
+      },
+      {
+        "file": "views/pages/scriptIssueListPage.html",
+        "line": 30
+      },
+      {
+        "file": "libs/modelParser.js",
+        "line": 381
+      }
+    ],
+    "source": "reading the code (no published list for this version); the mailto: branch accepts quotes"
+  },
+  {
+    "id": "openuserjs/login-redirect-pathname",
+    "type": "open-redirect",
+    "cwe": 601,
+    "locations": [
+      {
+        "file": "controllers/auth.js",
+        "line": 222
+      },
+      {
+        "file": "controllers/auth.js",
+        "line": 328
+      },
+      {
+        "file": "controllers/auth.js",
+        "line": 561
+      },
+      {
+        "file": "controllers/auth.js",
+        "line": 577
+      },
+      {
+        "file": "controllers/auth.js",
+        "line": 580
+      }
+    ],
+    "source": "reading the code (no published list for this version)"
+  },
+  {
+    "id": "openuserjs/referrer-path-redirect",
+    "type": "open-redirect",
+    "cwe": 601,
+    "locations": [
+      {
+        "file": "libs/helpers.js",
+        "line": 273
+      },
+      {
+        "file": "controllers/index.js",
+        "line": 220
+      },
+      {
+        "file": "controllers/index.js",
+        "line": 323
+      },
+      {
+        "file": "controllers/index.js",
+        "line": 331
+      }
+    ],
+    "source": "reading the code (no published list for this version)"
+  },
+  {
+    "id": "openuserjs/dev-object-store-credential",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "controllers/scriptStorage.js",
+        "line": 144
+      },
+      {
+        "file": "controllers/scriptStorage.js",
+        "line": 145
+      }
+    ],
+    "source": "reading the code (no published list for this version)"
+  }
+]

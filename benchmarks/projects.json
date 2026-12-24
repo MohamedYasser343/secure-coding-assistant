@@ -1,0 +1,58 @@
+[
+  {
+    "name": "juice-shop",
+    "repo": "https://github.com/juice-shop/juice-shop.git",
+    "sha": "2ce4a9b3f6eabb27affe2cdb80cee71958142ac2",
+    "set": "development",
+    "kind": "vulnerable-by-design"
+  },
+  {
+    "name": "nodegoat",
+    "repo": "https://github.com/OWASP/NodeGoat.git",
+    "sha": "c5cb68a7084e4ae7dcc60e6a98768720a81841e8",
+    "set": "development",
+    "kind": "vulnerable-by-design"
+  },
+  {
+    "name": "dvna",
+    "repo": "https://github.com/appsecco/dvna.git",
+    "sha": "9ba473add536f66ac9007966acb2a775dd31277a",
+    "set": "development",
+    "kind": "vulnerable-by-design"
+  },
+  {
+    "name": "express",
+    "repo": "https://github.com/expressjs/express.git",
+    "sha": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+    "set": "development",
+    "kind": "library"
+  },
+  {
+    "name": "realworld",
+    "repo": "https://github.com/gothinkster/node-express-realworld-example-app.git",
+    "sha": "30b68e1e881462b2f4164ea09ab4c4f5699c7b0b",
+    "set": "development",
+    "kind": "application"
+  },
+  {
+    "name": "nodejs-goof",
+    "repo": "https://github.com/snyk-labs/nodejs-goof.git",
+    "sha": "add14ba59e98240d9e00a235dd7d42cd61ae9912",
+    "set": "held-out",
+    "kind": "vulnerable-by-design"
+  },
+  {
+    "name": "dvws-node",
+    "repo": "https://github.com/snoopysecurity/dvws-node.git",
+    "sha": "4221c04f132960a0ccca4bf5aa5f3a9f53172778",
+    "set": "held-out",
+    "kind": "vulnerable-by-design"
+  },
+  {
+    "name": "openuserjs",
+    "repo": "https://github.com/OpenUserJS/OpenUserJS.org.git",
+    "sha": "bf6aeb85192c0789a3453ad795284c6e4616428d",
+    "set": "held-out",
+    "kind": "application"
+  }
+]

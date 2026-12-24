@@ -1,0 +1,815 @@
+{
+  "tool": "semgrep",
+  "image": "semgrep/semgrep@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402",
+  "rulesets": [
+    {
+      "name": "p/javascript",
+      "sha256": "745b13761f38588a36695be1da76b251369d4f6f61c22122a21e4386eae46b90",
+      "fetched": "2026-12-24"
+    },
+    {
+      "name": "p/typescript",
+      "sha256": "745b13761f38588a36695be1da76b251369d4f6f61c22122a21e4386eae46b90",
+      "fetched": "2026-12-24"
+    },
+    {
+      "name": "p/nodejsscan",
+      "sha256": "2b224f745f11f6242a2b27e0f77662b79ee7444d39ac89befc3ce4f239186935",
+      "fetched": "2026-12-24"
+    },
+    {
+      "name": "p/secrets",
+      "sha256": "64bc763d47a751a9950705cad60c4d840e598409700b2f01ab0fb249f51a880c",
+      "fetched": "2026-12-24"
+    }
+  ],
+  "project": "express",
+  "sha": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+  "durationMs": 9034,
+  "errors": 0,
+  "findings": [
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_default",
+      "file": "examples/auth/index.js",
+      "line": 22,
+      "endLine": 26
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_domain",
+      "file": "examples/auth/index.js",
+      "line": 22,
+      "endLine": 26
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_maxage",
+      "file": "examples/auth/index.js",
+      "line": 22,
+      "endLine": 26
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_path",
+      "file": "examples/auth/index.js",
+      "line": 22,
+      "endLine": 26
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_samesite",
+      "file": "examples/auth/index.js",
+      "line": 22,
+      "endLine": 26
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_secure",
+      "file": "examples/auth/index.js",
+      "line": 22,
+      "endLine": 26
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-default-name",
+      "file": "examples/auth/index.js",
+      "line": 22,
+      "endLine": 26
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-domain",
+      "file": "examples/auth/index.js",
+      "line": 22,
+      "endLine": 26
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-expires",
+      "file": "examples/auth/index.js",
+      "line": 22,
+      "endLine": 26
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-httponly",
+      "file": "examples/auth/index.js",
+      "line": 22,
+      "endLine": 26
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-path",
+      "file": "examples/auth/index.js",
+      "line": 22,
+      "endLine": 26
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-secure",
+      "file": "examples/auth/index.js",
+      "line": 22,
+      "endLine": 26
+    },
+    {
+      "ruleId": "hardcoded-secret",
+      "rule": "express-session-hardcoded-secret",
+      "file": "examples/auth/index.js",
+      "line": 25,
+      "endLine": 25
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "node_timing_attack",
+      "file": "examples/auth/index.js",
+      "line": 70,
+      "endLine": 70
+    },
+    {
+      "ruleId": "open-redirect",
+      "rule": "express_open_redirect",
+      "file": "examples/auth/index.js",
+      "line": 119,
+      "endLine": 119
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_default",
+      "file": "examples/cookie-sessions/index.js",
+      "line": 13,
+      "endLine": 13
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_domain",
+      "file": "examples/cookie-sessions/index.js",
+      "line": 13,
+      "endLine": 13
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_maxage",
+      "file": "examples/cookie-sessions/index.js",
+      "line": 13,
+      "endLine": 13
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_path",
+      "file": "examples/cookie-sessions/index.js",
+      "line": 13,
+      "endLine": 13
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_samesite",
+      "file": "examples/cookie-sessions/index.js",
+      "line": 13,
+      "endLine": 13
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_secure",
+      "file": "examples/cookie-sessions/index.js",
+      "line": 13,
+      "endLine": 13
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-default-name",
+      "file": "examples/cookie-sessions/index.js",
+      "line": 13,
+      "endLine": 13
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-domain",
+      "file": "examples/cookie-sessions/index.js",
+      "line": 13,
+      "endLine": 13
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-expires",
+      "file": "examples/cookie-sessions/index.js",
+      "line": 13,
+      "endLine": 13
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-httponly",
+      "file": "examples/cookie-sessions/index.js",
+      "line": 13,
+      "endLine": 13
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-path",
+      "file": "examples/cookie-sessions/index.js",
+      "line": 13,
+      "endLine": 13
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-secure",
+      "file": "examples/cookie-sessions/index.js",
+      "line": 13,
+      "endLine": 13
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "examples/cookie-sessions/index.js",
+      "line": 17,
+      "endLine": 18
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "examples/cookie-sessions/index.js",
+      "line": 18,
+      "endLine": 18
+    },
+    {
+      "ruleId": "open-redirect",
+      "rule": "express_open_redirect",
+      "file": "examples/cookies/index.js",
+      "line": 36,
+      "endLine": 36
+    },
+    {
+      "ruleId": "open-redirect",
+      "rule": "express_open_redirect",
+      "file": "examples/cookies/index.js",
+      "line": 46,
+      "endLine": 46
+    },
+    {
+      "ruleId": "open-redirect",
+      "rule": "express_open_redirect",
+      "file": "examples/mvc/controllers/pet/index.js",
+      "line": 30,
+      "endLine": 30
+    },
+    {
+      "ruleId": "open-redirect",
+      "rule": "express_open_redirect",
+      "file": "examples/mvc/controllers/user-pet/index.js",
+      "line": 13,
+      "endLine": 21
+    },
+    {
+      "ruleId": "open-redirect",
+      "rule": "express_open_redirect",
+      "file": "examples/mvc/controllers/user/index.js",
+      "line": 40,
+      "endLine": 40
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_default",
+      "file": "examples/mvc/index.js",
+      "line": 40,
+      "endLine": 44
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_domain",
+      "file": "examples/mvc/index.js",
+      "line": 40,
+      "endLine": 44
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_maxage",
+      "file": "examples/mvc/index.js",
+      "line": 40,
+      "endLine": 44
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_path",
+      "file": "examples/mvc/index.js",
+      "line": 40,
+      "endLine": 44
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_samesite",
+      "file": "examples/mvc/index.js",
+      "line": 40,
+      "endLine": 44
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_secure",
+      "file": "examples/mvc/index.js",
+      "line": 40,
+      "endLine": 44
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-default-name",
+      "file": "examples/mvc/index.js",
+      "line": 40,
+      "endLine": 44
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-domain",
+      "file": "examples/mvc/index.js",
+      "line": 40,
+      "endLine": 44
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-expires",
+      "file": "examples/mvc/index.js",
+      "line": 40,
+      "endLine": 44
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-httponly",
+      "file": "examples/mvc/index.js",
+      "line": 40,
+      "endLine": 44
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-path",
+      "file": "examples/mvc/index.js",
+      "line": 40,
+      "endLine": 44
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-secure",
+      "file": "examples/mvc/index.js",
+      "line": 40,
+      "endLine": 44
+    },
+    {
+      "ruleId": "hardcoded-secret",
+      "rule": "express-session-hardcoded-secret",
+      "file": "examples/mvc/index.js",
+      "line": 43,
+      "endLine": 43
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "examples/params/index.js",
+      "line": 56,
+      "endLine": 56
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "examples/params/index.js",
+      "line": 64,
+      "endLine": 67
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "examples/params/index.js",
+      "line": 65,
+      "endLine": 67
+    },
+    {
+      "ruleId": "xss",
+      "rule": "direct-response-write",
+      "file": "examples/params/index.js",
+      "line": 67,
+      "endLine": 67
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "examples/resource/index.js",
+      "line": 46,
+      "endLine": 46
+    },
+    {
+      "ruleId": "xss",
+      "rule": "direct-response-write",
+      "file": "examples/resource/index.js",
+      "line": 46,
+      "endLine": 46
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "examples/route-map/index.js",
+      "line": 37,
+      "endLine": 37
+    },
+    {
+      "ruleId": "xss",
+      "rule": "direct-response-write",
+      "file": "examples/route-map/index.js",
+      "line": 37,
+      "endLine": 37
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "examples/route-map/index.js",
+      "line": 47,
+      "endLine": 47
+    },
+    {
+      "ruleId": "xss",
+      "rule": "direct-response-write",
+      "file": "examples/route-map/index.js",
+      "line": 47,
+      "endLine": 47
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "examples/route-map/index.js",
+      "line": 51,
+      "endLine": 51
+    },
+    {
+      "ruleId": "xss",
+      "rule": "direct-response-write",
+      "file": "examples/route-map/index.js",
+      "line": 51,
+      "endLine": 51
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "node_logic_bypass",
+      "file": "examples/route-middleware/index.js",
+      "line": 39,
+      "endLine": 39
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "examples/route-middleware/index.js",
+      "line": 75,
+      "endLine": 75
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "examples/route-middleware/index.js",
+      "line": 79,
+      "endLine": 79
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "examples/route-middleware/index.js",
+      "line": 83,
+      "endLine": 83
+    },
+    {
+      "ruleId": "open-redirect",
+      "rule": "express_open_redirect",
+      "file": "examples/route-separation/user.js",
+      "line": 46,
+      "endLine": 46
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_default",
+      "file": "examples/session/index.js",
+      "line": 16,
+      "endLine": 20
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_domain",
+      "file": "examples/session/index.js",
+      "line": 16,
+      "endLine": 20
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_maxage",
+      "file": "examples/session/index.js",
+      "line": 16,
+      "endLine": 20
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_path",
+      "file": "examples/session/index.js",
+      "line": 16,
+      "endLine": 20
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_samesite",
+      "file": "examples/session/index.js",
+      "line": 16,
+      "endLine": 20
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_secure",
+      "file": "examples/session/index.js",
+      "line": 16,
+      "endLine": 20
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-default-name",
+      "file": "examples/session/index.js",
+      "line": 16,
+      "endLine": 20
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-domain",
+      "file": "examples/session/index.js",
+      "line": 16,
+      "endLine": 20
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-expires",
+      "file": "examples/session/index.js",
+      "line": 16,
+      "endLine": 20
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-httponly",
+      "file": "examples/session/index.js",
+      "line": 16,
+      "endLine": 20
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-path",
+      "file": "examples/session/index.js",
+      "line": 16,
+      "endLine": 20
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-secure",
+      "file": "examples/session/index.js",
+      "line": 16,
+      "endLine": 20
+    },
+    {
+      "ruleId": "hardcoded-secret",
+      "rule": "express-session-hardcoded-secret",
+      "file": "examples/session/index.js",
+      "line": 19,
+      "endLine": 19
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "examples/session/index.js",
+      "line": 30,
+      "endLine": 30
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_default",
+      "file": "examples/session/redis.js",
+      "line": 20,
+      "endLine": 25
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_domain",
+      "file": "examples/session/redis.js",
+      "line": 20,
+      "endLine": 25
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_maxage",
+      "file": "examples/session/redis.js",
+      "line": 20,
+      "endLine": 25
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_path",
+      "file": "examples/session/redis.js",
+      "line": 20,
+      "endLine": 25
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_samesite",
+      "file": "examples/session/redis.js",
+      "line": 20,
+      "endLine": 25
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_secure",
+      "file": "examples/session/redis.js",
+      "line": 20,
+      "endLine": 25
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-default-name",
+      "file": "examples/session/redis.js",
+      "line": 20,
+      "endLine": 25
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-domain",
+      "file": "examples/session/redis.js",
+      "line": 20,
+      "endLine": 25
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-expires",
+      "file": "examples/session/redis.js",
+      "line": 20,
+      "endLine": 25
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-httponly",
+      "file": "examples/session/redis.js",
+      "line": 20,
+      "endLine": 25
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-path",
+      "file": "examples/session/redis.js",
+      "line": 20,
+      "endLine": 25
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-secure",
+      "file": "examples/session/redis.js",
+      "line": 20,
+      "endLine": 25
+    },
+    {
+      "ruleId": "hardcoded-secret",
+      "rule": "express-session-hardcoded-secret",
+      "file": "examples/session/redis.js",
+      "line": 23,
+      "endLine": 23
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "examples/session/redis.js",
+      "line": 35,
+      "endLine": 35
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "examples/vhost/index.js",
+      "line": 30,
+      "endLine": 30
+    },
+    {
+      "ruleId": "xss",
+      "rule": "direct-response-write",
+      "file": "examples/vhost/index.js",
+      "line": 30,
+      "endLine": 30
+    },
+    {
+      "ruleId": "open-redirect",
+      "rule": "express_open_redirect",
+      "file": "examples/vhost/index.js",
+      "line": 39,
+      "endLine": 39
+    },
+    {
+      "ruleId": "xss",
+      "rule": "express_xss",
+      "file": "examples/web-service/index.js",
+      "line": 86,
+      "endLine": 90
+    },
+    {
+      "ruleId": "xss",
+      "rule": "direct-response-write",
+      "file": "examples/web-service/index.js",
+      "line": 89,
+      "endLine": 89
+    }
+  ],
+  "scanned": [
+    ".editorconfig",
+    ".eslintignore",
+    ".eslintrc.yml",
+    ".github/dependabot.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/codeql.yml",
+    ".github/workflows/legacy.yml",
+    ".github/workflows/npm-publish.yml",
+    ".github/workflows/scorecard.yml",
+    ".gitignore",
+    ".npmrc",
+    "History.md",
+    "LICENSE",
+    "Readme.md",
+    "examples/README.md",
+    "examples/auth/index.js",
+    "examples/auth/views/foot.ejs",
+    "examples/auth/views/head.ejs",
+    "examples/auth/views/login.ejs",
+    "examples/content-negotiation/db.js",
+    "examples/content-negotiation/index.js",
+    "examples/content-negotiation/users.js",
+    "examples/cookie-sessions/index.js",
+    "examples/cookies/index.js",
+    "examples/downloads/files/CCTV大赛上海分赛区.txt",
+    "examples/downloads/files/amazing.txt",
+    "examples/downloads/files/notes/groceries.txt",
+    "examples/downloads/index.js",
+    "examples/ejs/index.js",
+    "examples/ejs/public/stylesheets/style.css",
+    "examples/ejs/views/footer.html",
+    "examples/ejs/views/header.html",
+    "examples/ejs/views/users.html",
+    "examples/error/index.js",
+    "examples/error-pages/index.js",
+    "examples/error-pages/views/404.ejs",
+    "examples/error-pages/views/500.ejs",
+    "examples/error-pages/views/error_header.ejs",
+    "examples/error-pages/views/footer.ejs",
+    "examples/error-pages/views/index.ejs",
+    "examples/hello-world/index.js",
+    "examples/markdown/index.js",
+    "examples/markdown/views/index.md",
+    "examples/multi-router/controllers/api_v1.js",
+    "examples/multi-router/controllers/api_v2.js",
+    "examples/multi-router/index.js",
+    "examples/mvc/controllers/main/index.js",
+    "examples/mvc/controllers/pet/index.js",
+    "examples/mvc/controllers/pet/views/edit.ejs",
+    "examples/mvc/controllers/pet/views/show.ejs",
+    "examples/mvc/controllers/user/index.js",
+    "examples/mvc/controllers/user/views/edit.hbs",
+    "examples/mvc/controllers/user/views/list.hbs",
+    "examples/mvc/controllers/user/views/show.hbs",
+    "examples/mvc/controllers/user-pet/index.js",
+    "examples/mvc/db.js",
+    "examples/mvc/index.js",
+    "examples/mvc/lib/boot.js",
+    "examples/mvc/public/style.css",
+    "examples/mvc/views/404.ejs",
+    "examples/mvc/views/5xx.ejs",
+    "examples/online/index.js",
+    "examples/params/index.js",
+    "examples/resource/index.js",
+    "examples/route-map/index.js",
+    "examples/route-middleware/index.js",
+    "examples/route-separation/index.js",
+    "examples/route-separation/post.js",
+    "examples/route-separation/public/style.css",
+    "examples/route-separation/site.js",
+    "examples/route-separation/user.js",
+    "examples/route-separation/views/footer.ejs",
+    "examples/route-separation/views/header.ejs",
+    "examples/route-separation/views/index.ejs",
+    "examples/route-separation/views/posts/index.ejs",
+    "examples/route-separation/views/users/edit.ejs",
+    "examples/route-separation/views/users/index.ejs",
+    "examples/route-separation/views/users/view.ejs",
+    "examples/search/index.js",
+    "examples/search/public/client.js",
+    "examples/search/public/index.html",
+    "examples/session/index.js",
+    "examples/session/redis.js",
+    "examples/static-files/index.js",
+    "examples/static-files/public/css/style.css",
+    "examples/static-files/public/hello.txt",
+    "examples/static-files/public/js/app.js",
+    "examples/vhost/index.js",
+    "examples/view-constructor/github-view.js",
+    "examples/view-constructor/index.js",
+    "examples/view-locals/index.js",
+    "examples/view-locals/user.js",
+    "examples/view-locals/views/index.ejs",
+    "examples/web-service/index.js",
+    "index.js",
+    "lib/application.js",
+    "lib/express.js",
+    "lib/request.js",
+    "lib/response.js",
+    "lib/utils.js",
+    "lib/view.js",
+    "package.json"
+  ]
+}

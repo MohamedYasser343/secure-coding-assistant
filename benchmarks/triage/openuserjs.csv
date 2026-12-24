@@ -1,0 +1,24 @@
+key,project,type,file,line,area,verdict,matches,by,note
+openuserjs:open-redirect:app.js:342,openuserjs,open-redirect,app.js,342,production,fp,,Claude (AI assistant),redirects to the request's own host
+openuserjs:open-redirect:controllers/auth.js:328,openuserjs,open-redirect,controllers/auth.js,328,production,tp,openuserjs/login-redirect-pathname,Claude (AI assistant),
+openuserjs:open-redirect:controllers/auth.js:341,openuserjs,open-redirect,controllers/auth.js,341,production,fp,,Claude (AI assistant),the target starts with a fixed path on the same site
+openuserjs:open-redirect:controllers/auth.js:346,openuserjs,open-redirect,controllers/auth.js,346,production,fp,,Claude (AI assistant),the target starts with a fixed path on the same site
+openuserjs:open-redirect:controllers/auth.js:561,openuserjs,open-redirect,controllers/auth.js,561,production,tp,openuserjs/login-redirect-pathname,Claude (AI assistant),
+openuserjs:open-redirect:controllers/document.js:73,openuserjs,open-redirect,controllers/document.js,73,production,fp,,Claude (AI assistant),the target starts with a fixed path on the same site
+openuserjs:open-redirect:controllers/document.js:76,openuserjs,open-redirect,controllers/document.js,76,production,fp,,Claude (AI assistant),the target starts with a fixed path on the same site
+openuserjs:open-redirect:controllers/document.js:79,openuserjs,open-redirect,controllers/document.js,79,production,fp,,Claude (AI assistant),the target starts with a fixed path on the same site
+openuserjs:open-redirect:controllers/flag.js:137,openuserjs,open-redirect,controllers/flag.js,137,production,fp,,Claude (AI assistant),the target starts with a fixed path on the same site
+openuserjs:open-redirect:controllers/remove.js:83,openuserjs,open-redirect,controllers/remove.js,83,production,fp,,Claude (AI assistant),the target starts with a fixed path on the same site
+openuserjs:open-redirect:controllers/script.js:472,openuserjs,open-redirect,controllers/script.js,472,production,fp,,Claude (AI assistant),the target is built by the server or keeps the checked origin
+openuserjs:open-redirect:controllers/user.js:133,openuserjs,open-redirect,controllers/user.js,133,production,fp,,Claude (AI assistant),the target is built by the server or keeps the checked origin
+openuserjs:open-redirect:controllers/user.js:190,openuserjs,open-redirect,controllers/user.js,190,production,fp,,Claude (AI assistant),the target is built by the server or keeps the checked origin
+openuserjs:hardcoded-secret:controllers/user.js:427,openuserjs,hardcoded-secret,controllers/user.js,427,production,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+openuserjs:hardcoded-secret:controllers/user.js:429,openuserjs,hardcoded-secret,controllers/user.js,429,production,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+openuserjs:hardcoded-secret:controllers/user.js:431,openuserjs,hardcoded-secret,controllers/user.js,431,production,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+openuserjs:hardcoded-secret:controllers/user.js:1295,openuserjs,hardcoded-secret,controllers/user.js,1295,production,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+openuserjs:hardcoded-secret:controllers/user.js:1301,openuserjs,hardcoded-secret,controllers/user.js,1301,production,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+openuserjs:open-redirect:controllers/user.js:2095,openuserjs,open-redirect,controllers/user.js,2095,production,fp,,Claude (AI assistant),the target starts with a fixed path on the same site
+openuserjs:open-redirect:controllers/user.js:2315,openuserjs,open-redirect,controllers/user.js,2315,production,fp,,Claude (AI assistant),the target starts with a fixed path on the same site
+openuserjs:ssrf:libs/githubClient.js:116,openuserjs,ssrf,libs/githubClient.js,116,production,fp,,Claude (AI assistant),the host of the request is fixed
+openuserjs:xss:libs/markdown.js:258,openuserjs,xss,libs/markdown.js,258,production,tp,openuserjs/markdown-autolink-reparse,Claude (AI assistant),
+openuserjs:open-redirect:routes.js:590,openuserjs,open-redirect,routes.js,590,production,fp,,Claude (AI assistant),the target starts with a fixed path on the same site

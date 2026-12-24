@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!fixtures", "!docs"]
+    "includes": ["**", "!fixtures", "!docs", "!benchmarks/results", "!benchmarks/advisories/results.md"]
   },
   "css": { "parser": { "tailwindDirectives": true } },
   "formatter": {

@@ -1,0 +1,618 @@
+[
+  {
+    "id": "juice-shop/login",
+    "type": "sql-injection",
+    "cwe": 89,
+    "locations": [
+      {
+        "file": "routes/login.ts",
+        "line": 34
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/product-search",
+    "type": "sql-injection",
+    "cwe": 89,
+    "locations": [
+      {
+        "file": "routes/search.ts",
+        "line": 23
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/b2b-order-sandbox",
+    "type": "code-injection",
+    "cwe": 95,
+    "locations": [
+      {
+        "file": "routes/b2bOrder.ts",
+        "line": 23
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/profile-username-eval",
+    "type": "code-injection",
+    "cwe": 95,
+    "locations": [
+      {
+        "file": "routes/userProfile.ts",
+        "line": 65
+      },
+      {
+        "file": "routes/userProfile.ts",
+        "line": 90
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/zip-slip",
+    "type": "path-traversal",
+    "cwe": 22,
+    "locations": [
+      {
+        "file": "routes/fileUpload.ts",
+        "line": 31
+      },
+      {
+        "file": "routes/fileUpload.ts",
+        "line": 34
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/data-erasure-layout",
+    "type": "path-traversal",
+    "cwe": 22,
+    "locations": [
+      {
+        "file": "routes/dataErasure.ts",
+        "line": 104
+      },
+      {
+        "file": "routes/dataErasure.ts",
+        "line": 107
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/profile-image-url",
+    "type": "ssrf",
+    "cwe": 918,
+    "locations": [
+      {
+        "file": "routes/profileImageUrlUpload.ts",
+        "line": 24
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/redirect-allowlist",
+    "type": "open-redirect",
+    "cwe": 601,
+    "locations": [
+      {
+        "file": "routes/redirect.ts",
+        "line": 18
+      },
+      {
+        "file": "lib/insecurity.ts",
+        "line": 136
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/dom-search",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "frontend/src/app/search-result/search-result.component.ts",
+        "line": 146
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/product-description",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "frontend/src/app/search-result/search-result.component.ts",
+        "line": 113
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/feedback-about",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "frontend/src/app/about/about.component.ts",
+        "line": 120
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/admin-user-email",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "frontend/src/app/administration/administration.component.ts",
+        "line": 74
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/admin-feedback",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "frontend/src/app/administration/administration.component.ts",
+        "line": 92
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/last-login-ip",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "frontend/src/app/last-login-ip/last-login-ip.component.ts",
+        "line": 40
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/track-order-id",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "frontend/src/app/track-result/track-result.component.ts",
+        "line": 49
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/video-subtitles",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "routes/videoHandler.ts",
+        "line": 71
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/jwt-private-key",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "lib/insecurity.ts",
+        "line": 21
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/hmac-key",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "lib/insecurity.ts",
+        "line": 42
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "juice-shop/cookie-secret",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "server.ts",
+        "line": 319
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "juice-shop/ctf-key",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "ctf.key",
+        "line": 1
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "juice-shop/testing-password",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "frontend/src/app/login/login.component.ts",
+        "line": 73
+      },
+      {
+        "file": "routes/login.ts",
+        "line": 65
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/seeded-passwords",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "data/static/users.yml",
+        "line": 3
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 31
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 63
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 88
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 107
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 115
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 123
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 132
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 141
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 150
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 159
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 168
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 178
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 188
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 197
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 206
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 215
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 239
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 245
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 251
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 261
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 272
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 277
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 286
+      },
+      {
+        "file": "data/static/users.yml",
+        "line": 296
+      },
+      {
+        "file": "routes/login.ts",
+        "line": 59
+      },
+      {
+        "file": "routes/login.ts",
+        "line": 60
+      },
+      {
+        "file": "routes/login.ts",
+        "line": 61
+      },
+      {
+        "file": "routes/login.ts",
+        "line": 62
+      },
+      {
+        "file": "routes/login.ts",
+        "line": 63
+      },
+      {
+        "file": "routes/login.ts",
+        "line": 64
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "juice-shop/md5-password-hash",
+    "type": "weak-crypto",
+    "cwe": 328,
+    "locations": [
+      {
+        "file": "lib/insecurity.ts",
+        "line": 41
+      },
+      {
+        "file": "models/user.ts",
+        "line": 73
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/random-user-passwords",
+    "type": "weak-crypto",
+    "cwe": 338,
+    "locations": [
+      {
+        "file": "data/datacreator.ts",
+        "line": 320
+      },
+      {
+        "file": "data/datacreator.ts",
+        "line": 328
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "juice-shop/profile-username-template",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "routes/userProfile.ts",
+        "line": 73
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/premium-key",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "encryptionkeys/premium.key",
+        "line": 1
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/wallet-mnemonic",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "routes/checkKeys.ts",
+        "line": 10
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/leaked-api-key",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "routes/verify.ts",
+        "line": 338
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/continue-code-salts",
+    "type": "hardcoded-secret",
+    "cwe": 798,
+    "locations": [
+      {
+        "file": "routes/continueCode.ts",
+        "line": 13
+      },
+      {
+        "file": "routes/continueCode.ts",
+        "line": 25
+      },
+      {
+        "file": "routes/continueCode.ts",
+        "line": 38
+      },
+      {
+        "file": "routes/restoreProgress.ts",
+        "line": 18
+      },
+      {
+        "file": "routes/restoreProgress.ts",
+        "line": 42
+      },
+      {
+        "file": "routes/restoreProgress.ts",
+        "line": 62
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "juice-shop/forgeable-coupon",
+    "type": "unsupported",
+    "cwe": 327,
+    "locations": [
+      {
+        "file": "lib/insecurity.ts",
+        "line": 99
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/nosql-track-order",
+    "type": "unsupported",
+    "cwe": 943,
+    "locations": [
+      {
+        "file": "routes/trackOrder.ts",
+        "line": 18
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/nosql-show-reviews",
+    "type": "unsupported",
+    "cwe": 943,
+    "locations": [
+      {
+        "file": "routes/showProductReviews.ts",
+        "line": 36
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/nosql-update-reviews",
+    "type": "unsupported",
+    "cwe": 943,
+    "locations": [
+      {
+        "file": "routes/updateProductReviews.ts",
+        "line": 18
+      },
+      {
+        "file": "routes/updateProductReviews.ts",
+        "line": 20
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/nosql-chat-reviews",
+    "type": "unsupported",
+    "cwe": 943,
+    "locations": [
+      {
+        "file": "routes/chat.ts",
+        "line": 150
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/xxe-upload",
+    "type": "unsupported",
+    "cwe": 611,
+    "locations": [
+      {
+        "file": "routes/fileUpload.ts",
+        "line": 80
+      },
+      {
+        "file": "lib/xml.ts",
+        "line": 35
+      },
+      {
+        "file": "lib/xml.ts",
+        "line": 38
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  },
+  {
+    "id": "juice-shop/jwt-verification",
+    "type": "unsupported",
+    "cwe": 347,
+    "locations": [
+      {
+        "file": "lib/insecurity.ts",
+        "line": 52
+      },
+      {
+        "file": "lib/insecurity.ts",
+        "line": 55
+      }
+    ],
+    "source": "vuln-code-snippet markers and the challenge list in data/static/challenges.yml, confirmed by reading the code"
+  }
+]
