@@ -30,6 +30,7 @@ const RECEIVER_METHODS = new Set([
   "repeat",
   "reverse",
   "flat",
+  "sort",
   "toLocaleLowerCase",
   "toLocaleUpperCase",
   "normalize",
@@ -58,6 +59,8 @@ const SUBSCRIBED_SOURCE =
   /ActivatedRoute\.(?:queryParams|params|queryParamMap|paramMap|fragment)\.subscribe$/;
 /** Methods that call their callback with the receiver's elements (or value). */
 const ELEMENT_CALLBACKS = new Set(["map", "flatMap", "forEach", "filter", "reduce", "then"]);
+/** Also given elements, but only an array method when a function comes first: not `Model.find(query)`. */
+const SEARCH_CALLBACKS = new Set(["some", "every", "find", "findIndex", "findLast", "findLastIndex", "sort"]);
 const MUTATORS = new Set(["push", "unshift", "add", "set", "append"]);
 const MAX_LOOP_PASSES = 5;
 const CONVERSIONS = new Set([
@@ -99,6 +102,8 @@ interface Target {
   labels: string[];
   /** The state at each jump here. */
   states: State[];
+  /** For a loop, `states` holds the breaks and this the continues, which still meet the condition. */
+  continues: State[];
 }
 
 /** One function body being walked. */
@@ -556,6 +561,14 @@ export function createInterpreter(context: Context) {
     return declared?.body ? declared : undefined;
   }
 
+  const isFunction = (argument: ts.Expression) => {
+    const value = unwrap(argument);
+    if (ts.isArrowFunction(value) || ts.isFunctionExpression(value) || localFunction(value)) return true;
+    // `find(Boolean)`
+    const origin = origins.originOf(value);
+    return !!origin && (CONVERSIONS.has(origin) || origin === "global:String");
+  };
+
   /** What `receiver.filter(callback)` lets through. */
   function filtered(callback: ts.Expression, receiver: Flow[]): Flow[] {
     const value = unwrap(callback);
@@ -723,7 +736,10 @@ export function createInterpreter(context: Context) {
       : undefined;
     const sinkKey = response ? `express:response.${method}` : origin;
     const subscribed = !!origin && SUBSCRIBED_SOURCE.test(origin);
-    const elementCallback = method !== undefined && ELEMENT_CALLBACKS.has(method);
+    const [head] = nodes;
+    const elementCallback =
+      method !== undefined &&
+      (ELEMENT_CALLBACKS.has(method) || (SEARCH_CALLBACKS.has(method) && !!head && isFunction(head)));
 
     let walked: Frame | undefined;
     const args = nodes.map((argument, position) => {
@@ -733,8 +749,13 @@ export function createInterpreter(context: Context) {
         walkFunction(value, subscribed ? [sourceFlow(node, { confidence: "high" })] : []);
         return [];
       }
-      const seed = method === "reduce" && nodes[1] ? [evaluate(nodes[1]), receiver] : undefined;
-      const inner = walkFunction(value, seed ?? (method === "reduce" ? [[], receiver] : [receiver]), true);
+      const seed =
+        method === "reduce"
+          ? [nodes[1] ? evaluate(nodes[1]) : [], receiver]
+          : method === "sort"
+            ? [receiver, receiver]
+            : [receiver];
+      const inner = walkFunction(value, seed, true);
       if (position === 0) walked = inner;
       return [];
     });
@@ -778,10 +799,18 @@ export function createInterpreter(context: Context) {
     if (elementCallback && callback) {
       if (method === "filter") return filtered(callback, receiver);
       // `reduce` hands each element to its second parameter, after what it has collected so far
-      const given = method === "reduce" ? [args[1] ?? [], receiver] : [receiver];
+      const given =
+        method === "reduce"
+          ? [args[1] ?? [], receiver]
+          : method === "sort"
+            ? [receiver, receiver]
+            : [receiver];
       // a named callback still runs, and reaches its sinks, when nothing is done with its answer
       const answered = answerOf(callback, walked, receiver, given, node);
       if (method === "forEach") return [];
+      if (method === "find" || method === "findLast") return filtered(callback, receiver);
+      if (method === "sort") return receiver;
+      if (SEARCH_CALLBACKS.has(method)) return [];
       // `then(ok, failed)` and `reduce(step, initial)` pass their other argument on
       return method === "map" || method === "flatMap" ? answered : union(answered, ...args.slice(1));
     }
@@ -927,28 +956,78 @@ export function createInterpreter(context: Context) {
   }
 
   function enter(kind: Target["kind"]): Target {
-    const target: Target = { kind, labels, states: [] };
+    const target: Target = { kind, labels, states: [], continues: [] };
     labels = [];
     exits.push(target);
     return target;
   }
 
-  function loop(body: ts.Statement, each: () => void): boolean {
-    const collected = enter("loop").states;
-    let current = state;
+  interface Loop {
+    body: ts.Statement;
+    condition?: ts.Expression | undefined;
+    /** `do`: the condition is first asked after the body. */
+    bodyFirst?: boolean;
+    /** Binds what each pass of `for of` and `for in` is given. */
+    bind?: () => void;
+    after?: ts.Expression | undefined;
+  }
+
+  function loop({ body, condition, bodyFirst, bind: each, after }: Loop): boolean {
+    const target = enter("loop");
+    const endless = !condition || condition.kind === ts.SyntaxKind.TrueKeyword;
+    /** Asks the condition here, and returns the state in which the loop goes on and the one it ends in. */
+    const ask = () => {
+      if (!condition) return { again: state, done: undefined };
+      evaluate(condition);
+      if (endless) return { again: state, done: undefined };
+      const { whenTrue, whenFalse } = context.guardEffect(condition);
+      const asked = state;
+      state = new Map(asked);
+      clear(whenFalse);
+      const done = state;
+      state = new Map(asked);
+      clear(whenTrue);
+      return { again: state, done };
+    };
+    // the state at the head of the loop, and the one in which the condition lets it end
+    let head = state;
+    let ended: State | undefined;
     for (let pass = 0; pass < MAX_LOOP_PASSES; pass++) {
-      state = new Map(current);
-      each();
+      state = new Map(head);
+      if (!bodyFirst) {
+        const { again, done } = ask();
+        ended = done;
+        state = again;
+      }
+      each?.();
       const live = execute(body);
-      const next = [live ? state : undefined, ...collected.splice(0)]
-        .filter((s) => s !== undefined)
-        .reduce(merge, current);
-      const stable = sameState(next, current);
-      current = next;
+      const through = [live ? state : undefined, ...target.continues.splice(0)].filter(
+        (s) => s !== undefined,
+      );
+      let next = head;
+      if (through.length) {
+        state = through.reduce(merge);
+        if (after) evaluate(after);
+        if (bodyFirst) {
+          const { again, done } = ask();
+          ended = done;
+          state = again;
+        }
+        next = merge(head, state);
+      }
+      const stable = sameState(next, head);
+      head = next;
       if (stable) break;
     }
     exits.pop();
-    state = current;
+    // the last pass may have moved the head on, so a `while` is asked once more
+    if (!bodyFirst) {
+      state = new Map(head);
+      ended = ask().done;
+    }
+    // with no condition that can fail, nothing is proven by getting past the loop
+    const settled = settle([endless ? head : ended, ...target.states]);
+    if (!settled) state = head;
     return true;
   }
 
@@ -1007,7 +1086,7 @@ export function createInterpreter(context: Context) {
         if (ts.isContinueStatement(node) && candidate.kind !== "loop") return false;
         return label ? candidate.labels.includes(label) : candidate.kind !== "label";
       });
-      target?.states.push(new Map(state));
+      (ts.isContinueStatement(node) ? target?.continues : target?.states)?.push(new Map(state));
       return false;
     }
     if (ts.isIfStatement(node)) {
@@ -1048,23 +1127,22 @@ export function createInterpreter(context: Context) {
         if (ts.isVariableDeclarationList(node.initializer)) declare(node.initializer);
         else evaluate(node.initializer);
       }
-      return loop(node.statement, () => {
-        if (node.condition) evaluate(node.condition);
-        if (node.incrementor) evaluate(node.incrementor);
-      });
+      const { statement: body, condition, incrementor: after } = node;
+      return loop({ body, condition, after });
     }
     if (ts.isForOfStatement(node) || ts.isForInStatement(node)) {
       const source = evaluate(node.expression);
-      const flows = ts.isForOfStatement(node) ? source : [];
-      return loop(node.statement, () => {
+      const flows = ts.isForOfStatement(node) ? source : keyFlows(node.expression, source);
+      const bindEach = () => {
         if (ts.isVariableDeclarationList(node.initializer))
           for (const declaration of node.initializer.declarations)
             bind(declaration.name, flows, undefined, node);
         else write(node.initializer, flows, node);
-      });
+      };
+      return loop({ body: node.statement, bind: bindEach });
     }
     if (ts.isWhileStatement(node) || ts.isDoStatement(node))
-      return loop(node.statement, () => void evaluate(node.expression));
+      return loop({ body: node.statement, condition: node.expression, bodyFirst: ts.isDoStatement(node) });
     if (ts.isTryStatement(node)) {
       const before = state;
       // the handler can be reached from between any two statements of the block

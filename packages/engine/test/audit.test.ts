@@ -205,3 +205,68 @@ describe("operations that keep the text of the input", () => {
     expect(found(body).filter((confidence) => confidence !== "low")).toEqual([]);
   });
 });
+
+describe("callbacks that are given elements", () => {
+  const X = "const list = [req.query.x];\n";
+  reported([
+    ...["some", "every", "find", "findIndex", "findLast", "findLastIndex"].map((method): [string, string] => [
+      method,
+      `${X}list.${method}((v) => exec(v));`,
+    ]),
+    ["both parameters of sort", `${X}list.sort((a, b) => exec(b));`],
+    ["a named callback of some", `${X}list.some(run);`, "function run(v) { exec(v); }"],
+    ["what find returns", `${X}exec(list.find((v) => v));`],
+    ["what findLast returns", `${X}exec(list.findLast(Boolean));`],
+    ["what sort returns", `${X}exec(list.sort()[0]);`],
+    ["what sort with a comparator returns", `${X}exec(list.sort((a, b) => 0)[0]);`],
+    ["a key of a request part", "for (const k in req.query) exec(k);"],
+    ["a key spread from a request part", "for (const k in { ...req.body }) exec(k);"],
+  ]);
+  quiet([
+    ["a test against a list", `if (["a"].some((v) => req.query.x.startsWith(v))) exec("ls");`],
+    ["what find lets through an allowlist", `${X}exec(list.find((v) => ["a"].includes(v)));`],
+    ["what some answers", `${X}exec("" + list.some((v) => v));`],
+    ["what findIndex answers", `${X}exec("" + list.findIndex((v) => v));`],
+    ["a query with a callback after it", `Model.find({ a: 1 }, (err, docs) => exec("ls"));`],
+    ["an index of a list", `${X}for (const i in list) exec(i);`],
+    ["keys written out", "for (const k in { a: req.query.x }) exec(k);"],
+    ["keys of its own object", "const o = {};\no.a = req.query.x;\nfor (const k in o) exec(k);"],
+  ]);
+});
+
+describe("a loop condition", () => {
+  const X = "let x = req.query.x;\n";
+  const ASK = '["a"].includes(x)';
+  quiet([
+    ["a while body", 'while (req.query.x === "a") { exec(req.query.x); }'],
+    ["a for body", 'for (; req.query.x === "a"; ) { exec(req.query.x); }'],
+    ["after a loop that ends when it holds", `${X}while (!${ASK}) x = next();\nexec(x);`],
+    ["after a for loop", `${X}for (; !${ASK}; ) x = next();\nexec(x);`],
+    ["after do-while", `${X}do { x = req.query.y; } while (!${ASK});\nexec(x);`],
+    [
+      "a do-while body after its first pass",
+      'let x = "a";\ndo { exec(x); x = req.query.x; } while (x === "a");',
+    ],
+  ]);
+  reported([
+    ["a do-while body on its first pass", 'do { exec(req.query.x); } while (req.query.x === "a");'],
+    ["after a break", `${X}while (!${ASK}) { if (req.query.y) break; x = next(x); }\nexec(x);`],
+    [
+      "after a break out of do-while",
+      `${X}do { if (req.query.y) break; x = next(x); } while (!${ASK});\nexec(x);`,
+    ],
+    ["after a break out of a label", `${X}out: while (!${ASK}) { for (;;) break out; }\nexec(x);`],
+    [
+      "after a break out of the loop from a switch",
+      `${X}out: while (!${ASK}) { switch (req.query.y) { default: break out; } }\nexec(x);`,
+    ],
+    ["after a loop that goes on while it holds", `${X}while (${ASK}) x = req.query.y;\nexec(x);`],
+    ["after an endless loop", `${X}while (true) { if (next()) break; }\nexec(x);`],
+    ["a body reached by continue", `${X}let y = "a";\nfor (; y; y = x) { exec(y); continue; }`],
+  ]);
+  it("still leaves a break from a switch inside the loop", () => {
+    expect(
+      found(`${X}while (!${ASK}) { switch (x) { default: break; } x = req.query.y; }\nexec(x);`),
+    ).toEqual([]);
+  });
+});
