@@ -81,6 +81,35 @@ describe("sca scan", () => {
     expect(result.scannedFiles).toEqual(["ok.js"]);
   });
 
+  const ALIASES = '{"compilerOptions":{"baseUrl":".","paths":{"@/*":["src/*"]}}}';
+  const ACROSS = {
+    "src/db.ts":
+      'import { Pool } from "pg";\nexport const find = (x: string) => new Pool().query("select " + x);\n',
+    "src/app.ts": [
+      'import express from "express";',
+      'import { find } from "@/db";',
+      'express().get("/a", (req, res) => find(req.query.id as string));',
+    ].join("\n"),
+  };
+  it.each([
+    [
+      "a shared base config",
+      { "tsconfig.base.json": ALIASES, "tsconfig.json": '{"extends":"./tsconfig.base.json"}' },
+    ],
+    ["jsconfig.json", { "jsconfig.json": ALIASES }],
+    [
+      "a base config of any name",
+      {
+        "config/paths.json": ALIASES.replace('"."', '".."'),
+        "tsconfig.json": '{"extends":"./config/paths.json"}',
+      },
+    ],
+  ])("follows path aliases from %s", (_name, configs) => {
+    const result = sca("scan", project({ ...ACROSS, ...configs }));
+    expect(result.stdout).toContain("sql-injection");
+    expect(result.status).toBe(1);
+  });
+
   it("strips terminal control characters from text output", () => {
     const code = 'import { Pool } from "pg";\nnew Pool().query(location.hash + "\u001b[2J");\n';
     expect(sca("scan", project({ "a.js": code })).stdout).not.toContain("\u001b");

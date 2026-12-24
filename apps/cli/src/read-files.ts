@@ -1,8 +1,8 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import type { SkippedFile, SourceFile } from "@sca/engine";
+import { CODE, MAX_DATA_BYTES, pathKind } from "@sca/engine/files";
 
-const WANTED = /(?:\.(?:[cm]?[jt]s|[jt]sx)|(?:^|[\\/])(?:package|tsconfig)\.json)$/i;
 const NEVER_READ = new Set(["node_modules", ".git"]);
 /** Far above the engine's own limit, so that only absurd files are turned away unread. */
 const MAX_READ_BYTES = 8 * 1024 * 1024;
@@ -22,10 +22,19 @@ export async function readProject(root: string): Promise<{ files: SourceFile[]; 
       try {
         if (entry.isDirectory()) {
           if (!NEVER_READ.has(entry.name)) await walk(path);
-        } else if (entry.isFile() && WANTED.test(entry.name)) {
-          if ((await stat(path)).size > MAX_READ_BYTES)
-            skipped.push({ file: name(path), reason: "too large to read" });
-          else files.push({ path: name(path), content: await readFile(path, "utf8") });
+        } else if (entry.isFile()) {
+          const file = name(path);
+          const kind = pathKind(file);
+          if (kind === "ignore") continue;
+          const code = CODE.test(file);
+          if (kind === "generated") {
+            if (code) skipped.push({ file, reason: "dependency or build output" });
+            continue;
+          }
+          const { size } = await stat(path);
+          if (!code && size > MAX_DATA_BYTES) continue;
+          if (size > MAX_READ_BYTES) skipped.push({ file, reason: "too large to read" });
+          else files.push({ path: file, content: await readFile(path, "utf8") });
         }
       } catch (error) {
         skipped.push({ file: name(path), reason: reason(error) });

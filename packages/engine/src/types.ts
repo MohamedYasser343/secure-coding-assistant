@@ -1,15 +1,6 @@
-export type RuleId =
-  | "sql-injection"
-  | "xss"
-  | "command-injection"
-  | "code-injection"
-  | "path-traversal"
-  | "ssrf"
-  | "insecure-deserialization"
-  | "hardcoded-secret"
-  | "weak-crypto"
-  | "open-redirect"
-  | "prototype-pollution";
+import type { RuleId } from "./rule-ids.ts";
+
+export type { RuleId };
 
 export type Severity = "critical" | "high" | "medium" | "low";
 export type Confidence = "high" | "medium" | "low";
@@ -78,4 +69,11 @@ export interface AnalyzeOptions {
   language?: "javascript" | "typescript" | "auto";
   limits?: Partial<Limits>;
   timeoutMs?: number;
+  /**
+   * Report on this file only, walking just the files that can matter for it. Every file is still
+   * pattern-scanned, so that secrets stay masked. `skipped` is that of the whole project.
+   */
+  focus?: string;
+  /** From `createParseCache`, for a caller that scans the same project again and again. */
+  cache?: import("./project/virtual.ts").ParseCache;
 }

@@ -1,12 +1,11 @@
 import ts from "typescript";
 import type { AnalyzeOptions, Limits, SkippedFile, SourceFile } from "../types.ts";
+import { CODE, normalizePath, pathKind } from "./files.ts";
 
-const CODE = /\.(?:[cm]?[jt]s|[jt]sx)$/i;
 const JS = /\.(?:[cm]?js|jsx)$/i;
 const DECLARATION = /\.d\.[cm]?ts$/i;
 /** The walkers are recursive; anything nested deeper than this would exhaust the stack. */
 const MAX_DEPTH = 1000;
-const GENERATED_DIRS = new Set(["node_modules", "dist", "build", "out", "coverage", ".next", ".git"]);
 
 export interface Project {
   program: ts.Program;
@@ -19,12 +18,6 @@ export interface Project {
   /** The range a package.json asks for; the shallowest one that names it wins. */
   dependencyVersion(name: string): string | undefined;
 }
-
-const normalize = (path: string) =>
-  path
-    .replaceAll("\\", "/")
-    .replace(/^(?:\.?\/)+/, "")
-    .replace(/\/\.?(?=\/)/g, "");
 
 function isMinified(path: string, content: string): boolean {
   if (/\.min\.[cm]?js$/i.test(path)) return true;
@@ -42,7 +35,7 @@ function utf8Length(text: string): number {
 }
 
 function skipReason(path: string, content: string, limits: Limits, language: string): string | undefined {
-  if (path.split("/").some((part) => GENERATED_DIRS.has(part))) return "dependency or build output";
+  if (pathKind(path) !== "read") return "dependency or build output";
   if (content.length > limits.maxFileBytes || utf8Length(content) > limits.maxFileBytes)
     return `larger than ${limits.maxFileBytes} bytes`;
   if (content.includes("\0")) return "binary file";
@@ -64,6 +57,20 @@ function tooDeep(source: ts.SourceFile): boolean {
   return false;
 }
 
+/** Parsed files kept between calls, by name; only what changed is parsed again. */
+export type ParseCache = Map<string, { content: string; source?: ts.SourceFile; reason?: string }>;
+
+export const createParseCache = (): ParseCache => new Map();
+
+function parse(name: string, content: string): { content: string; source?: ts.SourceFile; reason?: string } {
+  try {
+    const source = ts.createSourceFile(name, content, ts.ScriptTarget.ESNext, true);
+    return tooDeep(source) ? { content, reason: "too deeply nested to analyse" } : { content, source };
+  } catch {
+    return { content, reason: "could not be parsed" };
+  }
+}
+
 interface Aliases {
   baseUrl?: string;
   paths?: ts.MapLike<string[]>;
@@ -82,11 +89,25 @@ function fromDirectory(directory: string, path: string): string {
 }
 
 /** `paths` and `baseUrl` of a config, with what it inherits from other configs of the input. */
-function aliasesOf(files: Map<string, string>, config: string, seen = new Set<string>()): Aliases {
+function aliasesOf(
+  files: Map<string, string>,
+  config: string,
+  unreadable: (config: string) => void,
+  seen = new Set<string>(),
+): Aliases {
   const text = files.get(config);
   if (text === undefined || seen.has(config)) return {};
   seen.add(config);
-  const json = ts.parseConfigFileTextToJson(config, text).config;
+  let json:
+    | { extends?: unknown; compilerOptions?: { baseUrl?: unknown; paths?: ts.MapLike<string[]> } }
+    | undefined;
+  try {
+    // a hostile file can exhaust the parser's stack
+    json = ts.parseConfigFileTextToJson(config, text).config;
+  } catch {
+    unreadable(config);
+    return {};
+  }
   const directory = config.slice(0, config.lastIndexOf("/")) || "/";
   let result: Aliases = {};
   for (const base of [json?.extends].flat()) {
@@ -94,16 +115,25 @@ function aliasesOf(files: Map<string, string>, config: string, seen = new Set<st
     if (typeof base !== "string" || !base.startsWith(".")) continue;
     const target = fromDirectory(directory, base);
     const file = files.has(target) ? target : `${target}.json`;
-    result = { ...result, ...aliasesOf(files, file, seen) };
+    result = { ...result, ...aliasesOf(files, file, unreadable, seen) };
   }
   const { baseUrl, paths } = json?.compilerOptions ?? {};
   if (typeof baseUrl === "string") result.baseUrl = fromDirectory(directory, baseUrl);
-  if (paths) Object.assign(result, { paths, pathsFrom: directory });
+  const lists =
+    typeof paths === "object" &&
+    paths !== null &&
+    Object.values(paths).every((to) => Array.isArray(to) && to.every((path) => typeof path === "string"));
+  if (lists) Object.assign(result, { paths, pathsFrom: directory });
+  else if (paths !== undefined) unreadable(config);
   return result;
 }
 
 /** The compiler options for resolving an import written in `file`: its nearest config decides. */
-function aliasResolver(files: Map<string, string>, options: ts.CompilerOptions) {
+function aliasResolver(
+  files: Map<string, string>,
+  options: ts.CompilerOptions,
+  unreadable: (config: string) => void,
+) {
   const byDirectory = new Map<string, ts.CompilerOptions>();
   const forDirectory = (directory: string): ts.CompilerOptions => {
     let known = byDirectory.get(directory);
@@ -112,7 +142,7 @@ function aliasResolver(files: Map<string, string>, options: ts.CompilerOptions) 
       .map((name) => `${directory}/${name}`)
       .find((path) => files.has(path));
     if (config) {
-      const { baseUrl, paths, pathsFrom } = aliasesOf(files, config);
+      const { baseUrl, paths, pathsFrom } = aliasesOf(files, config, unreadable);
       const base = baseUrl ?? pathsFrom;
       known = base ? { ...options, baseUrl: base, ...(paths ? { paths } : {}) } : options;
     } else known = directory ? forDirectory(directory.slice(0, directory.lastIndexOf("/"))) : options;
@@ -126,13 +156,14 @@ export function createProject(
   input: SourceFile[],
   limits: Limits,
   language: NonNullable<AnalyzeOptions["language"]> = "auto",
+  cache?: ParseCache,
 ): Project {
   const files = new Map<string, string>();
   const code: string[] = [];
   const skipped: SkippedFile[] = [];
 
   for (const file of input) {
-    const path = normalize(file.path);
+    const path = normalizePath(file.path);
     if (path.split("/").includes("..")) {
       skipped.push({ file: path, reason: "path leaves the project" });
       continue;
@@ -164,19 +195,20 @@ export function createProject(
   const parsed = new Map<string, ts.SourceFile>();
   const rejected = new Set<string>();
   for (const name of code) {
-    let reason: string | undefined;
-    try {
-      const source = ts.createSourceFile(name, files.get(name)!, ts.ScriptTarget.ESNext, true);
-      if (tooDeep(source)) reason = "too deeply nested to analyse";
-      else parsed.set(name, source);
-    } catch {
-      reason = "could not be parsed";
+    const content = files.get(name)!;
+    let entry = cache?.get(name);
+    if (entry?.content !== content) {
+      entry = parse(name, content);
+      cache?.set(name, entry);
     }
-    if (!reason) continue;
-    skipped.push({ file: name.slice(1), reason });
-    rejected.add(name);
-    files.delete(name);
+    if (entry.source) parsed.set(name, entry.source);
+    else {
+      skipped.push({ file: name.slice(1), reason: entry.reason! });
+      rejected.add(name);
+      files.delete(name);
+    }
   }
+  for (const name of cache?.keys() ?? []) if (!files.has(name) && !rejected.has(name)) cache!.delete(name);
   const host: ts.CompilerHost = {
     getSourceFile: (name, target) => {
       const known = parsed.get(name);
@@ -195,7 +227,12 @@ export function createProject(
   };
   const accepted = code.filter((name) => !rejected.has(name));
   // the checker takes one set of options; `resolve` below picks the right config per file
-  const optionsFor = aliasResolver(files, options);
+  const badConfigs = new Set<string>();
+  const optionsFor = aliasResolver(files, options, (config) => badConfigs.add(config));
+  // now, so that what cannot be read is listed with the rest of what is skipped
+  for (const name of files.keys()) if (/\/[tj]sconfig\.json$/.test(name)) optionsFor(name);
+  for (const config of badConfigs)
+    skipped.push({ file: config.slice(1), reason: "unreadable configuration" });
   const program = ts.createProgram(accepted, optionsFor("/root"), host);
 
   const sources: ts.SourceFile[] = [];
