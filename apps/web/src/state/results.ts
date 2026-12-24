@@ -54,7 +54,7 @@ export function applyLive(results: Results, next: ScanResult, file?: string): Re
       findings: [...next.findings, ...old.findings],
       suppressed: [...next.suppressed, ...old.suppressed],
     };
-    return { ...results, current, stale: new Set(old.findings.map((f) => f.file)) };
+    return { ...results, current, stale: new Set([...old.findings, ...old.suppressed].map((f) => f.file)) };
   }
   if (unparsed.has(file)) return { ...results, stale: new Set([...results.stale, file]) };
   const others = (finding: Finding) => finding.file !== file;
@@ -70,7 +70,7 @@ export function applyLive(results: Results, next: ScanResult, file?: string): Re
     durationMs: next.durationMs,
   };
   // an edit can change what is reported elsewhere, which this check did not look at
-  const stale = new Set(previous.findings.filter(others).map((f) => f.file));
+  const stale = new Set([...previous.findings, ...previous.suppressed].filter(others).map((f) => f.file));
   return { ...results, current, stale };
 }
 

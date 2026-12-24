@@ -22,7 +22,7 @@ test("a slow upload does not replace what was opened after it", async ({ page })
   await page.getByLabel("Upload files").setInputFiles(file("slow.js", "1;"));
   await loadExample(page, "sql-injection/express-pg");
   await page.waitForTimeout(2000);
-  await expect(files(page)).toHaveText("app.ts");
+  await expect(files(page).locator("[data-path]")).toHaveText("app.ts");
   await expect(page.getByRole("alert").filter({ hasText: "cancelled" })).toHaveCount(0);
 });
 
@@ -51,7 +51,7 @@ test("a cancelled scan does not lose what was typed", async ({ page }) => {
 test("updated files mark old results as out of date", async ({ page }) => {
   await page.goto("/");
   await paste(page, "./a.js", "1;");
-  await expect(files(page)).toHaveText("a.js");
+  await expect(files(page).locator("[data-path]")).toHaveText("a.js");
   await scan(page);
   await openMenu(page);
   await page.getByLabel("Update files").setInputFiles(file("a.js", "eval(location.hash);"));

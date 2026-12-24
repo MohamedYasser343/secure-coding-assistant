@@ -1,4 +1,5 @@
 import ts from "typescript";
+import { propertyName, unwrap } from "../project/origin.ts";
 import type { Rule, SinkContext, SinkSpec } from "./types.ts";
 
 const command = (callee: string, args: number[], when?: SinkSpec["when"]): SinkSpec => ({
@@ -10,19 +11,25 @@ const command = (callee: string, args: number[], when?: SinkSpec["when"]): SinkS
   ...(when ? { when } : {}),
 });
 
-/** An options object that turns the shell on. */
-const usesShell = (context: SinkContext) =>
-  context.arguments.some(
-    (argument) =>
-      ts.isObjectLiteralExpression(argument) &&
-      argument.properties.some(
+/** An options object that turns the shell on, written in place or held in a variable. */
+const usesShell = ({ arguments: args, origins }: SinkContext) =>
+  args.some((argument) => {
+    const value = ts.isIdentifier(unwrap(argument)) ? origins.resolveValue(argument) : undefined;
+    const options = value?.kind === "node" ? value.node : unwrap(argument);
+    return (
+      ts.isObjectLiteralExpression(options) &&
+      options.properties.some(
         (property) =>
           ts.isPropertyAssignment(property) &&
-          property.name.getText() === "shell" &&
+          propertyName(property.name) === "shell" &&
           (property.initializer.kind === ts.SyntaxKind.TrueKeyword ||
             ts.isStringLiteralLike(property.initializer)),
-      ),
-  );
+      )
+    );
+  });
+
+/** A program that starts itself again names it with `process.argv[0]` and `[1]`. */
+const choosesProgram = ({ value }: SinkContext) => !/^process\.argv\[[01]\]$/.test(value.getText());
 
 const SHELL = /(?:^|[/\\])(?:(?:ba|z|da)?sh|cmd(?:\.exe)?|powershell(?:\.exe)?|pwsh)$/i;
 /** The option after which a shell reads its argument as a script. */
@@ -49,17 +56,20 @@ export const commandInjection: Rule = {
     sinks: [
       command("child_process:exec", [0]),
       command("child_process:execSync", [0]),
-      ...["spawn", "spawnSync", "execFile", "execFileSync"].map((name) =>
-        command(`child_process:${name}`, [0, 1], runsInShell),
-      ),
+      // input that names the program needs no shell; input among its arguments does
+      ...["spawn", "spawnSync", "execFile", "execFileSync"].flatMap((name) => [
+        command(`child_process:${name}`, [0], choosesProgram),
+        command(`child_process:${name}`, [1], runsInShell),
+      ]),
+      command("child_process:fork", [0], choosesProgram),
     ],
     sanitizers: [],
   },
   explain: {
-    why: "The command line is run by a shell, so characters such as ; | & and $( ) in the input start further commands on the server.",
+    why: "A shell reads characters such as ; | & and $( ) in the input as the start of further commands, and input that names the program to start runs whatever it names.",
     attack:
       "Sending 127.0.0.1; cat /etc/passwd as a host name runs the second command with the server's permissions.",
-    fix: "Do not use a shell. Call execFile or spawn with the program name and an array of arguments, and check the input against an allowlist.",
+    fix: "Do not use a shell. Call execFile or spawn with a fixed program name and an array of arguments, and check the input against an allowlist.",
     secureExample: 'execFile("ping", ["-c", "1", host], callback);',
   },
 };

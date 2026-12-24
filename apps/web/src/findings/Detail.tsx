@@ -1,5 +1,6 @@
 import type { Finding, PathStep } from "@sca/engine";
 import { useState } from "react";
+import { codeShown } from "./view.ts";
 
 interface Props {
   finding: Finding;
@@ -7,12 +8,14 @@ interface Props {
   content: string | undefined;
   /** Fixed: the code at those lines is no longer the code that was reported. */
   resolved: boolean;
+  /** The file changed since the finding was made. */
+  stale: boolean;
   onStep(step: PathStep): void;
 }
 
 function Suppression({ finding }: { finding: Finding }) {
   const [reason, setReason] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<boolean>();
   const comment = `// sca-ignore ${finding.ruleId}: ${reason.trim()}`;
   return (
     <section className="flex flex-col gap-1">
@@ -27,30 +30,38 @@ function Suppression({ finding }: { finding: Finding }) {
           value={reason}
           onChange={(e) => {
             setReason(e.target.value);
-            setCopied(false);
+            setCopied(undefined);
           }}
         />
         <button
           type="button"
           className="button"
           disabled={!reason.trim()}
-          onClick={() => navigator.clipboard.writeText(comment).then(() => setCopied(true))}
+          onClick={async () => {
+            try {
+              // absent outside a secure context, and may be refused
+              await navigator.clipboard.writeText(comment);
+              setCopied(true);
+            } catch {
+              setCopied(false);
+            }
+          }}
         >
           {copied ? "Copied" : "Copy comment"}
         </button>
       </div>
-      {reason.trim() && <code className="break-all">{comment}</code>}
+      {reason.trim() && <code className="break-all select-all">{comment}</code>}
+      {copied === false && (
+        <p role="alert" className="high m-0">
+          Could not copy. Select the comment and copy it by hand.
+        </p>
+      )}
     </section>
   );
 }
 
-export function Detail({ finding, content, resolved, onStep }: Props) {
-  const code = resolved
-    ? finding.path.at(-1)!.text
-    : content
-        ?.split("\n")
-        .slice(finding.line - 1, finding.endLine)
-        .join("\n");
+export function Detail({ finding, content, resolved, stale, onStep }: Props) {
+  const { heading, code } = codeShown(finding, content, resolved, stale);
   const { explain } = finding;
   return (
     <article className="flex flex-col gap-4">
@@ -91,8 +102,8 @@ export function Detail({ finding, content, resolved, onStep }: Props) {
       </section>
       <section className="grid gap-2 xl:grid-cols-2">
         <div>
-          <h3>{resolved ? "Your code before" : "Your code"}</h3>
-          <pre>{code ?? "This file is no longer open."}</pre>
+          <h3>{heading}</h3>
+          <pre>{code}</pre>
         </div>
         <div>
           <h3>Secure version</h3>

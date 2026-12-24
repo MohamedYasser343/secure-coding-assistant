@@ -32,10 +32,14 @@ test("pasted code is opened under its name and scanned", async ({ page }) => {
   await expect(findings(page)).toContainText(["a.js:1"]);
 });
 
-test("below 1000 px the panes are tabs", async ({ page }) => {
-  await page.setViewportSize({ width: 800, height: 700 });
+test("below 1200 px the panes are tabs", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 700 });
   await page.goto("/");
   await loadExample(page, "sql-injection/express-pg");
+  // the scan that opening starts ends on the findings
+  await expect(findings(page)).toHaveCount(1);
+  await expect(page.getByTestId("editor")).toBeHidden();
+  await page.getByRole("navigation", { name: "Panes" }).getByRole("button", { name: "code" }).click();
   await expect(page.getByTestId("editor")).toBeVisible();
   await expect(page.getByRole("region", { name: "Files and findings" })).toBeHidden();
   await scan(page);
