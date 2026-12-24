@@ -4,7 +4,8 @@ import type { RuleId } from "../types.ts";
 
 export type GuardKind = "allowlist" | "regex" | "path-prefix" | "url-host" | "relative-url" | "proto-key";
 
-export type Fact = "leading-slash" | "not-double-slash" | "not-backslash" | "not-proto" | "not-constructor";
+export type Fact =
+  "leading-slash" | "not-double-slash" | "not-backslash" | "not-proto" | "not-constructor" | "server-part";
 
 /** Facts that together make a value safe for a rule, however far apart the checks are. */
 export const PROVEN_BY: [Fact[], RuleId][] = [
@@ -160,6 +161,85 @@ export function createGuards(origins: Origins, helper: (call: ts.CallExpression)
     return found;
   }
 
+  const writes = new WeakMap<ts.SourceFile, Set<ts.Declaration>>();
+
+  /** The variables of a file that are given a value again after their declaration. */
+  function writtenIn(file: ts.SourceFile): Set<ts.Declaration> {
+    let found = writes.get(file);
+    if (found) return found;
+    const written = new Set<ts.Declaration>();
+    const mark = (name: ts.Identifier) => {
+      const declaration = origins.declarationOf(name);
+      if (declaration) written.add(declaration);
+    };
+    /** `x`, `[x, y]`, `{ a: x, y = 1, ...z }`: every name the target writes. */
+    const target = (expression: ts.Expression): void => {
+      const node = unwrap(expression);
+      if (ts.isIdentifier(node)) mark(node);
+      else if (ts.isArrayLiteralExpression(node)) node.elements.forEach(target);
+      else if (ts.isSpreadElement(node)) target(node.expression);
+      else if (ts.isBinaryExpression(node)) target(node.left);
+      else if (ts.isObjectLiteralExpression(node))
+        for (const property of node.properties) {
+          if (ts.isShorthandPropertyAssignment(property)) mark(property.name);
+          else if (ts.isPropertyAssignment(property)) target(property.initializer);
+          else if (ts.isSpreadAssignment(property)) target(property.expression);
+        }
+    };
+    const visit = (node: ts.Node) => {
+      if (
+        ts.isBinaryExpression(node) &&
+        node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+        node.operatorToken.kind <= ts.SyntaxKind.LastAssignment
+      )
+        target(node.left);
+      else if (
+        (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) &&
+        (node.operator === ts.SyntaxKind.PlusPlusToken || node.operator === ts.SyntaxKind.MinusMinusToken)
+      )
+        target(node.operand);
+      else if (
+        (ts.isForOfStatement(node) || ts.isForInStatement(node)) &&
+        !ts.isVariableDeclarationList(node.initializer)
+      )
+        target(node.initializer);
+      // `var x = 1; var x = y` declares one variable and writes it twice
+      else if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
+        const first = origins.declarationOf(node.name);
+        if (first && first !== node && node.initializer) written.add(first);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(file);
+    found = written;
+    writes.set(file, found);
+    return found;
+  }
+
+  /** Whether the initializer of a variable still says what it holds wherever it is read. */
+  const keepsValue = (declaration: ts.VariableDeclaration) =>
+    !!(ts.getCombinedNodeFlags(declaration) & ts.NodeFlags.Const) ||
+    !writtenIn(declaration.getSourceFile()).has(declaration);
+
+  /** No variable on the way to what `expression` names is ever written again. */
+  function neverRewritten(expression: ts.Expression, depth = 0): boolean {
+    const node = unwrap(expression);
+    if (!ts.isIdentifier(node) || depth > 8) return true;
+    const declaration = origins.declarationOf(node);
+    if (!declaration || !ts.isVariableDeclaration(declaration)) return true;
+    if (!keepsValue(declaration)) return false;
+    return !declaration.initializer || neverRewritten(declaration.initializer, depth + 1);
+  }
+
+  /** The written-out value behind `expression`, unless a variable holding it can change. */
+  function trustedNode(expression: ts.Expression): ts.Node | undefined {
+    const node = nodeOf(expression);
+    if (!node || !neverRewritten(expression)) return undefined;
+    // the declaration may be in another file than the name that led here
+    const owner = node.parent;
+    return owner && ts.isVariableDeclaration(owner) && !keepsValue(owner) ? undefined : node;
+  }
+
   const nodeOf = (expression: ts.Expression) => {
     const value = origins.resolveValue(expression);
     return value?.kind === "node" ? value.node : undefined;
@@ -187,9 +267,8 @@ export function createGuards(origins: Origins, helper: (call: ts.CallExpression)
       const [object] = written.arguments;
       return !!object && isConstantCollection(object);
     }
-    const value = origins.resolveValue(expression);
-    if (value?.kind !== "node") return false;
-    const node = value.node;
+    const node = trustedNode(expression);
+    if (!node) return false;
     if (takesInput(node, expression.getSourceFile())) return false;
     if (ts.isObjectLiteralExpression(node)) return true;
     const list = ts.isNewExpression(node) ? node.arguments?.[0] : node;
@@ -212,6 +291,7 @@ export function createGuards(origins: Origins, helper: (call: ts.CallExpression)
     if (ts.isIdentifier(url)) {
       const declaration = origins.declarationOf(url);
       if (!declaration || !ts.isVariableDeclaration(declaration) || !declaration.initializer) return [];
+      if (!keepsValue(declaration)) return [];
       targets.push(url);
       url = unwrap(declaration.initializer);
     }
@@ -228,7 +308,10 @@ export function createGuards(origins: Origins, helper: (call: ts.CallExpression)
     const node = unwrap(expression);
     if (!ts.isIdentifier(node)) return node;
     const declaration = origins.declarationOf(node);
-    return declaration && ts.isVariableDeclaration(declaration) && declaration.initializer
+    return declaration &&
+      ts.isVariableDeclaration(declaration) &&
+      declaration.initializer &&
+      keepsValue(declaration)
       ? unwrap(declaration.initializer)
       : node;
   }
@@ -256,6 +339,26 @@ export function createGuards(origins: Origins, helper: (call: ts.CallExpression)
     const declared = meaning(node);
     return declared !== node && endsWithSeparator(declared, depth + 1);
   }
+
+  /** The text of a string that is written out in full, `path.sep` included. */
+  function writtenText(expression: ts.Expression, depth = 0): string | undefined {
+    const node = meaning(expression);
+    if (depth > 4) return undefined;
+    if (origins.originOf(node) === "path:sep") return "/";
+    if (ts.isStringLiteralLike(node)) return node.text;
+    const join = (parts: (string | undefined)[]) => (parts.includes(undefined) ? undefined : parts.join(""));
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken)
+      return join([writtenText(node.left, depth + 1), writtenText(node.right, depth + 1)]);
+    if (ts.isTemplateExpression(node))
+      return join([
+        node.head.text,
+        ...node.templateSpans.flatMap((s) => [writtenText(s.expression, depth + 1), s.literal.text]),
+      ]);
+    return undefined;
+  }
+
+  /** `/`, `C:\\`: every absolute path starts with it, so it keeps nothing inside. */
+  const isRoot = (prefix: ts.Expression) => /^(?:[A-Za-z]:)?[\\/]*$/.test(writtenText(prefix) ?? "-");
 
   /** `path.relative(root, p)`, possibly held in a variable: returns `p`. */
   function relativeTarget(expression: ts.Expression): ts.Expression | undefined {
@@ -320,7 +423,7 @@ export function createGuards(origins: Origins, helper: (call: ts.CallExpression)
       const climbs = ts.isStringLiteralLike(first) && first.text.startsWith("..");
       const inside = climbs ? relativeTarget(callee.expression) : undefined;
       if (inside) return { whenTrue: [], whenFalse: [{ target: inside, rules: ["path-traversal"] }] };
-      if (isNormalised(callee.expression) && endsWithSeparator(first))
+      if (isNormalised(callee.expression) && endsWithSeparator(first) && !isRoot(first))
         return whenTrue({ target: callee.expression, rules: ["path-traversal"] });
     }
     if (method === "startsWith" && ts.isStringLiteralLike(first)) {
@@ -366,9 +469,9 @@ export function createGuards(origins: Origins, helper: (call: ts.CallExpression)
 
   /** A list of forbidden keys proves its facts when the value is not in it. */
   function deniedKeys(collection: ts.Expression, target: ts.Expression): Clear[] {
-    const value = origins.resolveValue(collection);
-    if (value?.kind !== "node") return [];
-    const list = ts.isNewExpression(value.node) ? value.node.arguments?.[0] : value.node;
+    const node = trustedNode(collection);
+    if (!node) return [];
+    const list = ts.isNewExpression(node) ? node.arguments?.[0] : node;
     if (!list || !ts.isArrayLiteralExpression(list as ts.Node)) return [];
     return (list as ts.ArrayLiteralExpression).elements.flatMap((element) =>
       ts.isStringLiteralLike(element) ? keyFact(target, element.text) : [],

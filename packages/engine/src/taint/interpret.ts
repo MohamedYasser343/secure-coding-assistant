@@ -6,6 +6,7 @@ import type { Confidence, PathStep, RuleId } from "../types.ts";
 import type { Context, Sink } from "./context.ts";
 import { assign, type Flow, join, lookup, lowest, type State, sameState, union } from "./flow.ts";
 import { type Clear, type GuardEffect, PROVEN_BY } from "./guards.ts";
+import { CLIENT_CHOSEN, SERVER_CHOSEN, type Source } from "./sources.ts";
 import { createSummaries, type ParamGuard, type ParamSink, type Summary } from "./summaries.ts";
 
 const KNOWN_METHODS = new Set([
@@ -19,6 +20,24 @@ const KNOWN_METHODS = new Set([
   "join",
   "toString",
 ]); // prettier-ignore
+/** Methods that hand back text of the receiver; an argument says where or how often, not what. */
+const RECEIVER_METHODS = new Set([
+  "substr",
+  "trimStart",
+  "trimEnd",
+  "at",
+  "charAt",
+  "repeat",
+  "reverse",
+  "flat",
+  "sort",
+  "toLocaleLowerCase",
+  "toLocaleUpperCase",
+  "normalize",
+]); // prettier-ignore
+const ENCODINGS = /^(?:hex|base64|base64url)$/;
+/** Nothing but words and the space between them: removing these cannot be meant to make input safe. */
+const WORDS = /^\/(?:[A-Za-z0-9 ]|\\[stnr]|[+*?])+\/[a-z]*$/;
 const KNOWN_FUNCTIONS = new Set([
   "global:String",
   "global:URL",
@@ -28,11 +47,20 @@ const KNOWN_FUNCTIONS = new Set([
   "path:join",
   "path:resolve",
   "path:normalize",
+  "global:JSON.parse",
+  "global:decodeURIComponent",
+  "global:decodeURI",
+  "global:Buffer.from",
+  "buffer:Buffer.from",
+  "global:Object.values",
+  "global:Object.entries",
 ]); // prettier-ignore
 const SUBSCRIBED_SOURCE =
   /ActivatedRoute\.(?:queryParams|params|queryParamMap|paramMap|fragment)\.subscribe$/;
 /** Methods that call their callback with the receiver's elements (or value). */
 const ELEMENT_CALLBACKS = new Set(["map", "flatMap", "forEach", "filter", "reduce", "then"]);
+/** Also given elements, but only an array method when a function comes first: not `Model.find(query)`. */
+const SEARCH_CALLBACKS = new Set(["some", "every", "find", "findIndex", "findLast", "findLastIndex", "sort"]);
 const MUTATORS = new Set(["push", "unshift", "add", "set", "append"]);
 const MAX_LOOP_PASSES = 5;
 const CONVERSIONS = new Set([
@@ -74,6 +102,8 @@ interface Target {
   labels: string[];
   /** The state at each jump here. */
   states: State[];
+  /** For a loop, `states` holds the breaks and this the continues, which still meet the condition. */
+  continues: State[];
 }
 
 /** One function body being walked. */
@@ -81,6 +111,33 @@ interface Frame {
   returns: Flow[];
   /** The state at every point the function comes back from, with the value it answers. */
   exits: { answer: ts.Expression | undefined; state: State }[];
+}
+
+const isAsync = (fn: ts.Node) =>
+  ts.canHaveModifiers(fn) &&
+  !!ts.getModifiers(fn)?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword);
+
+/**
+ * Whether what `fn` proves has been proven where `call` stands. An async function has only
+ * started until it is awaited, here or by the caller of the async function that returns it.
+ */
+function settled(fn: ts.Node, call: ts.Node): boolean {
+  if (!isAsync(fn)) return true;
+  let node = call;
+  while (
+    ts.isParenthesizedExpression(node.parent) ||
+    ts.isAsExpression(node.parent) ||
+    ts.isNonNullExpression(node.parent) ||
+    ts.isSatisfiesExpression(node.parent)
+  )
+    node = node.parent;
+  const { parent } = node;
+  if (ts.isAwaitExpression(parent)) return true;
+  if (ts.isArrowFunction(parent)) return parent.body === node && isAsync(parent);
+  if (!ts.isReturnStatement(parent)) return false;
+  // a CommonJS file may return from outside any function
+  const outer = ts.findAncestor(parent, ts.isFunctionLike);
+  return !!outer && isAsync(outer);
 }
 
 export function createInterpreter(context: Context) {
@@ -145,10 +202,11 @@ export function createInterpreter(context: Context) {
   const fallback = (key: string) => sourceFlows.get(key) ?? [];
   const merge = (a: State, b: State) => join(a, b, fallback);
 
-  function sourceFlow(node: ts.Node, confidence: Confidence, suffix = ""): Flow[] {
+  function sourceFlow(node: ts.Node, { confidence, upload }: Source, suffix = ""): Flow[] {
     const step = stepAt(node);
     const id = `${step.file}:${step.line}:${step.text}${suffix}`;
-    return [{ source: { kind: "external", id }, cleared: new Set(), confidence, steps: [step] }];
+    const source = { kind: "external" as const, id, ...(upload ? { upload } : {}) };
+    return [{ source, cleared: new Set(), confidence, steps: [step] }];
   }
 
   /** Records a finding for every flow that is still dangerous for this rule. */
@@ -226,7 +284,7 @@ export function createInterpreter(context: Context) {
     }
     const source = context.sources.sourceOf(node);
     if (source) {
-      const flows = sourceFlow(node, source.confidence);
+      const flows = sourceFlow(node, source);
       if (key !== undefined) sourceFlows.set(key, flows);
       return flows;
     }
@@ -265,6 +323,30 @@ export function createInterpreter(context: Context) {
     return flows;
   }
 
+  /**
+   * `file.path` of an upload is where the server put it, not anything the client said; `file.originalname`
+   * is the client's, wherever it is stored next. A parameter may turn out to be an upload, so it is only
+   * marked, for the caller to decide.
+   */
+  function readPart(property: string, flows: Flow[]): Flow[] {
+    if (SERVER_CHOSEN.has(property))
+      return flows.flatMap((flow): Flow[] => {
+        if (flow.source.kind === "param")
+          return [{ ...flow, cleared: new Set([...flow.cleared, "server-part"]) }];
+        return flow.source.upload ? [] : [flow];
+      });
+    if (!CLIENT_CHOSEN.has(property)) return flows;
+    return flows.map((flow) =>
+      flow.source.kind === "external" && flow.source.upload
+        ? { ...flow, source: { kind: "external", id: flow.source.id } }
+        : flow,
+    );
+  }
+
+  /** Whether `flow`, given for a parameter, is an upload of which the function reads the server's part. */
+  const serverPart = (flow: Flow, cleared: ReadonlySet<string>) =>
+    cleared.has("server-part") && flow.source.kind === "external" && !!flow.source.upload;
+
   function bind(name: ts.BindingName, flows: Flow[], from: ts.Expression | undefined, at: ts.Node): void {
     if (ts.isIdentifier(name)) {
       const declaration = name.parent as ts.Declaration;
@@ -288,6 +370,7 @@ export function createInterpreter(context: Context) {
           value = access || destructuredSource(from, property) || flows;
         }
       }
+      if (property !== undefined) value = readPart(property, value);
       if (element.initializer) value = union(value, evaluate(element.initializer));
       bind(element.name, value, undefined, at);
     });
@@ -300,7 +383,7 @@ export function createInterpreter(context: Context) {
     (access as { parent: ts.Node }).parent = from.parent;
     const source = context.sources.sourceOf(access);
     if (!source) return undefined;
-    return sourceFlow(from, source.confidence, `.${property}`);
+    return sourceFlow(from, source, `.${property}`);
   }
 
   function write(target: ts.Expression, flows: Flow[], at: ts.Node, from?: ts.Expression): void {
@@ -321,7 +404,7 @@ export function createInterpreter(context: Context) {
     // a branch that leaves a source alone must still carry it past the join, read before or not
     if (key !== undefined && !sourceFlows.has(key)) {
       const source = context.sources.sourceOf(node);
-      if (source) sourceFlows.set(key, sourceFlow(node, source.confidence));
+      if (source) sourceFlows.set(key, sourceFlow(node, source));
     }
     if (key !== undefined) store(key, flows, from, at);
     else if (ts.isElementAccessExpression(node)) {
@@ -499,10 +582,20 @@ export function createInterpreter(context: Context) {
     return declared?.body ? declared : undefined;
   }
 
+  const isFunction = (argument: ts.Expression) => {
+    const value = unwrap(argument);
+    if (ts.isArrowFunction(value) || ts.isFunctionExpression(value) || localFunction(value)) return true;
+    // `find(Boolean)`
+    const origin = origins.originOf(value);
+    return !!origin && (CONVERSIONS.has(origin) || origin === "global:String");
+  };
+
   /** What `receiver.filter(callback)` lets through. */
   function filtered(callback: ts.Expression, receiver: Flow[]): Flow[] {
     const value = unwrap(callback);
     if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) {
+      // a promise is truthy, so an async predicate keeps everything
+      if (isAsync(value)) return receiver;
       const [parameter] = value.parameters;
       const only = ts.isBlock(value.body) ? value.body.statements : undefined;
       const test = !ts.isBlock(value.body)
@@ -522,7 +615,7 @@ export function createInterpreter(context: Context) {
     const fn = localFunction(value);
     const proven = (fn && summarize(fn))?.guards.filter((guard) => guard.param === 0) ?? [];
     const rules = proven.flatMap((guard) => guard.rules);
-    if (!rules.length) return receiver;
+    if (!rules.length || isAsync(fn!)) return receiver;
     return receiver.map((flow) => ({ ...flow, cleared: new Set([...flow.cleared, ...rules]) }));
   }
 
@@ -543,13 +636,13 @@ export function createInterpreter(context: Context) {
       return receiver.map((flow) => ({ ...flow, cleared: new Set([...flow.cleared, ...escapes]) }));
     const fn = localFunction(callback);
     const summary = fn && summarize(fn);
-    if (summary) return applySummary(summary, node, given, []);
+    if (summary) return applySummary(summary, fn!, node, given, []);
     return degrade(receiver, "low");
   }
 
   context.helperGuard = (node): GuardEffect => {
     const fn = localFunction(node.expression);
-    const summary = fn && summarize(fn);
+    const summary = fn && settled(fn, node) ? summarize(fn) : undefined;
     const whenTrue = (summary?.guards ?? []).flatMap(({ param, rules }): Clear[] => {
       const target = node.arguments[param];
       return target ? [{ target, rules }] : [];
@@ -558,7 +651,13 @@ export function createInterpreter(context: Context) {
   };
 
   /** Applies a callee's summary to the arguments of one call, and returns what comes back. */
-  function applySummary(summary: Summary, node: ts.Node, args: Flow[][], nodes: ts.Expression[]): Flow[] {
+  function applySummary(
+    summary: Summary,
+    fn: ts.FunctionLikeDeclaration,
+    node: ts.Node,
+    args: Flow[][],
+    nodes: ts.Expression[],
+  ): Flow[] {
     for (const sink of summary.sinks) {
       // `put(k, "fixed")` settles it; anything less certain keeps the finding
       const written = sink.also?.every((other) => {
@@ -572,7 +671,7 @@ export function createInterpreter(context: Context) {
       const also =
         needed?.length && needed.every((flow) => flow.source.kind === "param") ? needed : undefined;
       for (const flow of args[sink.param] ?? []) {
-        if (flow.cleared.has(sink.entry.rule.id)) continue;
+        if (flow.cleared.has(sink.entry.rule.id) || serverPart(flow, sink.cleared)) continue;
         const cleared = new Set([...flow.cleared, ...sink.cleared]);
         if (cleared.has(sink.entry.rule.id)) continue;
         const hops = sink.hops + 1;
@@ -583,7 +682,7 @@ export function createInterpreter(context: Context) {
     }
     // `assertAllowed(x);` proves something by returning at all
     clear(
-      summary.guards.flatMap(({ param, rules, holdsWhen }): Clear[] => {
+      (settled(fn, node) ? summary.guards : []).flatMap(({ param, rules, holdsWhen }): Clear[] => {
         const target = nodes[param];
         return target && holdsWhen === "no-throw" ? [{ target, rules }] : [];
       }),
@@ -591,7 +690,8 @@ export function createInterpreter(context: Context) {
     return union(
       ...summary.returns.map((result): Flow[] => {
         if (result.source.kind === "external") return [result];
-        return (args[result.source.index] ?? []).map((flow) => ({
+        const given = (args[result.source.index] ?? []).filter((flow) => !serverPart(flow, result.cleared));
+        return given.map((flow) => ({
           ...flow,
           cleared: new Set([...flow.cleared, ...result.cleared]),
           confidence: lowest(flow.confidence, result.confidence),
@@ -606,6 +706,40 @@ export function createInterpreter(context: Context) {
       if (ts.isPropertyDeclaration(member) && member.initializer) evaluate(member.initializer);
       else if (ts.isFunctionLike(member)) walkFunction(member as ts.FunctionLikeDeclaration);
     }
+  }
+
+  /** Positions in a list are not input, whatever the list holds. */
+  function isList(expression: ts.Expression): boolean {
+    let node = unwrap(expression);
+    if (ts.isIdentifier(node)) {
+      const declaration = origins.declarationOf(node);
+      if (declaration && ts.isVariableDeclaration(declaration) && declaration.initializer)
+        node = unwrap(declaration.initializer);
+    }
+    if (ts.isArrayLiteralExpression(node)) return true;
+    return (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      /^(?:split|map|filter)$/.test(node.expression.name.text)
+    );
+  }
+
+  /** What the names of the properties of `expression` hold, given `flows` for the whole of it. */
+  function keyFlows(expression: ts.Expression, flows: Flow[]): Flow[] {
+    if (isList(expression)) return [];
+    // an object written out has the names written there; only a spread brings others
+    const shape = shapes.get(unwrap(expression));
+    if (shape) return shape.rest;
+    const key = keyOf(expression);
+    return (key === undefined ? undefined : state.get(key)) ?? flows;
+  }
+
+  /** `text.replace(pattern, by)` that leaves every character an attack is made of. */
+  function onlyRewords(method: string, [pattern, by]: ts.Expression[]): boolean {
+    if (!pattern || !by || localFunction(by)) return false;
+    const written = unwrap(pattern);
+    if (ts.isRegularExpressionLiteral(written)) return WORDS.test(written.text);
+    return ts.isStringLiteralLike(written) && (method === "replace" || /^[A-Za-z0-9\s]*$/.test(written.text));
   }
 
   function call(node: ts.CallExpression | ts.NewExpression): Flow[] {
@@ -624,18 +758,26 @@ export function createInterpreter(context: Context) {
       : undefined;
     const sinkKey = response ? `express:response.${method}` : origin;
     const subscribed = !!origin && SUBSCRIBED_SOURCE.test(origin);
-    const elementCallback = method !== undefined && ELEMENT_CALLBACKS.has(method);
+    const [head] = nodes;
+    const elementCallback =
+      method !== undefined &&
+      (ELEMENT_CALLBACKS.has(method) || (SEARCH_CALLBACKS.has(method) && !!head && isFunction(head)));
 
     let walked: Frame | undefined;
     const args = nodes.map((argument, position) => {
       const value = unwrap(argument);
       if (!ts.isArrowFunction(value) && !ts.isFunctionExpression(value)) return evaluate(argument);
       if (!elementCallback) {
-        walkFunction(value, subscribed ? [sourceFlow(node, "high")] : []);
+        walkFunction(value, subscribed ? [sourceFlow(node, { confidence: "high" })] : []);
         return [];
       }
-      const seed = method === "reduce" && nodes[1] ? [evaluate(nodes[1]), receiver] : undefined;
-      const inner = walkFunction(value, seed ?? (method === "reduce" ? [[], receiver] : [receiver]), true);
+      const seed =
+        method === "reduce"
+          ? [nodes[1] ? evaluate(nodes[1]) : [], receiver]
+          : method === "sort"
+            ? [receiver, receiver]
+            : [receiver];
+      const inner = walkFunction(value, seed, true);
       if (position === 0) walked = inner;
       return [];
     });
@@ -654,7 +796,7 @@ export function createInterpreter(context: Context) {
     const local = ts.isCallExpression(node) ? localFunction(callee) : localConstructor(callee);
     const summary = local && summarize(local);
     if (summary) {
-      const result = applySummary(summary, node, args, nodes);
+      const result = applySummary(summary, local!, node, args, nodes);
       // an instance keeps whatever it was built from
       return ts.isNewExpression(node) ? degrade(union(...args), "low") : result;
     }
@@ -668,24 +810,42 @@ export function createInterpreter(context: Context) {
       if (key !== undefined && added.length) assign(state, key, union(receiver, added));
     }
     const source = context.sources.sourceOf(node);
-    if (source) return sourceFlow(node, source.confidence);
+    if (source) return sourceFlow(node, source);
     if (origin && CONVERSIONS.has(origin)) return [];
     const escapes = origin ? context.sanitizers.get(origin) : undefined;
     if (escapes)
       return everything.map((flow) => ({ ...flow, cleared: new Set([...flow.cleared, ...escapes]) }));
+    if (origin === "global:Object.keys" && nodes[0]) return keyFlows(nodes[0], args[0]!);
     if (origin && KNOWN_FUNCTIONS.has(origin)) return everything;
     const [callback] = nodes;
     if (elementCallback && callback) {
       if (method === "filter") return filtered(callback, receiver);
       // `reduce` hands each element to its second parameter, after what it has collected so far
-      const given = method === "reduce" ? [args[1] ?? [], receiver] : [receiver];
+      const given =
+        method === "reduce"
+          ? [args[1] ?? [], receiver]
+          : method === "sort"
+            ? [receiver, receiver]
+            : [receiver];
       // a named callback still runs, and reaches its sinks, when nothing is done with its answer
       const answered = answerOf(callback, walked, receiver, given, node);
       if (method === "forEach") return [];
+      if (method === "find" || method === "findLast") return filtered(callback, receiver);
+      if (method === "sort") return receiver;
+      if (SEARCH_CALLBACKS.has(method)) return [];
       // `then(ok, failed)` and `reduce(step, initial)` pass their other argument on
       return method === "map" || method === "flatMap" ? answered : union(answered, ...args.slice(1));
     }
+    const [first] = nodes;
+    // encoded, the text can no longer carry an attack as it stands
+    if (method === "toString" && first && ts.isStringLiteralLike(first) && ENCODINGS.test(first.text))
+      return degrade(everything, "low");
     if (method && KNOWN_METHODS.has(method)) return everything;
+    if (method && RECEIVER_METHODS.has(method)) return union(receiver, degrade(union(...args), "low"));
+    if (method === "padStart" || method === "padEnd")
+      return union(receiver, args[1] ?? [], degrade(args[0] ?? [], "low"));
+    if ((method === "replace" || method === "replaceAll") && onlyRewords(method, nodes))
+      return union(receiver, args[1]!);
     return degrade(everything, "low");
   }
 
@@ -699,13 +859,14 @@ export function createInterpreter(context: Context) {
       }
       if (keyOf(node) === undefined) {
         const base = evaluate(node.expression);
-        return union(read(node), base);
+        return readPart(node.name.text, union(read(node), base));
       }
-      return read(node);
+      return readPart(node.name.text, read(node));
     }
     if (ts.isElementAccessExpression(node)) {
       evaluate(node.argumentExpression);
-      return keyOf(node) === undefined ? union(read(node), evaluate(node.expression)) : read(node);
+      const flows = keyOf(node) === undefined ? union(read(node), evaluate(node.expression)) : read(node);
+      return readPart(propertyName(node.argumentExpression) ?? "", flows);
     }
     if (ts.isAwaitExpression(node) || ts.isParenthesizedExpression(node) || ts.isAsExpression(node))
       return evaluate(node.expression);
@@ -716,7 +877,9 @@ export function createInterpreter(context: Context) {
       return union(...node.templateSpans.map((span) => evaluate(span.expression)));
     if (ts.isTaggedTemplateExpression(node)) {
       evaluate(node.tag);
-      return ts.isTemplateExpression(node.template) ? degrade(evaluate(node.template), "low") : [];
+      if (!ts.isTemplateExpression(node.template)) return [];
+      const inside = evaluate(node.template);
+      return origins.originOf(node.tag) === "global:String.raw" ? inside : degrade(inside, "low");
     }
     if (ts.isBinaryExpression(node)) {
       const operator = node.operatorToken.kind;
@@ -816,28 +979,78 @@ export function createInterpreter(context: Context) {
   }
 
   function enter(kind: Target["kind"]): Target {
-    const target: Target = { kind, labels, states: [] };
+    const target: Target = { kind, labels, states: [], continues: [] };
     labels = [];
     exits.push(target);
     return target;
   }
 
-  function loop(body: ts.Statement, each: () => void): boolean {
-    const collected = enter("loop").states;
-    let current = state;
+  interface Loop {
+    body: ts.Statement;
+    condition?: ts.Expression | undefined;
+    /** `do`: the condition is first asked after the body. */
+    bodyFirst?: boolean;
+    /** Binds what each pass of `for of` and `for in` is given. */
+    bind?: () => void;
+    after?: ts.Expression | undefined;
+  }
+
+  function loop({ body, condition, bodyFirst, bind: each, after }: Loop): boolean {
+    const target = enter("loop");
+    const endless = !condition || condition.kind === ts.SyntaxKind.TrueKeyword;
+    /** Asks the condition here, and returns the state in which the loop goes on and the one it ends in. */
+    const ask = () => {
+      if (!condition) return { again: state, done: undefined };
+      evaluate(condition);
+      if (endless) return { again: state, done: undefined };
+      const { whenTrue, whenFalse } = context.guardEffect(condition);
+      const asked = state;
+      state = new Map(asked);
+      clear(whenFalse);
+      const done = state;
+      state = new Map(asked);
+      clear(whenTrue);
+      return { again: state, done };
+    };
+    // the state at the head of the loop, and the one in which the condition lets it end
+    let head = state;
+    let ended: State | undefined;
     for (let pass = 0; pass < MAX_LOOP_PASSES; pass++) {
-      state = new Map(current);
-      each();
+      state = new Map(head);
+      if (!bodyFirst) {
+        const { again, done } = ask();
+        ended = done;
+        state = again;
+      }
+      each?.();
       const live = execute(body);
-      const next = [live ? state : undefined, ...collected.splice(0)]
-        .filter((s) => s !== undefined)
-        .reduce(merge, current);
-      const stable = sameState(next, current);
-      current = next;
+      const through = [live ? state : undefined, ...target.continues.splice(0)].filter(
+        (s) => s !== undefined,
+      );
+      let next = head;
+      if (through.length) {
+        state = through.reduce(merge);
+        if (after) evaluate(after);
+        if (bodyFirst) {
+          const { again, done } = ask();
+          ended = done;
+          state = again;
+        }
+        next = merge(head, state);
+      }
+      const stable = sameState(next, head);
+      head = next;
       if (stable) break;
     }
     exits.pop();
-    state = current;
+    // the last pass may have moved the head on, so a `while` is asked once more
+    if (!bodyFirst) {
+      state = new Map(head);
+      ended = ask().done;
+    }
+    // with no condition that can fail, nothing is proven by getting past the loop
+    const settled = settle([endless ? head : ended, ...target.states]);
+    if (!settled) state = head;
     return true;
   }
 
@@ -896,7 +1109,7 @@ export function createInterpreter(context: Context) {
         if (ts.isContinueStatement(node) && candidate.kind !== "loop") return false;
         return label ? candidate.labels.includes(label) : candidate.kind !== "label";
       });
-      target?.states.push(new Map(state));
+      (ts.isContinueStatement(node) ? target?.continues : target?.states)?.push(new Map(state));
       return false;
     }
     if (ts.isIfStatement(node)) {
@@ -937,23 +1150,22 @@ export function createInterpreter(context: Context) {
         if (ts.isVariableDeclarationList(node.initializer)) declare(node.initializer);
         else evaluate(node.initializer);
       }
-      return loop(node.statement, () => {
-        if (node.condition) evaluate(node.condition);
-        if (node.incrementor) evaluate(node.incrementor);
-      });
+      const { statement: body, condition, incrementor: after } = node;
+      return loop({ body, condition, after });
     }
     if (ts.isForOfStatement(node) || ts.isForInStatement(node)) {
       const source = evaluate(node.expression);
-      const flows = ts.isForOfStatement(node) ? source : [];
-      return loop(node.statement, () => {
+      const flows = ts.isForOfStatement(node) ? source : keyFlows(node.expression, source);
+      const bindEach = () => {
         if (ts.isVariableDeclarationList(node.initializer))
           for (const declaration of node.initializer.declarations)
             bind(declaration.name, flows, undefined, node);
         else write(node.initializer, flows, node);
-      });
+      };
+      return loop({ body: node.statement, bind: bindEach });
     }
     if (ts.isWhileStatement(node) || ts.isDoStatement(node))
-      return loop(node.statement, () => void evaluate(node.expression));
+      return loop({ body: node.statement, condition: node.expression, bodyFirst: ts.isDoStatement(node) });
     if (ts.isTryStatement(node)) {
       const before = state;
       // the handler can be reached from between any two statements of the block
