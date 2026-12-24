@@ -95,3 +95,59 @@ describe("an async guard", () => {
     ],
   ]);
 });
+
+describe("input that reaches a command without exec", () => {
+  const X = "const x = req.query.x;\n";
+  reported([
+    ["a shell turned on in a variable", `${X}const o = { shell: true };\nspawn("ls " + x, o);`],
+    ["a shell option in quotes", `${X}spawn("ls " + x, { "shell": true });`],
+    ["a chosen program", `${X}spawn(x, ["-l"]);`],
+    ["a chosen program, synchronously", `${X}spawnSync(x);`],
+    ["a chosen file", `${X}execFile(x, []);`],
+    ["a chosen file, synchronously", `${X}execFileSync(x);`],
+    ["a chosen module to fork", `${X}fork(x);`],
+  ]);
+  quiet([
+    ["a shell turned off in a variable", `${X}const o = { shell: false };\nspawn("ls", [x], o);`],
+    ["arguments without a shell", `${X}execFile("ls", [x]);\nspawn("ls", [x], { cwd: "/srv" });`],
+    ["arguments to a forked module", `${X}fork("./job.js", [x]);`],
+    ["a program from an allowlist", `${X}if (!["ls", "du"].includes(x)) return;\nspawn(x);`],
+  ]);
+});
+
+describe("Express request sources", () => {
+  const run = (expression: string) => `exec(${expression});`;
+  reported([
+    ["req.url", run("req.url")],
+    ["req.originalUrl", run("req.originalUrl")],
+    ["req.path", run("req.path")],
+    ["a destructured url", "const { url } = req;\nexec(url);"],
+    ["req.file.originalname", run("req.file.originalname")],
+    ["req.files", run("req.files[0].originalname")],
+    ["req.get", run('req.get("x-a")')],
+    ["req.header", run('req.header("x-a")')],
+    ["req.param", run('req.param("a")')],
+    ["a quoted part", run('req["body"].x')],
+    ["a destructured quoted part", 'const { x } = req["body"];\nexec(x);'],
+    ["a quoted key in a parameter pattern", "", 'app.get("/q", ({ "query": q }) => exec(q.a));'],
+  ]);
+  quiet([
+    [
+      "what the upload library chose",
+      "fs.readFileSync(req.file.path);\nfs.unlinkSync(req.file.destination);",
+    ],
+    ["the size of an upload", run('"head -c " + req.file.size')],
+    ["get on something else", 'const m = new Map();\nexec(m.get("a"));\nexec(app.get("env"));'],
+    ["get on a property of the request", run('req.app.get("env")')],
+    ["path and url of other objects", "const o = make();\nexec(o.path);\nexec(o.url);"],
+  ]);
+});
+
+describe("what the server chose about an upload", () => {
+  quiet([
+    ["a path read through a variable", "const file = req.file;\nfs.readFileSync(file.path);"],
+    ["a destructured path", "const { path: p } = req.file;\nfs.unlinkSync(p);"],
+    ["the paths of several", "req.files.forEach((file) => fs.unlinkSync(file.path));"],
+  ]);
+  reported([["the name through a variable", "const file = req.file;\nfs.readFileSync(file.originalname);"]]);
+});

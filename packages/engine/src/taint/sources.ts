@@ -1,11 +1,25 @@
 import ts from "typescript";
 import type { Origins } from "../project/origin.ts";
-import { unwrap } from "../project/origin.ts";
+import { propertyName, unwrap } from "../project/origin.ts";
 import type { Project } from "../project/virtual.ts";
 import type { Confidence } from "../types.ts";
 
 const ROUTE = /^express:(?:Router\.)?(?:route\.)?(?:get|post|put|patch|delete|use|all)$/;
-const REQUEST_PARTS = new Set(["body", "query", "params", "headers", "cookies"]);
+const REQUEST_PARTS = new Set([
+  "body",
+  "query",
+  "params",
+  "headers",
+  "cookies",
+  "url",
+  "originalUrl",
+  "path",
+  "file",
+  "files",
+]);
+const REQUEST_READERS = new Set(["get", "header", "param"]);
+/** What the upload library decides about a file, as opposed to what the client sent. */
+export const SERVER_CHOSEN = new Set(["path", "destination", "filename", "size"]);
 // The page's own origin, host and protocol are not chosen by an attacker.
 const GLOBALS =
   /^global:(?:(?:document\.)?location(?!\.(?:origin|host|hostname|protocol|port)(?:\.|$))(?:\.|$)|(?:document\.(?:URL|cookie|documentURI|referrer)|process\.argv)(?:\.|$))/;
@@ -16,6 +30,8 @@ const BROWSER = /^global:(?:addEventListener|document\.addEventListener)$/;
 
 export interface Source {
   confidence: Confidence;
+  /** An uploaded file, parts of which the server chose. */
+  upload?: true;
 }
 
 export function createSources(project: Project, origins: Origins) {
@@ -100,6 +116,15 @@ export function createSources(project: Project, origins: Origins) {
     return undefined;
   }
 
+  /** `request.<parts>`, when the input chose what is read there. */
+  function requestPart(request: ts.ParameterDeclaration, parts: string[]): Source | undefined {
+    const [part = ""] = parts;
+    const confidence = REQUEST_PARTS.has(part) ? requestConfidence(request) : undefined;
+    if (!confidence) return undefined;
+    if (part !== "file" && part !== "files") return { confidence };
+    return parts.length > 1 && SERVER_CHOSEN.has(parts.at(-1)!) ? undefined : { confidence, upload: true };
+  }
+
   /** The source an expression reads from, if it is one. */
   function sourceOf(expression: ts.Expression): Source | undefined {
     const origin = origins.originOf(expression);
@@ -108,8 +133,19 @@ export function createSources(project: Project, origins: Origins) {
 
     const parts: string[] = [];
     let node = unwrap(expression);
+    // req.get("referer")
+    if (ts.isCallExpression(node)) {
+      const callee = unwrap(node.expression);
+      if (!ts.isPropertyAccessExpression(callee) || !REQUEST_READERS.has(callee.name.text)) return undefined;
+      const receiver = unwrap(callee.expression);
+      const request = ts.isIdentifier(receiver) ? origins.declarationOf(receiver) : undefined;
+      const confidence = request && ts.isParameter(request) ? requestConfidence(request) : undefined;
+      return confidence && { confidence };
+    }
     while (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
-      parts.unshift(ts.isPropertyAccessExpression(node) ? node.name.text : node.argumentExpression.getText());
+      const name = ts.isPropertyAccessExpression(node) ? node.name : node.argumentExpression;
+      // an unknown key still counts as a step: `req[x].y`
+      parts.unshift(propertyName(name) ?? "");
       node = unwrap(node.expression);
     }
     if (!ts.isIdentifier(node)) return undefined;
@@ -118,14 +154,12 @@ export function createSources(project: Project, origins: Origins) {
 
     if (ts.isParameter(declaration)) {
       if (messageListeners.has(declaration.parent) && parts[0] === "data") return { confidence: "high" };
-      const confidence = REQUEST_PARTS.has(parts[0] ?? "") ? requestConfidence(declaration) : undefined;
-      return confidence && { confidence };
+      return requestPart(declaration, parts);
     }
     // ({ body }, res) => ...
     if (ts.isBindingElement(declaration) && ts.isParameter(declaration.parent.parent)) {
-      const key = (declaration.propertyName ?? declaration.name).getText();
-      const confidence = REQUEST_PARTS.has(key) ? requestConfidence(declaration.parent.parent) : undefined;
-      return confidence && { confidence };
+      const key = propertyName(declaration.propertyName ?? declaration.name) ?? "";
+      return requestPart(declaration.parent.parent, [key, ...parts]);
     }
     return undefined;
   }

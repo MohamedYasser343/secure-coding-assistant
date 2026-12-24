@@ -2,7 +2,7 @@ import type { Confidence, PathStep, RuleId } from "../types.ts";
 import type { Fact } from "./guards.ts";
 
 export interface Flow {
-  source: { kind: "external"; id: string } | { kind: "param"; index: number; path: string[] };
+  source: { kind: "external"; id: string; upload?: true } | { kind: "param"; index: number; path: string[] };
   /** Rules this value is safe for, and half-proofs towards one. */
   cleared: ReadonlySet<RuleId | Fact>;
   confidence: Confidence;

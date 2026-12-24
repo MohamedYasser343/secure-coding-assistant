@@ -6,6 +6,7 @@ import type { Confidence, PathStep, RuleId } from "../types.ts";
 import type { Context, Sink } from "./context.ts";
 import { assign, type Flow, join, lookup, lowest, type State, sameState, union } from "./flow.ts";
 import { type Clear, type GuardEffect, PROVEN_BY } from "./guards.ts";
+import { SERVER_CHOSEN, type Source } from "./sources.ts";
 import { createSummaries, type ParamGuard, type ParamSink, type Summary } from "./summaries.ts";
 
 const KNOWN_METHODS = new Set([
@@ -169,10 +170,11 @@ export function createInterpreter(context: Context) {
   const fallback = (key: string) => sourceFlows.get(key) ?? [];
   const merge = (a: State, b: State) => join(a, b, fallback);
 
-  function sourceFlow(node: ts.Node, confidence: Confidence, suffix = ""): Flow[] {
+  function sourceFlow(node: ts.Node, { confidence, upload }: Source, suffix = ""): Flow[] {
     const step = stepAt(node);
     const id = `${step.file}:${step.line}:${step.text}${suffix}`;
-    return [{ source: { kind: "external", id }, cleared: new Set(), confidence, steps: [step] }];
+    const source = { kind: "external" as const, id, ...(upload ? { upload } : {}) };
+    return [{ source, cleared: new Set(), confidence, steps: [step] }];
   }
 
   /** Records a finding for every flow that is still dangerous for this rule. */
@@ -250,7 +252,7 @@ export function createInterpreter(context: Context) {
     }
     const source = context.sources.sourceOf(node);
     if (source) {
-      const flows = sourceFlow(node, source.confidence);
+      const flows = sourceFlow(node, source);
       if (key !== undefined) sourceFlows.set(key, flows);
       return flows;
     }
@@ -289,6 +291,12 @@ export function createInterpreter(context: Context) {
     return flows;
   }
 
+  /** `file.path` of an upload is where the server put it, not anything the client said. */
+  const chosenByClient = (property: string, flows: Flow[]) =>
+    SERVER_CHOSEN.has(property)
+      ? flows.filter((flow) => flow.source.kind !== "external" || !flow.source.upload)
+      : flows;
+
   function bind(name: ts.BindingName, flows: Flow[], from: ts.Expression | undefined, at: ts.Node): void {
     if (ts.isIdentifier(name)) {
       const declaration = name.parent as ts.Declaration;
@@ -312,6 +320,7 @@ export function createInterpreter(context: Context) {
           value = access || destructuredSource(from, property) || flows;
         }
       }
+      if (property !== undefined) value = chosenByClient(property, value);
       if (element.initializer) value = union(value, evaluate(element.initializer));
       bind(element.name, value, undefined, at);
     });
@@ -324,7 +333,7 @@ export function createInterpreter(context: Context) {
     (access as { parent: ts.Node }).parent = from.parent;
     const source = context.sources.sourceOf(access);
     if (!source) return undefined;
-    return sourceFlow(from, source.confidence, `.${property}`);
+    return sourceFlow(from, source, `.${property}`);
   }
 
   function write(target: ts.Expression, flows: Flow[], at: ts.Node, from?: ts.Expression): void {
@@ -345,7 +354,7 @@ export function createInterpreter(context: Context) {
     // a branch that leaves a source alone must still carry it past the join, read before or not
     if (key !== undefined && !sourceFlows.has(key)) {
       const source = context.sources.sourceOf(node);
-      if (source) sourceFlows.set(key, sourceFlow(node, source.confidence));
+      if (source) sourceFlows.set(key, sourceFlow(node, source));
     }
     if (key !== undefined) store(key, flows, from, at);
     else if (ts.isElementAccessExpression(node)) {
@@ -663,7 +672,7 @@ export function createInterpreter(context: Context) {
       const value = unwrap(argument);
       if (!ts.isArrowFunction(value) && !ts.isFunctionExpression(value)) return evaluate(argument);
       if (!elementCallback) {
-        walkFunction(value, subscribed ? [sourceFlow(node, "high")] : []);
+        walkFunction(value, subscribed ? [sourceFlow(node, { confidence: "high" })] : []);
         return [];
       }
       const seed = method === "reduce" && nodes[1] ? [evaluate(nodes[1]), receiver] : undefined;
@@ -700,7 +709,7 @@ export function createInterpreter(context: Context) {
       if (key !== undefined && added.length) assign(state, key, union(receiver, added));
     }
     const source = context.sources.sourceOf(node);
-    if (source) return sourceFlow(node, source.confidence);
+    if (source) return sourceFlow(node, source);
     if (origin && CONVERSIONS.has(origin)) return [];
     const escapes = origin ? context.sanitizers.get(origin) : undefined;
     if (escapes)
@@ -731,9 +740,9 @@ export function createInterpreter(context: Context) {
       }
       if (keyOf(node) === undefined) {
         const base = evaluate(node.expression);
-        return union(read(node), base);
+        return chosenByClient(node.name.text, union(read(node), base));
       }
-      return read(node);
+      return chosenByClient(node.name.text, read(node));
     }
     if (ts.isElementAccessExpression(node)) {
       evaluate(node.argumentExpression);
