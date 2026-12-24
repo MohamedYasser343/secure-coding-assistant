@@ -1,8 +1,38 @@
 key,project,type,file,line,area,verdict,matches,by,note
+juice-shop:weak-crypto:data/datacreator.ts:320,juice-shop,weak-crypto,data/datacreator.ts,320,production,tp,juice-shop/random-user-passwords,Claude (AI assistant),
+juice-shop:weak-crypto:data/datacreator.ts:338,juice-shop,weak-crypto,data/datacreator.ts,338,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
+juice-shop:hardcoded-secret:data/datacreator.ts:365,juice-shop,hardcoded-secret,data/datacreator.ts,365,production,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+juice-shop:hardcoded-secret:data/datacreator.ts:369,juice-shop,hardcoded-secret,data/datacreator.ts,369,production,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+juice-shop:weak-crypto:data/datacreator.ts:396,juice-shop,weak-crypto,data/datacreator.ts,396,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
+juice-shop:weak-crypto:data/datacreator.ts:771,juice-shop,weak-crypto,data/datacreator.ts,771,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
+juice-shop:sql-injection:data/static/codefixes/dbSchemaChallenge_1.ts:5,juice-shop,sql-injection,data/static/codefixes/dbSchemaChallenge_1.ts,5,codefix,fp,,Claude (AI assistant),a copy of code shown in a challenge; never run
+juice-shop:sql-injection:data/static/codefixes/dbSchemaChallenge_3.ts:11,juice-shop,sql-injection,data/static/codefixes/dbSchemaChallenge_3.ts,11,codefix,fp,,Claude (AI assistant),a copy of code shown in a challenge; never run
+juice-shop:sql-injection:data/static/codefixes/unionSqlInjectionChallenge_1.ts:6,juice-shop,sql-injection,data/static/codefixes/unionSqlInjectionChallenge_1.ts,6,codefix,fp,,Claude (AI assistant),a copy of code shown in a challenge; never run
+juice-shop:sql-injection:data/static/codefixes/unionSqlInjectionChallenge_3.ts:10,juice-shop,sql-injection,data/static/codefixes/unionSqlInjectionChallenge_3.ts,10,codefix,fp,,Claude (AI assistant),a copy of code shown in a challenge; never run
+juice-shop:weak-crypto:frontend/src/app/chatbot/chat-welcome-screen/chat-welcome-screen.component.ts:67,juice-shop,weak-crypto,frontend/src/app/chatbot/chat-welcome-screen/chat-welcome-screen.component.ts,67,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
+juice-shop:weak-crypto:frontend/src/app/coding-challenge-page/components/coding-challenge-fix-it/coding-challenge-fix-it.component.ts:120,juice-shop,weak-crypto,frontend/src/app/coding-challenge-page/components/coding-challenge-fix-it/coding-challenge-fix-it.component.ts,120,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
 juice-shop:hardcoded-secret:frontend/src/app/faucet/faucet.component.ts:34,juice-shop,hardcoded-secret,frontend/src/app/faucet/faucet.component.ts,34,production,fp,,Claude (AI assistant),a public contract address
+juice-shop:hardcoded-secret:frontend/src/app/login/login.component.ts:72,juice-shop,hardcoded-secret,frontend/src/app/login/login.component.ts,72,production,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+juice-shop:hardcoded-secret:frontend/src/app/login/login.component.ts:73,juice-shop,hardcoded-secret,frontend/src/app/login/login.component.ts,73,production,tp,juice-shop/testing-password,Claude (AI assistant),
+juice-shop:hardcoded-secret:frontend/src/app/manage-passkeys/manage-passkeys.component.spec.ts:16,juice-shop,hardcoded-secret,frontend/src/app/manage-passkeys/manage-passkeys.component.spec.ts,16,test,fp,,Claude (AI assistant),a mock value in a unit test
+juice-shop:hardcoded-secret:frontend/src/app/navbar/navbar.component.spec.ts:376,juice-shop,hardcoded-secret,frontend/src/app/navbar/navbar.component.spec.ts,376,test,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+juice-shop:hardcoded-secret:frontend/src/app/navbar/navbar.component.spec.ts:588,juice-shop,hardcoded-secret,frontend/src/app/navbar/navbar.component.spec.ts,588,test,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+juice-shop:hardcoded-secret:frontend/src/app/purchase-basket/purchase-basket.component.ts:60,juice-shop,hardcoded-secret,frontend/src/app/purchase-basket/purchase-basket.component.ts,60,production,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+juice-shop:hardcoded-secret:frontend/src/app/purchase-basket/purchase-basket.component.ts:70,juice-shop,hardcoded-secret,frontend/src/app/purchase-basket/purchase-basket.component.ts,70,production,fp,,Claude (AI assistant),"a user name or message string, not a secret"
 juice-shop:xss:frontend/src/app/search-result/search-result.component.ts:146,juice-shop,xss,frontend/src/app/search-result/search-result.component.ts,146,production,tp,juice-shop/dom-search,Claude (AI assistant),
+juice-shop:weak-crypto:frontend/src/app/Services/conversation-storage.service.ts:17,juice-shop,weak-crypto,frontend/src/app/Services/conversation-storage.service.ts,17,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
+juice-shop:hardcoded-secret:frontend/src/app/sidenav/sidenav.component.spec.ts:236,juice-shop,hardcoded-secret,frontend/src/app/sidenav/sidenav.component.spec.ts,236,test,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+juice-shop:hardcoded-secret:frontend/src/app/sidenav/sidenav.component.spec.ts:250,juice-shop,hardcoded-secret,frontend/src/app/sidenav/sidenav.component.spec.ts,250,test,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+juice-shop:hardcoded-secret:frontend/src/app/sidenav/sidenav.component.spec.ts:382,juice-shop,hardcoded-secret,frontend/src/app/sidenav/sidenav.component.spec.ts,382,test,fp,,Claude (AI assistant),"a user name or message string, not a secret"
 juice-shop:hardcoded-secret:lib/insecurity.ts:21,juice-shop,hardcoded-secret,lib/insecurity.ts,21,production,tp,juice-shop/jwt-private-key,Claude (AI assistant),
+juice-shop:weak-crypto:lib/insecurity.ts:41,juice-shop,weak-crypto,lib/insecurity.ts,41,production,tp,juice-shop/md5-password-hash,Claude (AI assistant),
 juice-shop:weak-crypto:lib/insecurity.ts:53,juice-shop,weak-crypto,lib/insecurity.ts,53,production,tp,,Claude (AI assistant),"Math.random as an HMAC secret; only used to deny, so little harm"
+juice-shop:hardcoded-secret:lib/insecurity.ts:54,juice-shop,hardcoded-secret,lib/insecurity.ts,54,production,tp,juice-shop/jwt-private-key,Claude (AI assistant),
+juice-shop:weak-crypto:routes/captcha.ts:14,juice-shop,weak-crypto,routes/captcha.ts,14,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
+juice-shop:weak-crypto:routes/captcha.ts:15,juice-shop,weak-crypto,routes/captcha.ts,15,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
+juice-shop:weak-crypto:routes/captcha.ts:16,juice-shop,weak-crypto,routes/captcha.ts,16,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
+juice-shop:weak-crypto:routes/captcha.ts:18,juice-shop,weak-crypto,routes/captcha.ts,18,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
+juice-shop:weak-crypto:routes/captcha.ts:19,juice-shop,weak-crypto,routes/captcha.ts,19,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
 juice-shop:path-traversal:routes/fileServer.ts:32,juice-shop,path-traversal,routes/fileServer.ts,32,production,fp,,Claude (AI assistant),names with / are refused
 juice-shop:path-traversal:routes/keyServer.ts:14,juice-shop,path-traversal,routes/keyServer.ts,14,production,fp,,Claude (AI assistant),names with / are refused
 juice-shop:path-traversal:routes/logfileServer.ts:14,juice-shop,path-traversal,routes/logfileServer.ts,14,production,fp,,Claude (AI assistant),names with / are refused
@@ -12,6 +42,9 @@ juice-shop:path-traversal:routes/profileImageUrlUpload.ts:29,juice-shop,path-tra
 juice-shop:path-traversal:routes/quarantineServer.ts:14,juice-shop,path-traversal,routes/quarantineServer.ts,14,production,fp,,Claude (AI assistant),names with / are refused
 juice-shop:open-redirect:routes/redirect.ts:18,juice-shop,open-redirect,routes/redirect.ts,18,production,tp,juice-shop/redirect-allowlist,Claude (AI assistant),
 juice-shop:sql-injection:routes/search.ts:23,juice-shop,sql-injection,routes/search.ts,23,production,tp,juice-shop/product-search,Claude (AI assistant),
+juice-shop:xss:routes/userProfile.ts:34,juice-shop,xss,routes/userProfile.ts,34,production,tp,juice-shop/profile-username-template,Claude (AI assistant),match spans the flow to the response
+juice-shop:code-injection:routes/userProfile.ts:65,juice-shop,code-injection,routes/userProfile.ts,65,production,tp,juice-shop/profile-username-eval,Claude (AI assistant),
 juice-shop:path-traversal:routes/vulnCodeFixes.ts:83,juice-shop,path-traversal,routes/vulnCodeFixes.ts,83,production,fp,,Claude (AI assistant),key must be the prefix of an existing file name
 juice-shop:path-traversal:routes/vulnCodeSnippet.ts:90,juice-shop,path-traversal,routes/vulnCodeSnippet.ts,90,production,fp,,Claude (AI assistant),key must match a known challenge first
+juice-shop:weak-crypto:scripts/package.mjs:122,juice-shop,weak-crypto,scripts/package.mjs,122,production,fp,,Claude (AI assistant),a content hash for packaging
 juice-shop:hardcoded-secret:test/api/2fa.test.ts:83,juice-shop,hardcoded-secret,test/api/2fa.test.ts,83,test,fp,,Claude (AI assistant),a deliberately wrong key in a negative test

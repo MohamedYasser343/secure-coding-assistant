@@ -1,10 +1,29 @@
 key,project,type,file,line,area,verdict,matches,by,note
+nodegoat:weak-crypto:app/data/user-dao.js:51,nodegoat,weak-crypto,app/data/user-dao.js,51,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
+nodegoat:weak-crypto:app/data/user-dao.js:52,nodegoat,weak-crypto,app/data/user-dao.js,52,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
+nodegoat:weak-crypto:app/data/user-dao.js:53,nodegoat,weak-crypto,app/data/user-dao.js,53,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
 nodegoat:code-injection:app/routes/contributions.js:32,nodegoat,code-injection,app/routes/contributions.js,32,production,tp,nodegoat/contributions-eval,Claude (AI assistant),
 nodegoat:code-injection:app/routes/contributions.js:33,nodegoat,code-injection,app/routes/contributions.js,33,production,tp,nodegoat/contributions-eval,Claude (AI assistant),
 nodegoat:code-injection:app/routes/contributions.js:34,nodegoat,code-injection,app/routes/contributions.js,34,production,tp,nodegoat/contributions-eval,Claude (AI assistant),
 nodegoat:open-redirect:app/routes/index.js:72,nodegoat,open-redirect,app/routes/index.js,72,production,tp,nodegoat/learn-redirect,Claude (AI assistant),
+nodegoat:ssrf:app/routes/research.js:15,nodegoat,ssrf,app/routes/research.js,15,production,tp,nodegoat/research-ssrf,Claude (AI assistant),
+nodegoat:weak-crypto:app/routes/session.js:16,nodegoat,weak-crypto,app/routes/session.js,16,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
+nodegoat:weak-crypto:app/routes/session.js:17,nodegoat,weak-crypto,app/routes/session.js,17,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
+nodegoat:hardcoded-secret:app/routes/session.js:60,nodegoat,hardcoded-secret,app/routes/session.js,60,production,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+nodegoat:hardcoded-secret:app/routes/session.js:61,nodegoat,hardcoded-secret,app/routes/session.js,61,production,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+nodegoat:hardcoded-secret:app/routes/session.js:160,nodegoat,hardcoded-secret,app/routes/session.js,160,production,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+nodegoat:hardcoded-secret:app/routes/session.js:172,nodegoat,hardcoded-secret,app/routes/session.js,172,production,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+nodegoat:hardcoded-secret:app/routes/session.js:213,nodegoat,hardcoded-secret,app/routes/session.js,213,production,fp,,Claude (AI assistant),"a user name or message string, not a secret"
+nodegoat:path-traversal:app/routes/tutorial.js:10,nodegoat,path-traversal,app/routes/tutorial.js,10,production,fp,,Claude (AI assistant),the view name is fixed
+nodegoat:path-traversal:app/routes/tutorial.js:33,nodegoat,path-traversal,app/routes/tutorial.js,33,production,fp,,Claude (AI assistant),the view name is fixed
+nodegoat:hardcoded-secret:artifacts/cert/server.key:1,nodegoat,hardcoded-secret,artifacts/cert/server.key,1,production,tp,nodegoat/tls-private-key,Claude (AI assistant),
 nodegoat:hardcoded-secret:artifacts/db-reset.js:18,nodegoat,hardcoded-secret,artifacts/db-reset.js,18,production,tp,nodegoat/seeded-passwords,Claude (AI assistant),
+nodegoat:hardcoded-secret:artifacts/db-reset.js:19,nodegoat,hardcoded-secret,artifacts/db-reset.js,19,production,tp,nodegoat/seeded-passwords,Claude (AI assistant),a commented-out hash with its password in clear text
 nodegoat:hardcoded-secret:artifacts/db-reset.js:27,nodegoat,hardcoded-secret,artifacts/db-reset.js,27,production,tp,nodegoat/seeded-passwords,Claude (AI assistant),
+nodegoat:hardcoded-secret:artifacts/db-reset.js:28,nodegoat,hardcoded-secret,artifacts/db-reset.js,28,production,tp,nodegoat/seeded-passwords,Claude (AI assistant),a commented-out hash with its password in clear text
 nodegoat:hardcoded-secret:artifacts/db-reset.js:35,nodegoat,hardcoded-secret,artifacts/db-reset.js,35,production,tp,nodegoat/seeded-passwords,Claude (AI assistant),
+nodegoat:hardcoded-secret:artifacts/db-reset.js:36,nodegoat,hardcoded-secret,artifacts/db-reset.js,36,production,tp,nodegoat/seeded-passwords,Claude (AI assistant),a commented-out hash with its password in clear text
+nodegoat:weak-crypto:artifacts/db-reset.js:113,nodegoat,weak-crypto,artifacts/db-reset.js,113,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
+nodegoat:weak-crypto:artifacts/db-reset.js:114,nodegoat,weak-crypto,artifacts/db-reset.js,114,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
 nodegoat:hardcoded-secret:config/env/development.js:6,nodegoat,hardcoded-secret,config/env/development.js,6,production,tp,nodegoat/zap-api-key,Claude (AI assistant),
 nodegoat:hardcoded-secret:config/env/test.js:6,nodegoat,hardcoded-secret,config/env/test.js,6,production,tp,nodegoat/zap-api-key,Claude (AI assistant),

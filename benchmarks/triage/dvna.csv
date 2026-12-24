@@ -2,4 +2,7 @@ key,project,type,file,line,area,verdict,matches,by,note
 dvna:sql-injection:core/appHandler.js:11,dvna,sql-injection,core/appHandler.js,11,production,tp,dvna/sqli-user-search,Claude (AI assistant),
 dvna:command-injection:core/appHandler.js:39,dvna,command-injection,core/appHandler.js,39,production,tp,dvna/ping,Claude (AI assistant),
 dvna:open-redirect:core/appHandler.js:188,dvna,open-redirect,core/appHandler.js,188,production,tp,dvna/redirect,Claude (AI assistant),
+dvna:insecure-deserialization:core/appHandler.js:218,dvna,insecure-deserialization,core/appHandler.js,218,production,tp,dvna/product-import,Claude (AI assistant),
+dvna:path-traversal:routes/app.js:23,dvna,path-traversal,routes/app.js,23,production,fp,,Claude (AI assistant),only a value is passed to the view; the request cannot name the options
+dvna:path-traversal:routes/app.js:37,dvna,path-traversal,routes/app.js,37,production,fp,,Claude (AI assistant),only a value is passed to the view; the request cannot name the options
 dvna:hardcoded-secret:server.js:24,dvna,hardcoded-secret,server.js,24,production,tp,dvna/session-secret,Claude (AI assistant),

@@ -1,0 +1,163 @@
+{
+  "tool": "semgrep",
+  "image": "semgrep/semgrep@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402",
+  "rulesets": [
+    {
+      "name": "p/javascript",
+      "sha256": "745b13761f38588a36695be1da76b251369d4f6f61c22122a21e4386eae46b90",
+      "fetched": "2026-12-24"
+    },
+    {
+      "name": "p/typescript",
+      "sha256": "745b13761f38588a36695be1da76b251369d4f6f61c22122a21e4386eae46b90",
+      "fetched": "2026-12-24"
+    },
+    {
+      "name": "p/nodejsscan",
+      "sha256": "2b224f745f11f6242a2b27e0f77662b79ee7444d39ac89befc3ce4f239186935",
+      "fetched": "2026-12-24"
+    },
+    {
+      "name": "p/secrets",
+      "sha256": "64bc763d47a751a9950705cad60c4d840e598409700b2f01ab0fb249f51a880c",
+      "fetched": "2026-12-24"
+    }
+  ],
+  "project": "nodejs-goof",
+  "sha": "add14ba59e98240d9e00a235dd7d42cd61ae9912",
+  "durationMs": 7782,
+  "errors": 0,
+  "findings": [
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_domain",
+      "file": "app.js",
+      "line": 42,
+      "endLine": 46
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_maxage",
+      "file": "app.js",
+      "line": 42,
+      "endLine": 46
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_samesite",
+      "file": "app.js",
+      "line": 42,
+      "endLine": 46
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_secure",
+      "file": "app.js",
+      "line": 42,
+      "endLine": 46
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-domain",
+      "file": "app.js",
+      "line": 42,
+      "endLine": 46
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-expires",
+      "file": "app.js",
+      "line": 42,
+      "endLine": 46
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-httponly",
+      "file": "app.js",
+      "line": 42,
+      "endLine": 46
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-secure",
+      "file": "app.js",
+      "line": 42,
+      "endLine": 46
+    },
+    {
+      "ruleId": "hardcoded-secret",
+      "rule": "express-session-hardcoded-secret",
+      "file": "app.js",
+      "line": 43,
+      "endLine": 43
+    },
+    {
+      "ruleId": "weak-crypto",
+      "rule": "node_insecure_random_generator",
+      "file": "routes/index.js",
+      "line": 330,
+      "endLine": 330
+    },
+    {
+      "ruleId": "weak-crypto",
+      "rule": "node_insecure_random_generator",
+      "file": "utils.js",
+      "line": 4,
+      "endLine": 4
+    }
+  ],
+  "scanned": [
+    ".github/CODEOWNERS",
+    ".github/workflows/codeql-analysis.yml",
+    ".github/workflows/snyk-code-manual.yml",
+    ".github/workflows/snyk-code.yml",
+    ".github/workflows/snyk-test-sarif.yml",
+    ".gitignore",
+    "Dockerfile",
+    "LICENSE",
+    "README.md",
+    "app.js",
+    "app.json",
+    "deploy-heroku.md",
+    "docker-compose.yml",
+    "entity/Users.js",
+    "example111.json",
+    "exploits/dustjs-exploits.sh",
+    "exploits/exploit-aliases.sh",
+    "exploits/imagetragick_rce1.png",
+    "exploits/marked-exploit.sh",
+    "exploits/moment-exploit.sh",
+    "exploits/moment-todo-bad.csv",
+    "exploits/moment-todo-good.csv",
+    "exploits/mongoose-exploits.sh",
+    "exploits/ms-exploits.sh",
+    "exploits/nosql-exploits.sh",
+    "exploits/prototype-pollution-typeorm.md",
+    "exploits/prototype-pollution.sh",
+    "exploits/shell-injection.md",
+    "exploits/snyk.svg",
+    "exploits/snyk_s.png",
+    "exploits/st-exploits.sh",
+    "exploits/zip-slip/backup.txt",
+    "mongoose-db.js",
+    "package-lock.json",
+    "package.json",
+    "public/about.html",
+    "public/css/screen.css",
+    "public/js/ga.js",
+    "public/robots.txt",
+    "routes/index.js",
+    "routes/users.js",
+    "sarif.json",
+    "service/adminService.js",
+    "typeorm-db.js",
+    "utils.js",
+    "views/about_new.dust",
+    "views/account.hbs",
+    "views/admin.ejs",
+    "views/edit.ejs",
+    "views/index.ejs",
+    "views/layout.ejs",
+    "views/layout.hbs"
+  ]
+}

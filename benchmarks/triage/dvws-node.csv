@@ -1,23 +1,45 @@
 key,project,type,file,line,area,verdict,matches,by,note
+dvws-node:weak-crypto:frontend/src/lib/stores/notifications.ts:16,dvws-node,weak-crypto,frontend/src/lib/stores/notifications.ts,16,production,fp,,Claude (AI assistant),Math.random for data that protects nothing
+dvws-node:weak-crypto:frontend/src/lib/utils/passgen.js:10,dvws-node,weak-crypto,frontend/src/lib/utils/passgen.js,10,production,fp,,Claude (AI assistant),used only when the browser has no crypto
 dvws-node:hardcoded-secret:scripts/seed-database.js:103,dvws-node,hardcoded-secret,scripts/seed-database.js,103,production,tp,dvws-node/seeded-passwords,Claude (AI assistant),
 dvws-node:hardcoded-secret:scripts/seed-database.js:127,dvws-node,hardcoded-secret,scripts/seed-database.js,127,production,tp,dvws-node/seeded-passwords,Claude (AI assistant),
 dvws-node:prototype-pollution:src/controllers/files.js:19,dvws-node,prototype-pollution,src/controllers/files.js,19,production,tp,dvws-node/upload-metadata-merge,Claude (AI assistant),
 dvws-node:prototype-pollution:src/controllers/files.js:51,dvws-node,prototype-pollution,src/controllers/files.js,51,production,tp,dvws-node/upload-metadata-merge,Claude (AI assistant),
+dvws-node:path-traversal:src/controllers/files.js:93,dvws-node,path-traversal,src/controllers/files.js,93,production,tp,dvws-node/download,Claude (AI assistant),
 dvws-node:path-traversal:src/controllers/files.js:94,dvws-node,path-traversal,src/controllers/files.js,94,production,tp,dvws-node/download,Claude (AI assistant),
 dvws-node:path-traversal:src/controllers/files.js:108,dvws-node,path-traversal,src/controllers/files.js,108,production,tp,dvws-node/upload-username-path,Claude (AI assistant),
 dvws-node:path-traversal:src/controllers/integrations.js:66,dvws-node,path-traversal,src/controllers/integrations.js,66,production,fp,,Claude (AI assistant),the period is checked and the user name is encoded before writing
+dvws-node:insecure-deserialization:src/controllers/integrations.js:76,dvws-node,insecure-deserialization,src/controllers/integrations.js,76,production,tp,dvws-node/yaml-supplier-import,Claude (AI assistant),
+dvws-node:path-traversal:src/controllers/integrations.js:130,dvws-node,path-traversal,src/controllers/integrations.js,130,production,tp,dvws-node/monthly-report-period,Claude (AI assistant),
+dvws-node:path-traversal:src/controllers/integrations.js:137,dvws-node,path-traversal,src/controllers/integrations.js,137,production,tp,dvws-node/monthly-report-period,Claude (AI assistant),
+dvws-node:path-traversal:src/controllers/integrations.js:138,dvws-node,path-traversal,src/controllers/integrations.js,138,production,tp,dvws-node/monthly-report-period,Claude (AI assistant),
 dvws-node:path-traversal:src/controllers/integrations.js:139,dvws-node,path-traversal,src/controllers/integrations.js,139,production,tp,dvws-node/monthly-report-period,Claude (AI assistant),
 dvws-node:xss:src/controllers/notes.js:49,dvws-node,xss,src/controllers/notes.js,49,production,fp,,Claude (AI assistant),an object or array is sent as JSON
 dvws-node:command-injection:src/controllers/notes.js:69,dvws-node,command-injection,src/controllers/notes.js,69,production,tp,dvws-node/sysinfo-exec,Claude (AI assistant),
 dvws-node:xss:src/controllers/notes.js:95,dvws-node,xss,src/controllers/notes.js,95,production,fp,,Claude (AI assistant),only nodes of the server's own XML are returned
 dvws-node:xss:src/controllers/notes.js:167,dvws-node,xss,src/controllers/notes.js,167,production,fp,,Claude (AI assistant),an object or array is sent as JSON
+dvws-node:xss:src/controllers/notes.js:204,dvws-node,xss,src/controllers/notes.js,204,production,fp,,Claude (AI assistant),an object or array is sent as JSON
 dvws-node:sql-injection:src/controllers/passphrase.js:45,dvws-node,sql-injection,src/controllers/passphrase.js,45,production,tp,dvws-node/sqli-save,Claude (AI assistant),
 dvws-node:sql-injection:src/controllers/passphrase.js:58,dvws-node,sql-injection,src/controllers/passphrase.js,58,production,tp,dvws-node/sqli-get,Claude (AI assistant),
+dvws-node:xss:src/controllers/passphrase.js:58,dvws-node,xss,src/controllers/passphrase.js,58,production,fp,,Claude (AI assistant),sent with a JSON content type
+dvws-node:sql-injection:src/controllers/passphrase.js:59,dvws-node,sql-injection,src/controllers/passphrase.js,59,production,tp,dvws-node/sqli-get,Claude (AI assistant),
+dvws-node:xss:src/controllers/passphrase.js:62,dvws-node,xss,src/controllers/passphrase.js,62,production,fp,,Claude (AI assistant),sent with a JSON content type
 dvws-node:insecure-deserialization:src/controllers/passphrase.js:96,dvws-node,insecure-deserialization,src/controllers/passphrase.js,96,production,tp,dvws-node/export-unserialize,Claude (AI assistant),
+dvws-node:xss:src/controllers/users.js:84,dvws-node,xss,src/controllers/users.js,84,production,fp,,Claude (AI assistant),sent as text/plain
 dvws-node:xss:src/controllers/users.js:126,dvws-node,xss,src/controllers/users.js,126,production,fp,,Claude (AI assistant),an object or array is sent as JSON
 dvws-node:xss:src/controllers/users.js:131,dvws-node,xss,src/controllers/users.js,131,production,fp,,Claude (AI assistant),an object or array is sent as JSON
 dvws-node:open-redirect:src/controllers/users.js:138,dvws-node,open-redirect,src/controllers/users.js,138,production,tp,dvws-node/logout-redirect,Claude (AI assistant),
+dvws-node:xss:src/controllers/users.js:294,dvws-node,xss,src/controllers/users.js,294,production,fp,,Claude (AI assistant),an object or array is sent as JSON
+dvws-node:xss:src/controllers/users.js:353,dvws-node,xss,src/controllers/users.js,353,production,fp,,Claude (AI assistant),an object or array is sent as JSON
+dvws-node:xss:src/controllers/users.js:415,dvws-node,xss,src/controllers/users.js,415,production,fp,,Claude (AI assistant),an object or array is sent as JSON
+dvws-node:xss:src/controllers/users.js:446,dvws-node,xss,src/controllers/users.js,446,production,fp,,Claude (AI assistant),an object or array is sent as JSON
+dvws-node:xss:src/controllers/users.js:461,dvws-node,xss,src/controllers/users.js,461,production,fp,,Claude (AI assistant),an object or array is sent as JSON
+dvws-node:xss:src/controllers/users.js:471,dvws-node,xss,src/controllers/users.js,471,production,fp,,Claude (AI assistant),an object or array is sent as JSON
+dvws-node:xss:src/controllers/users.js:507,dvws-node,xss,src/controllers/users.js,507,production,fp,,Claude (AI assistant),an object or array is sent as JSON
 dvws-node:ssrf:src/middleware/auth.js:13,dvws-node,ssrf,src/middleware/auth.js,13,production,tp,dvws-node/jwt-jku-fetch,Claude (AI assistant),
 dvws-node:path-traversal:src/middleware/auth.js:28,dvws-node,path-traversal,src/middleware/auth.js,28,production,tp,dvws-node/jwt-kid-path,Claude (AI assistant),
+dvws-node:code-injection:src/routes/notes.js:22,dvws-node,code-injection,src/routes/notes.js,22,production,tp,dvws-node/greeter-template,Claude (AI assistant),
 dvws-node:code-injection:src/routes/notes.js:25,dvws-node,code-injection,src/routes/notes.js,25,production,tp,dvws-node/greeter-template,Claude (AI assistant),
+dvws-node:xss:src/services/soap/user-service.js:64,dvws-node,xss,src/services/soap/user-service.js,64,production,tp,,Claude (AI assistant),the XML response echoes the user name unescaped
+dvws-node:ssrf:src/services/xml-rpc/server.js:28,dvws-node,ssrf,src/services/xml-rpc/server.js,28,production,tp,dvws-node/xmlrpc-uptime,Claude (AI assistant),
 dvws-node:path-traversal:src/utils/vulnerable-xml.js:64,dvws-node,path-traversal,src/utils/vulnerable-xml.js,64,production,tp,,Claude (AI assistant),reads any file named by the request; the ground truth lists this as XXE

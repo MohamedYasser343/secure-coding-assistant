@@ -4,3 +4,4 @@ nodejs-goof:hardcoded-secret:app.js:83,nodejs-goof,hardcoded-secret,app.js,83,pr
 nodejs-goof:open-redirect:routes/index.js:74,nodejs-goof,open-redirect,routes/index.js,74,production,tp,nodejs-goof/login-redirect,Claude (AI assistant),
 nodejs-goof:command-injection:routes/index.js:174,nodejs-goof,command-injection,routes/index.js,174,production,tp,nodejs-goof/imagemagick-identify,Claude (AI assistant),
 nodejs-goof:weak-crypto:routes/index.js:330,nodejs-goof,weak-crypto,routes/index.js,330,production,tp,nodejs-goof/random-admin-password,Claude (AI assistant),
+nodejs-goof:weak-crypto:utils.js:4,nodejs-goof,weak-crypto,utils.js,4,production,fp,,Claude (AI assistant),a random helper that protects nothing

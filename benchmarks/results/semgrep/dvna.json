@@ -1,0 +1,322 @@
+{
+  "tool": "semgrep",
+  "image": "semgrep/semgrep@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402",
+  "rulesets": [
+    {
+      "name": "p/javascript",
+      "sha256": "745b13761f38588a36695be1da76b251369d4f6f61c22122a21e4386eae46b90",
+      "fetched": "2026-12-24"
+    },
+    {
+      "name": "p/typescript",
+      "sha256": "745b13761f38588a36695be1da76b251369d4f6f61c22122a21e4386eae46b90",
+      "fetched": "2026-12-24"
+    },
+    {
+      "name": "p/nodejsscan",
+      "sha256": "2b224f745f11f6242a2b27e0f77662b79ee7444d39ac89befc3ce4f239186935",
+      "fetched": "2026-12-24"
+    },
+    {
+      "name": "p/secrets",
+      "sha256": "64bc763d47a751a9950705cad60c4d840e598409700b2f01ab0fb249f51a880c",
+      "fetched": "2026-12-24"
+    }
+  ],
+  "project": "dvna",
+  "sha": "9ba473add536f66ac9007966acb2a775dd31277a",
+  "durationMs": 8439,
+  "errors": 0,
+  "findings": [
+    {
+      "ruleId": "unsupported",
+      "rule": "sequelize_tls",
+      "file": "config/db.js",
+      "line": 1,
+      "endLine": 8
+    },
+    {
+      "ruleId": "sql-injection",
+      "rule": "express-sequelize-injection",
+      "file": "core/appHandler.js",
+      "line": 11,
+      "endLine": 11
+    },
+    {
+      "ruleId": "open-redirect",
+      "rule": "express_open_redirect",
+      "file": "core/appHandler.js",
+      "line": 188,
+      "endLine": 188
+    },
+    {
+      "ruleId": "open-redirect",
+      "rule": "express-open-redirect",
+      "file": "core/appHandler.js",
+      "line": 188,
+      "endLine": 188
+    },
+    {
+      "ruleId": "insecure-deserialization",
+      "rule": "node_deserialize",
+      "file": "core/appHandler.js",
+      "line": 218,
+      "endLine": 218
+    },
+    {
+      "ruleId": "insecure-deserialization",
+      "rule": "express-third-party-object-deserialization",
+      "file": "core/appHandler.js",
+      "line": 218,
+      "endLine": 218
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "node_xxe",
+      "file": "core/appHandler.js",
+      "line": 235,
+      "endLine": 235
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-libxml-noent",
+      "file": "core/appHandler.js",
+      "line": 235,
+      "endLine": 235
+    },
+    {
+      "ruleId": "path-traversal",
+      "rule": "express_lfr_warning",
+      "file": "routes/app.js",
+      "line": 23,
+      "endLine": 23
+    },
+    {
+      "ruleId": "path-traversal",
+      "rule": "express_lfr_warning",
+      "file": "routes/app.js",
+      "line": 37,
+      "endLine": 39
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_default",
+      "file": "server.js",
+      "line": 23,
+      "endLine": 28
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_domain",
+      "file": "server.js",
+      "line": 23,
+      "endLine": 28
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_maxage",
+      "file": "server.js",
+      "line": 23,
+      "endLine": 28
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_path",
+      "file": "server.js",
+      "line": 23,
+      "endLine": 28
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_samesite",
+      "file": "server.js",
+      "line": 23,
+      "endLine": 28
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "cookie_session_no_secure",
+      "file": "server.js",
+      "line": 23,
+      "endLine": 28
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-default-name",
+      "file": "server.js",
+      "line": 23,
+      "endLine": 28
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-domain",
+      "file": "server.js",
+      "line": 23,
+      "endLine": 28
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-expires",
+      "file": "server.js",
+      "line": 23,
+      "endLine": 28
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-httponly",
+      "file": "server.js",
+      "line": 23,
+      "endLine": 28
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-path",
+      "file": "server.js",
+      "line": 23,
+      "endLine": 28
+    },
+    {
+      "ruleId": "unsupported",
+      "rule": "express-cookie-session-no-secure",
+      "file": "server.js",
+      "line": 23,
+      "endLine": 28
+    },
+    {
+      "ruleId": "hardcoded-secret",
+      "rule": "express-session-hardcoded-secret",
+      "file": "server.js",
+      "line": 24,
+      "endLine": 24
+    }
+  ],
+  "scanned": [
+    ".dockerignore",
+    ".gitignore",
+    "Dockerfile",
+    "Dockerfile-dev",
+    "LICENSE",
+    "README.md",
+    "config/db.js",
+    "config/server.js",
+    "config/vulns.js",
+    "core/appHandler.js",
+    "core/authHandler.js",
+    "core/passport.js",
+    "docker-compose.yml",
+    "docs/README.md",
+    "docs/SUMMARY.md",
+    "docs/appsecco.md",
+    "docs/intro.md",
+    "docs/setup.md",
+    "docs/solution/a1-injection.md",
+    "docs/solution/a10-insufficient-logging.md",
+    "docs/solution/a2-broken-auth.md",
+    "docs/solution/a3-sensitive-data-exposure.md",
+    "docs/solution/a4-xxe.md",
+    "docs/solution/a5-broken-access-control.md",
+    "docs/solution/a6-securty-misconfig.md",
+    "docs/solution/a7-xss.md",
+    "docs/solution/a8-insecure-deserialization.md",
+    "docs/solution/a9-using-components-with-known-vulnerability.md",
+    "docs/solution/ax-csrf.md",
+    "docs/solution/ax-unvalidated-redirects-and-forwards.md",
+    "entrypoint-dev.sh",
+    "entrypoint.sh",
+    "models/index.js",
+    "models/product.js",
+    "models/user.js",
+    "package.json",
+    "public/assets/fa/css/font-awesome.css",
+    "public/assets/fa/css/font-awesome.min.css",
+    "public/assets/fa/fonts/fontawesome-webfont.eot",
+    "public/assets/fa/fonts/fontawesome-webfont.svg",
+    "public/assets/fa/less/animated.less",
+    "public/assets/fa/less/bordered-pulled.less",
+    "public/assets/fa/less/core.less",
+    "public/assets/fa/less/fixed-width.less",
+    "public/assets/fa/less/font-awesome.less",
+    "public/assets/fa/less/icons.less",
+    "public/assets/fa/less/larger.less",
+    "public/assets/fa/less/list.less",
+    "public/assets/fa/less/mixins.less",
+    "public/assets/fa/less/path.less",
+    "public/assets/fa/less/rotated-flipped.less",
+    "public/assets/fa/less/screen-reader.less",
+    "public/assets/fa/less/stacked.less",
+    "public/assets/fa/less/variables.less",
+    "public/assets/fa/scss/_animated.scss",
+    "public/assets/fa/scss/_bordered-pulled.scss",
+    "public/assets/fa/scss/_core.scss",
+    "public/assets/fa/scss/_fixed-width.scss",
+    "public/assets/fa/scss/_icons.scss",
+    "public/assets/fa/scss/_larger.scss",
+    "public/assets/fa/scss/_list.scss",
+    "public/assets/fa/scss/_mixins.scss",
+    "public/assets/fa/scss/_path.scss",
+    "public/assets/fa/scss/_rotated-flipped.scss",
+    "public/assets/fa/scss/_screen-reader.scss",
+    "public/assets/fa/scss/_stacked.scss",
+    "public/assets/fa/scss/_variables.scss",
+    "public/assets/fa/scss/font-awesome.scss",
+    "routes/app.js",
+    "routes/main.js",
+    "server.js",
+    "startup.sh",
+    "views/app/admin.ejs",
+    "views/app/adminusers.ejs",
+    "views/app/bulkproducts.ejs",
+    "views/app/calc.ejs",
+    "views/app/modifyproduct.ejs",
+    "views/app/ping.ejs",
+    "views/app/products.ejs",
+    "views/app/useredit.ejs",
+    "views/app/usersearch.ejs",
+    "views/common/footer.ejs",
+    "views/common/head.ejs",
+    "views/common/navigation.ejs",
+    "views/forgotpw.ejs",
+    "views/learn.ejs",
+    "views/login.ejs",
+    "views/register.ejs",
+    "views/resetpw.ejs",
+    "views/vulnerabilities/a10_logging/description.ejs",
+    "views/vulnerabilities/a10_logging/reference.ejs",
+    "views/vulnerabilities/a10_logging/scenario.ejs",
+    "views/vulnerabilities/a1_injection/description.ejs",
+    "views/vulnerabilities/a1_injection/reference.ejs",
+    "views/vulnerabilities/a1_injection/scenario.ejs",
+    "views/vulnerabilities/a2_broken_auth/description.ejs",
+    "views/vulnerabilities/a2_broken_auth/reference.ejs",
+    "views/vulnerabilities/a2_broken_auth/scenario.ejs",
+    "views/vulnerabilities/a3_sensitive_data/description.ejs",
+    "views/vulnerabilities/a3_sensitive_data/reference.ejs",
+    "views/vulnerabilities/a3_sensitive_data/scenario.ejs",
+    "views/vulnerabilities/a4_xxe/description.ejs",
+    "views/vulnerabilities/a4_xxe/reference.ejs",
+    "views/vulnerabilities/a4_xxe/scenario.ejs",
+    "views/vulnerabilities/a5_broken_access_control/description.ejs",
+    "views/vulnerabilities/a5_broken_access_control/reference.ejs",
+    "views/vulnerabilities/a5_broken_access_control/scenario.ejs",
+    "views/vulnerabilities/a6_sec_misconf/description.ejs",
+    "views/vulnerabilities/a6_sec_misconf/reference.ejs",
+    "views/vulnerabilities/a6_sec_misconf/scenario.ejs",
+    "views/vulnerabilities/a7_xss/description.ejs",
+    "views/vulnerabilities/a7_xss/reference.ejs",
+    "views/vulnerabilities/a7_xss/scenario.ejs",
+    "views/vulnerabilities/a8_ides/description.ejs",
+    "views/vulnerabilities/a8_ides/reference.ejs",
+    "views/vulnerabilities/a8_ides/scenario.ejs",
+    "views/vulnerabilities/a9_vuln_component/description.ejs",
+    "views/vulnerabilities/a9_vuln_component/reference.ejs",
+    "views/vulnerabilities/a9_vuln_component/scenario.ejs",
+    "views/vulnerabilities/ax_csrf/description.ejs",
+    "views/vulnerabilities/ax_csrf/reference.ejs",
+    "views/vulnerabilities/ax_csrf/scenario.ejs",
+    "views/vulnerabilities/ax_redirect/description.ejs",
+    "views/vulnerabilities/ax_redirect/reference.ejs",
+    "views/vulnerabilities/ax_redirect/scenario.ejs",
+    "views/vulnerabilities/layout.ejs",
+    "wait-for-it.sh"
+  ]
+}
