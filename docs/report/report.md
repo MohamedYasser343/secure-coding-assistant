@@ -65,11 +65,11 @@ The repository is a pnpm workspace with two libraries and two applications. `pac
 
 **Virtual program.** All code files are loaded into one TypeScript program. Imports, re-exports, `require` and path aliases are resolved, so a name used in one file leads to its declaration in another. Dependency folders, build output, minified, binary and oversized files are skipped and listed.
 
-**Sources.** Data an attacker can choose: `body`, `query`, `params`, `headers` and `cookies` of an Express request; in the browser the address (`location`, `document.URL`, `referrer`, cookies) and the data of `message` events; Angular route parameters; and `process.argv`.
+**Sources.** Data an attacker can choose: `body`, `query`, `params`, `headers`, `cookies`, `url`, `originalUrl` and `path` of an Express request, what `get()`, `header()` and `param()` read from it, and the client's part of an uploaded file; in the browser the address (`location`, `document.URL`, `referrer`, cookies) and the data of `message` events; Angular route parameters; and `process.argv`.
 
 **Taint propagation.** The engine walks each function in order and keeps, for every variable, which sources reach it and by which steps. It handles assignments, destructuring, concatenation, templates, spreads and calls, and joins the states of the two sides of a branch. A call to a function it cannot see into passes the taint on at low confidence. Converting to a number removes it.
 
-**Sanitizers and guards.** A sanitizer protects only the types it is listed for, for example `DOMPurify.sanitize` for XSS and `path.basename` for path traversal. A guard is a check that decides whether the value goes further: membership in a constant list, an anchored regular expression that admits none of the characters an attack needs, a resolved-path prefix check, a host allowlist on a parsed URL, or a refusal of the keys `__proto__` and `constructor`. Guards work as an early return, as an `if` around the sink, or inside a helper function. A check split in two parts, such as "starts with `/`" and "does not start with `//`", counts only when all parts hold.
+**Sanitizers and guards.** A sanitizer protects only the types it is listed for, for example `DOMPurify.sanitize` for XSS and `path.basename` for path traversal. A guard is a check that decides whether the value goes further: membership in a constant list, an anchored regular expression that admits none of the characters an attack needs, a resolved-path prefix check, a host allowlist on a parsed URL, or a refusal of the keys `__proto__` and `constructor`. Guards work as an early return, as an `if` around the sink, as a loop condition, or inside a helper function. An `async` helper counts only when it is awaited, and a list, pattern or path held in a variable only when that variable is never written again. A check split in two parts, such as "starts with `/`" and "does not start with `//`", counts only when all parts hold.
 
 **Function summaries.** For each function the engine records which parameters reach a sink, what the function returns, and which parameters it checks. A call site applies the summary, including across files and through recursion. Beyond six calls of depth a finding is kept and marked low confidence.
 
@@ -117,13 +117,13 @@ Results can be exported as JSON or as a standalone HTML report with counts, ever
 
 ![The exported HTML report.](figures/export.png)
 
-A line comment `sca-ignore <rule>: <reason>` suppresses a finding and is listed in the report; without a reason it does nothing. The command line takes the same engine to a build:
+A line comment `sca-ignore <rule>: <reason>` suppresses a finding and is listed in the report; without a reason it does nothing. It covers its own line and the next line of code, so comments for several rules can be stacked; an unknown rule id is reported. The command line takes the same engine to a build:
 
 ```
 node apps/cli/dist/main.js scan <directory> [--format text|json|html] [--fail-on critical|high|medium|low]
 ```
 
-Exit code 0 means nothing at or above the threshold (default `high`), 1 means found, 2 means a usage or read error.
+Exit code 0 means nothing at or above the threshold (default `high`), 1 means found, 2 means a usage or read error, or that no file could be scanned.
 
 ## 8. Testing
 
@@ -238,6 +238,8 @@ The causes, from the missed entries:
 - logic errors, missing authorisation and flawed filters are outside what data-flow rules can see.
 
 **Limits** of one scan: 3,000 code files, 1 MB per file, and in the web application 120 seconds and zips of at most 20 MB (100 MB inflated, at most 100 to 1).
+
+**Changes after the evaluation.** The figures in this report come from the version tagged `eval-v1`. The engine was improved afterwards, as described in section 5: more request data is a source, and several checks that prove nothing are no longer accepted. These changes were not evaluated, so no figure here speaks for them.
 
 **Limits of the evaluation:** one AI author for tool, ground truth and triage, with no human check; lists that are not exhaustive; few projects, most of them deliberately vulnerable; small counts per type; one run of each tool.
 
