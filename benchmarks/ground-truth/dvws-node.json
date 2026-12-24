@@ -46,6 +46,9 @@
   {
     "id": "dvws-node/yaml-supplier-import",
     "type": "insecure-deserialization",
+    "alsoTypes": [
+      "code-injection"
+    ],
     "cwe": 502,
     "locations": [
       {
@@ -442,5 +445,73 @@
       }
     ],
     "source": "CHALLENGES.md, confirmed by reading the code"
+  },
+  {
+    "id": "dvws-node/register-success-username",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "frontend/src/routes/+page.svelte",
+        "line": 124
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "dvws-node/admin-create-username",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "frontend/src/routes/(app)/admin/users/create/+page.svelte",
+        "line": 71
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "dvws-node/sql-error-reflected",
+    "type": "xss",
+    "cwe": 79,
+    "locations": [
+      {
+        "file": "src/controllers/passphrase.js",
+        "line": 65
+      }
+    ],
+    "source": "reading the code"
+  },
+  {
+    "id": "dvws-node/upload-username-path",
+    "type": "path-traversal",
+    "cwe": 22,
+    "locations": [
+      {
+        "file": "src/controllers/files.js",
+        "line": 64
+      },
+      {
+        "file": "src/controllers/files.js",
+        "line": 68
+      },
+      {
+        "file": "src/controllers/files.js",
+        "line": 78
+      },
+      {
+        "file": "src/controllers/files.js",
+        "line": 81
+      },
+      {
+        "file": "src/controllers/files.js",
+        "line": 105
+      },
+      {
+        "file": "src/controllers/files.js",
+        "line": 108
+      }
+    ],
+    "source": "reading the code"
   }
 ]
