@@ -2,11 +2,11 @@
 
 CSC412 Software Security — Technical Report
 
-[[OWNER: team member names and IDs]]
+Mohamed Yasser (320230023), Mai Emad (320230003), Ahmed Mohamed (320230062)
 
-[[OWNER: university, instructor and submission date]]
+Egypt-Japan University of Science and Technology (E-JUST)
 
-**Use of AI.** An AI assistant (Claude, by Anthropic) wrote code and text in this project, wrote the ground-truth lists used in the evaluation and judged the findings of both tools. No person has checked those lists or verdicts. [[OWNER: add the course's AI declaration here, and say so if a team member has checked a sample]]
+**Use of AI.** An AI assistant (Claude, by Anthropic) wrote code and text in this project, wrote the ground-truth lists used in the evaluation and judged the findings of both tools. No person has checked those lists or verdicts.
 
 ## Contents
 

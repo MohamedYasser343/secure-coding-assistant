@@ -70,8 +70,8 @@ const table = (s: Slide, rows: string[][], x: number, y: number, colW: number[],
 // 1
 const cover = slide("Secure Coding Assistant", "Who we are and what we built, in one sentence.", "DARK");
 text(cover, "Finds eleven kinds of security problem in JavaScript and TypeScript, shows how the data gets there, and explains the fix", 0.6, 2.2, 10.5, 1.6, { fontSize: 24, color: WHITE });
-text(cover, "CSC412 Software Security", 0.6, 4.6, 8, 0.4, { color: AMBER, bold: true });
-text(cover, "[team member names and IDs] · [instructor] · [date]", 0.6, 5.1, 11, 0.4, { color: WHITE, fontSize: 16 });
+text(cover, "CSC412 Software Security · Egypt-Japan University of Science and Technology (E-JUST)", 0.6, 4.6, 11.5, 0.4, { color: AMBER, bold: true });
+text(cover, "Mohamed Yasser 320230023 · Mai Emad 320230003 · Ahmed Mohamed 320230062", 0.6, 5.1, 11, 0.4, { color: WHITE, fontSize: 16 });
 
 // 2
 const problem = slide("Mistakes are cheapest to fix while typing", "The brief: analyse, detect at least ten types, explain and correct, on the fly as a bonus.");
