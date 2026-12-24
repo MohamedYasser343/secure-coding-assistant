@@ -18,7 +18,9 @@ held-out projects (`nodejs-goof`, `dvws-node`, `openuserjs`).
 - `type` is the expected rule. `alsoTypes` lists other rules that describe the same
   flaw just as well; a finding of any other type at that line is not a match.
 - Unescaped request data in rendered HTML counts as XSS even if a cookie flag or CSRF
-  defence would make it hard to exploit. `text/plain` and JSON responses do not count.
+  defence would make it hard to exploit. `text/plain` and JSON responses do not count,
+  and neither does data in which a browser cannot send markup (a host name, the raw
+  request URL).
 - Types the analyser has no rule for are marked `unsupported`. They are listed, and
   left out of recall.
 - Vulnerable dependencies are not analysed by this tool.
@@ -51,6 +53,7 @@ Decided before any tool output existed.
 | openuserjs `routes.js:99,345`                                            | the command takes only the client address                                  |
 | openuserjs `app.js:342`                                                  | redirect uses the request's own host                                       |
 | openuserjs `user.js:133-270`                                             | redirect target keeps the checked origin                                   |
+| openuserjs `scriptViewSourcePage.html:38`                                | echoes the raw request URL, where browsers encode quotes                   |
 | openuserjs `@homepageURL`, `@downloadURL`, `@supportURL` (http)          | URL check rejects characters that would be encoded                         |
 
 ## Not for publication
