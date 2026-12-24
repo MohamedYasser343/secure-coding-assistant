@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import type { ScanResult } from "../packages/engine/src/types.ts";
 import { CACHE, fetchProject, PROJECTS } from "./fetch.ts";
@@ -24,7 +24,7 @@ const sh = async (cwd: string, command: string, ...args: string[]) =>
   (await run(command, args, { cwd, maxBuffer: 512 * 1024 * 1024 })).stdout;
 
 /** The command line of the tag, in its own worktree; `commit` is what was built. */
-async function frozenCli(): Promise<{ main: string; commit: string }> {
+export async function frozenCli(): Promise<{ main: string; commit: string }> {
   const directory = join(CACHE, TAG);
   if (!existsSync(directory)) await sh(root, "git", "worktree", "add", "--detach", directory, TAG);
   const commit = (await sh(directory, "git", "rev-parse", "HEAD")).trim();
@@ -37,7 +37,7 @@ async function frozenCli(): Promise<{ main: string; commit: string }> {
 }
 
 /** Exit code 1 only says that there are findings. */
-async function scan(main: string, directory: string): Promise<ScanResult> {
+export async function scan(main: string, directory: string): Promise<ScanResult> {
   const output = await sh(directory, process.execPath, main, "scan", ".", "--format", "json").catch(
     (error: { code?: number; stdout?: string; message: string }) => {
       if (error.code !== 1 || !error.stdout) throw new Error(error.message);
@@ -178,4 +178,4 @@ async function main([tool, set]: string[]): Promise<void> {
   }
 }
 
-await main(process.argv.slice(2));
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) await main(process.argv.slice(2));
