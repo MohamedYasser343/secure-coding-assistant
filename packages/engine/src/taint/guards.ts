@@ -209,7 +209,6 @@ export function createGuards(origins: Origins, helper: (call: ts.CallExpression)
       }
       ts.forEachChild(node, visit);
     };
-    // a file too deeply nested to walk is reported by the analysis itself
     visit(file);
     found = written;
     writes.set(file, found);
