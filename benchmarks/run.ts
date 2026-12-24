@@ -113,8 +113,8 @@ async function semgrep(set: string): Promise<void> {
         (r: {
           check_id: string;
           path: string;
-          start: { line: number };
-          start: { line: number };
+          end: { line: number };
+          extra: { metadata?: { cwe?: unknown } };
           end: { line: number };
         }) => {
           const rule = r.check_id.split(".").at(-1)!;
