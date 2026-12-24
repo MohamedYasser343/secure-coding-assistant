@@ -54,7 +54,6 @@ test("a keystroke after an update does not hide that other files were not checke
     .getByLabel("Update files")
     .setInputFiles([file("db.js", `${DB}eval(location.hash);\n`), file("route.js", ROUTE)]);
   await expect(page.getByText(notice)).toBeVisible();
-  await openMenu(page);
   await typeInRoute(page, " ");
   await expect(page.getByText(notice)).toBeVisible();
 });

@@ -1,13 +1,15 @@
-/** The three ways to hand over files; the same ones open a project and update it. */
+/** The three ways to hand over files; they open a project, or update the one that is open. */
 import { readFiles } from "./read.ts";
 import type { Upload } from "./types.ts";
-
-const MAX_ZIP_BYTES = 20 * 1024 * 1024;
+import { openZip, type Unzip } from "./zip-file.ts";
 
 interface Props {
   verb: "Upload" | "Update";
-  unzip(bytes: Uint8Array): Promise<Upload>;
-  onUpload(upload: Promise<Upload>): void;
+  unzip: Unzip;
+  /** Picked files. */
+  onFiles(upload: Promise<Upload>): void;
+  /** A folder or a zip: a whole project. */
+  onProject(upload: Promise<Upload>): void;
 }
 
 const picked = (files: FileList, folder: boolean) =>
@@ -16,12 +18,6 @@ const picked = (files: FileList, folder: boolean) =>
     size: file.size,
     text: () => file.text(),
   }));
-
-async function openZip(file: File, unzip: Props["unzip"]): Promise<Upload> {
-  // turned away before it is read into memory
-  if (file.size > MAX_ZIP_BYTES) throw new Error("the zip is over 20 MB");
-  return unzip(new Uint8Array(await file.arrayBuffer()));
-}
 
 function Picker({
   label,
@@ -47,20 +43,17 @@ function Picker({
   );
 }
 
-export function Pickers({ verb, unzip, onUpload }: Props) {
+export function Pickers({ verb, unzip, onFiles, onProject }: Props) {
+  const whole = verb === "Upload" ? "Upload" : "Replace with";
   return (
     <div className="flex flex-wrap gap-2">
+      <Picker label={`${verb} files`} multiple onFiles={(f) => onFiles(readFiles(picked(f, false), false))} />
       <Picker
-        label={`${verb} files`}
-        multiple
-        onFiles={(f) => onUpload(readFiles(picked(f, false), false))}
-      />
-      <Picker
-        label={`${verb} folder`}
+        label={`${whole} folder`}
         webkitdirectory=""
-        onFiles={(f) => onUpload(readFiles(picked(f, true), true))}
+        onFiles={(f) => onProject(readFiles(picked(f, true), true))}
       />
-      <Picker label={`${verb} zip`} accept=".zip" onFiles={(f) => onUpload(openZip(f[0]!, unzip))} />
+      <Picker label={`${whole} zip`} accept=".zip" onFiles={(f) => onProject(openZip(f[0]!, unzip))} />
     </div>
   );
 }

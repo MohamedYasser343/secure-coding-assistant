@@ -4,6 +4,7 @@ export async function loadExample(page: Page, id: string) {
   await page.getByLabel("Load a vulnerable example").selectOption(id);
 }
 
+/** Scans, and returns once that scan's result is in; one that opening started is waited for first. */
 export const scan = async (page: Page) => {
   await page.getByRole("button", { name: "Scan", exact: true }).click();
   // the button reads "Scan" again when the result is in

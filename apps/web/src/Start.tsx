@@ -3,28 +3,37 @@ import { useState } from "react";
 import { EXAMPLES, type Example } from "./examples.ts";
 import { Pickers } from "./upload/Pickers.tsx";
 import type { Upload } from "./upload/types.ts";
+import type { Unzip } from "./upload/zip-file.ts";
 
 interface Props {
-  unzip(bytes: Uint8Array): Promise<Upload>;
+  /** Files are being dragged over the page. */
+  dragging: boolean;
+  unzip: Unzip;
   onUpload(upload: Promise<Upload>): void;
+  onPaste(upload: Upload): void;
   onExample(example: Example): void;
   onBack: (() => void) | undefined;
 }
 
-export function Start({ unzip, onUpload, onExample, onBack }: Props) {
+export function Start({ dragging, unzip, onUpload, onPaste, onExample, onBack }: Props) {
   const [name, setName] = useState("snippet.ts");
   const [code, setCode] = useState("");
-  const paste = () =>
-    onUpload(Promise.resolve({ files: new Map([[normalizePath(name.trim()), code]]), skipped: [] }));
+  const paste = () => onPaste({ files: new Map([[normalizePath(name.trim()), code]]), skipped: [] });
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 p-6">
+      {dragging && (
+        <div className="pointer-events-none fixed inset-2 z-30 grid place-items-center rounded-md border-2 border-dashed border-(--accent) bg-(--bg)/90 text-lg font-semibold">
+          Drop to open the files
+        </div>
+      )}
       <p>
         Check JavaScript and TypeScript for security problems. The code is analysed in this browser and never
         leaves your machine.
       </p>
       <section className="flex flex-col gap-2">
         <h2>Your project</h2>
-        <Pickers verb="Upload" unzip={unzip} onUpload={onUpload} />
+        <Pickers verb="Upload" unzip={unzip} onFiles={onUpload} onProject={onUpload} />
+        <p className="m-0 text-(--dim)">Or drop files, a folder or a zip anywhere on this page.</p>
       </section>
       <section className="flex flex-col gap-2">
         <h2>Paste code</h2>

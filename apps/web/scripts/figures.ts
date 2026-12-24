@@ -39,7 +39,7 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 760 },
     deviceScaleFactor: 2,
-    colorScheme: "light",
+    colorScheme: "dark",
   });
   await page.setContent(`<body style="margin:0;background:#fff">${architecture}</body>`);
   await page.locator("svg").screenshot({ path: `${out}architecture.png` });
