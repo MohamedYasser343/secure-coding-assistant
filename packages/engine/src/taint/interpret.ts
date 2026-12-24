@@ -6,7 +6,7 @@ import type { Confidence, PathStep, RuleId } from "../types.ts";
 import type { Context, Sink } from "./context.ts";
 import { assign, type Flow, join, lookup, lowest, type State, sameState, union } from "./flow.ts";
 import { type Clear, type GuardEffect, PROVEN_BY } from "./guards.ts";
-import { SERVER_CHOSEN, type Source } from "./sources.ts";
+import { CLIENT_CHOSEN, SERVER_CHOSEN, type Source } from "./sources.ts";
 import { createSummaries, type ParamGuard, type ParamSink, type Summary } from "./summaries.ts";
 
 const KNOWN_METHODS = new Set([
@@ -134,7 +134,10 @@ function settled(fn: ts.Node, call: ts.Node): boolean {
   const { parent } = node;
   if (ts.isAwaitExpression(parent)) return true;
   if (ts.isArrowFunction(parent)) return parent.body === node && isAsync(parent);
-  return ts.isReturnStatement(parent) && isAsync(ts.findAncestor(parent, ts.isFunctionLike)!);
+  if (!ts.isReturnStatement(parent)) return false;
+  // a CommonJS file may return from outside any function
+  const outer = ts.findAncestor(parent, ts.isFunctionLike);
+  return !!outer && isAsync(outer);
 }
 
 export function createInterpreter(context: Context) {
@@ -320,11 +323,29 @@ export function createInterpreter(context: Context) {
     return flows;
   }
 
-  /** `file.path` of an upload is where the server put it, not anything the client said. */
-  const chosenByClient = (property: string, flows: Flow[]) =>
-    SERVER_CHOSEN.has(property)
-      ? flows.filter((flow) => flow.source.kind !== "external" || !flow.source.upload)
-      : flows;
+  /**
+   * `file.path` of an upload is where the server put it, not anything the client said; `file.originalname`
+   * is the client's, wherever it is stored next. A parameter may turn out to be an upload, so it is only
+   * marked, for the caller to decide.
+   */
+  function readPart(property: string, flows: Flow[]): Flow[] {
+    if (SERVER_CHOSEN.has(property))
+      return flows.flatMap((flow): Flow[] => {
+        if (flow.source.kind === "param")
+          return [{ ...flow, cleared: new Set([...flow.cleared, "server-part"]) }];
+        return flow.source.upload ? [] : [flow];
+      });
+    if (!CLIENT_CHOSEN.has(property)) return flows;
+    return flows.map((flow) =>
+      flow.source.kind === "external" && flow.source.upload
+        ? { ...flow, source: { kind: "external", id: flow.source.id } }
+        : flow,
+    );
+  }
+
+  /** Whether `flow`, given for a parameter, is an upload of which the function reads the server's part. */
+  const serverPart = (flow: Flow, cleared: ReadonlySet<string>) =>
+    cleared.has("server-part") && flow.source.kind === "external" && !!flow.source.upload;
 
   function bind(name: ts.BindingName, flows: Flow[], from: ts.Expression | undefined, at: ts.Node): void {
     if (ts.isIdentifier(name)) {
@@ -349,7 +370,7 @@ export function createInterpreter(context: Context) {
           value = access || destructuredSource(from, property) || flows;
         }
       }
-      if (property !== undefined) value = chosenByClient(property, value);
+      if (property !== undefined) value = readPart(property, value);
       if (element.initializer) value = union(value, evaluate(element.initializer));
       bind(element.name, value, undefined, at);
     });
@@ -650,7 +671,7 @@ export function createInterpreter(context: Context) {
       const also =
         needed?.length && needed.every((flow) => flow.source.kind === "param") ? needed : undefined;
       for (const flow of args[sink.param] ?? []) {
-        if (flow.cleared.has(sink.entry.rule.id)) continue;
+        if (flow.cleared.has(sink.entry.rule.id) || serverPart(flow, sink.cleared)) continue;
         const cleared = new Set([...flow.cleared, ...sink.cleared]);
         if (cleared.has(sink.entry.rule.id)) continue;
         const hops = sink.hops + 1;
@@ -669,7 +690,8 @@ export function createInterpreter(context: Context) {
     return union(
       ...summary.returns.map((result): Flow[] => {
         if (result.source.kind === "external") return [result];
-        return (args[result.source.index] ?? []).map((flow) => ({
+        const given = (args[result.source.index] ?? []).filter((flow) => !serverPart(flow, result.cleared));
+        return given.map((flow) => ({
           ...flow,
           cleared: new Set([...flow.cleared, ...result.cleared]),
           confidence: lowest(flow.confidence, result.confidence),
@@ -837,13 +859,14 @@ export function createInterpreter(context: Context) {
       }
       if (keyOf(node) === undefined) {
         const base = evaluate(node.expression);
-        return chosenByClient(node.name.text, union(read(node), base));
+        return readPart(node.name.text, union(read(node), base));
       }
-      return chosenByClient(node.name.text, read(node));
+      return readPart(node.name.text, read(node));
     }
     if (ts.isElementAccessExpression(node)) {
       evaluate(node.argumentExpression);
-      return keyOf(node) === undefined ? union(read(node), evaluate(node.expression)) : read(node);
+      const flows = keyOf(node) === undefined ? union(read(node), evaluate(node.expression)) : read(node);
+      return readPart(propertyName(node.argumentExpression) ?? "", flows);
     }
     if (ts.isAwaitExpression(node) || ts.isParenthesizedExpression(node) || ts.isAsExpression(node))
       return evaluate(node.expression);

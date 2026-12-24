@@ -270,3 +270,51 @@ describe("a loop condition", () => {
     ).toEqual([]);
   });
 });
+
+describe("a return outside any function", () => {
+  it("does not stop the file being analysed", () => {
+    const code = `${PRELUDE}
+app.get("/", (req) => exec(req.query.x));
+async function main() {}
+if (R) return main();
+`;
+    const result = analyze([f("a.js", code)]);
+    expect(result.findings).toHaveLength(1);
+    expect(result.skipped).toEqual([]);
+  });
+});
+
+describe("what the client said about an upload, held elsewhere", () => {
+  const FILE = "const file = req.file;\n";
+  const DROP = "function drop(file) { fs.unlinkSync(file.path); }";
+  reported([
+    [
+      "a property of another object",
+      "const o = { filename: req.file.originalname };\nfs.readFileSync(o.filename);",
+    ],
+    [
+      "a path built from the name",
+      `${FILE}const o = { path: "up/" + file.originalname };\nfs.readFileSync(o.path);`,
+    ],
+    ["a path handed to a helper", "drop({ path: req.body.p });", DROP],
+    [
+      "the name handed to a helper",
+      "read(req.file);",
+      "function read(file) { fs.readFileSync(file.originalname); }",
+    ],
+    [
+      "a name stored under filename",
+      `let filename;\n({ originalname: filename } = req.file);\nfs.readFileSync(filename);`,
+    ],
+  ]);
+  quiet([
+    ["a path read with brackets", `${FILE}fs.unlinkSync(file["path"]);`],
+    ["a path read by a helper", "drop(req.file);", DROP],
+    [
+      "a path returned by a helper",
+      "fs.unlinkSync(where(req.file));",
+      "function where(file) { return file.path; }",
+    ],
+    ["a program that starts itself", "spawn(process.argv[0], [process.argv[1]]);"],
+  ]);
+});

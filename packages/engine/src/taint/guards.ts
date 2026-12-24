@@ -4,7 +4,8 @@ import type { RuleId } from "../types.ts";
 
 export type GuardKind = "allowlist" | "regex" | "path-prefix" | "url-host" | "relative-url" | "proto-key";
 
-export type Fact = "leading-slash" | "not-double-slash" | "not-backslash" | "not-proto" | "not-constructor";
+export type Fact =
+  "leading-slash" | "not-double-slash" | "not-backslash" | "not-proto" | "not-constructor" | "server-part";
 
 /** Facts that together make a value safe for a rule, however far apart the checks are. */
 export const PROVEN_BY: [Fact[], RuleId][] = [

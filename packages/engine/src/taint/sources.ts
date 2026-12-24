@@ -20,6 +20,15 @@ const REQUEST_PARTS = new Set([
 const REQUEST_READERS = new Set(["get", "header", "param"]);
 /** What the upload library decides about a file, as opposed to what the client sent. */
 export const SERVER_CHOSEN = new Set(["path", "destination", "filename", "size"]);
+export const CLIENT_CHOSEN = new Set([
+  "originalname",
+  "name",
+  "mimetype",
+  "buffer",
+  "data",
+  "fieldname",
+  "encoding",
+]);
 // The page's own origin, host and protocol are not chosen by an attacker.
 const GLOBALS =
   /^global:(?:(?:document\.)?location(?!\.(?:origin|host|hostname|protocol|port)(?:\.|$))(?:\.|$)|(?:document\.(?:URL|cookie|documentURI|referrer)|process\.argv)(?:\.|$))/;
@@ -122,7 +131,9 @@ export function createSources(project: Project, origins: Origins) {
     const confidence = REQUEST_PARTS.has(part) ? requestConfidence(request) : undefined;
     if (!confidence) return undefined;
     if (part !== "file" && part !== "files") return { confidence };
-    return parts.length > 1 && SERVER_CHOSEN.has(parts.at(-1)!) ? undefined : { confidence, upload: true };
+    const leaf = parts.length > 1 ? parts.at(-1)! : "";
+    if (SERVER_CHOSEN.has(leaf)) return undefined;
+    return CLIENT_CHOSEN.has(leaf) ? { confidence } : { confidence, upload: true };
   }
 
   /** The source an expression reads from, if it is one. */
