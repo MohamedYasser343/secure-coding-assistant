@@ -33,25 +33,25 @@ true finding outside the list is judged during triage instead.
 
 Decided before any tool output existed.
 
-| Where | Why it is not an entry |
-|---|---|
-| dvws-node `users.js:84` | username reflected as `text/plain` |
-| dvws-node `passgen.js:10` | `Math.random` only when the browser has no `crypto`, which does not happen |
-| dvws-node `users.js:406`, `soap/user-service.js:78` | parser error text; not shown that it repeats input |
-| dvws-node `notes/+page.svelte:147`, `admin/+page.svelte:105` | fixed or server-chosen messages |
-| juice-shop `fileServer.ts`, `keyServer.ts`, `logfileServer.ts` | names with `/` are refused |
-| juice-shop `vulnCodeFixes.ts`, `vulnCodeSnippet.ts` | the key must match a known challenge first |
-| juice-shop `captcha.ts:22` | `eval` of an expression the server built |
-| juice-shop `score-board.component.ts:103`, `data-export.component.ts:58` | server-generated content |
-| juice-shop `login.component.ts:69` | OAuth client id, public by design |
-| juice-shop `ftp/incident-support.kdbx` | encrypted password database |
-| juice-shop `codefixes/` | copies of code for the coding challenges; not run |
-| nodejs-goof `utils.js` random id | not used |
-| openuserjs `groupSelector.html:5` | group names have `<`, `>`, quotes and slashes removed |
-| openuserjs `routes.js:99,345` | the command takes only the client address |
-| openuserjs `app.js:342` | redirect uses the request's own host |
-| openuserjs `user.js:133-270` | redirect target keeps the checked origin |
-| openuserjs `@homepageURL`, `@downloadURL`, `@supportURL` (http) | URL check rejects characters that would be encoded |
+| Where                                                                    | Why it is not an entry                                                     |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| dvws-node `users.js:84`                                                  | username reflected as `text/plain`                                         |
+| dvws-node `passgen.js:10`                                                | `Math.random` only when the browser has no `crypto`, which does not happen |
+| dvws-node `users.js:406`, `soap/user-service.js:78`                      | parser error text; not shown that it repeats input                         |
+| dvws-node `notes/+page.svelte:147`, `admin/+page.svelte:105`             | fixed or server-chosen messages                                            |
+| juice-shop `fileServer.ts`, `keyServer.ts`, `logfileServer.ts`           | names with `/` are refused                                                 |
+| juice-shop `vulnCodeFixes.ts`, `vulnCodeSnippet.ts`                      | the key must match a known challenge first                                 |
+| juice-shop `captcha.ts:22`                                               | `eval` of an expression the server built                                   |
+| juice-shop `score-board.component.ts:103`, `data-export.component.ts:58` | server-generated content                                                   |
+| juice-shop `login.component.ts:69`                                       | OAuth client id, public by design                                          |
+| juice-shop `ftp/incident-support.kdbx`                                   | encrypted password database                                                |
+| juice-shop `codefixes/`                                                  | copies of code for the coding challenges; not run                          |
+| nodejs-goof `utils.js` random id                                         | not used                                                                   |
+| openuserjs `groupSelector.html:5`                                        | group names have `<`, `>`, quotes and slashes removed                      |
+| openuserjs `routes.js:99,345`                                            | the command takes only the client address                                  |
+| openuserjs `app.js:342`                                                  | redirect uses the request's own host                                       |
+| openuserjs `user.js:133-270`                                             | redirect target keeps the checked origin                                   |
+| openuserjs `@homepageURL`, `@downloadURL`, `@supportURL` (http)          | URL check rejects characters that would be encoded                         |
 
 ## Not for publication
 
