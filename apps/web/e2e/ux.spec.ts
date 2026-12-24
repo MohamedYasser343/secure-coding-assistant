@@ -120,8 +120,17 @@ test("filters say when they hide everything, and can be cleared", async ({ page 
   await expect(page.getByText("All findings are hidden by the filters.")).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(findings(page)).toHaveCount(1);
-  await page.getByLabel("Confidence").selectOption("high");
-  await expect(findings(page).or(page.getByText("All findings are hidden"))).toBeVisible();
+});
+
+test("the confidence filter hides what is less certain", async ({ page }) => {
+  // an unknown call on the way lowers the confidence
+  await paste(page, "eval(unknown(location.hash));");
+  await expect(findings(page)).toContainText(["low confidence"]);
+  await page.getByLabel("Confidence").selectOption("medium");
+  await expect(page.getByText("All findings are hidden by the filters.")).toBeVisible();
+  await expect(findings(page)).toHaveCount(0);
+  await page.getByLabel("Confidence").selectOption("all");
+  await expect(findings(page)).toHaveCount(1);
 });
 
 test("a scan of no file says why", async ({ page }) => {
@@ -240,6 +249,14 @@ test("on a phone the header is small and nothing overflows", async ({ page }) =>
   expect((await page.locator("header").boundingBox())!.height).toBeLessThan(100);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await expect(page.getByRole("button", { name: "Scan", exact: true })).toBeVisible();
+  // a scan that does not end, so that Cancel is in the header too
+  await page.evaluate(() => {
+    Worker.prototype.postMessage = () => {};
+  });
+  await page.getByRole("button", { name: "Scan", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible();
+  expect((await page.locator("header").boundingBox())!.height).toBeLessThan(100);
+  await page.getByRole("button", { name: "Cancel" }).click();
   await page.getByText("Menu", { exact: true }).click();
   await expect(page.getByLabel("Language")).toBeVisible();
   await expect(page.getByRole("button", { name: "Apply the fixed version" })).toBeVisible();

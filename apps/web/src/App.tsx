@@ -385,12 +385,12 @@ export function App() {
       {project && (
         // kept while the start page shows, so that the editor keeps its models
         <Workspace
-          key="workspace"
           hidden={starting}
           project={project}
           results={results}
           seen={seen}
           outdated={Boolean(outdated)}
+          scanning={busy > 0}
           file={file}
           reveal={reveal}
           selected={selected}

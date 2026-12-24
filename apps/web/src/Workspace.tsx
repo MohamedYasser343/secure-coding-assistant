@@ -19,6 +19,7 @@ interface Props {
   /** The contents the findings on screen were made from. */
   seen: Project["files"];
   outdated: boolean;
+  scanning: boolean;
   file: string | undefined;
   reveal: Reveal | undefined;
   selected: string | undefined;
@@ -84,6 +85,7 @@ export function Workspace(props: Props) {
             key={project.id}
             result={results.current}
             resolved={gone}
+            scanning={props.scanning}
             stale={results.stale}
             selected={selected}
             onSelect={props.onSelect}

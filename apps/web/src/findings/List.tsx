@@ -5,6 +5,7 @@ import { arrange, type Least, NO_FILTERS, nothingScanned, SEVERITIES } from "./v
 interface Props {
   result: ScanResult | undefined;
   resolved: Finding[];
+  scanning: boolean;
   stale: ReadonlySet<string>;
   selected: string | undefined;
   onSelect(finding: Finding): void;
@@ -34,9 +35,10 @@ function Item({
   );
 }
 
-export function List({ result, resolved, stale, selected, onSelect }: Props) {
+export function List({ result, resolved, scanning, stale, selected, onSelect }: Props) {
   const [filters, setFilters] = useState(NO_FILTERS);
-  if (!result) return <p className="text-(--dim)">Press Scan to check the code.</p>;
+  if (!result)
+    return <p className="text-(--dim)">{scanning ? "Scanning…" : "Press Scan to check the code."}</p>;
 
   const types = [...new Map(result.findings.map((f) => [f.ruleId, f.title]))];
   const type = types.some(([id]) => id === filters.type) ? filters.type : "";
@@ -149,7 +151,7 @@ export function List({ result, resolved, stale, selected, onSelect }: Props) {
         </details>
       )}
       {result.skipped.length > 0 && (
-        <details open={result.findings.length === 0}>
+        <details open={!unchecked && result.findings.length === 0}>
           <summary className="cursor-pointer">Skipped files ({result.skipped.length})</summary>
           <ul aria-label="Skipped" className="text-xs text-(--dim)">
             {result.skipped.map((file) => (
