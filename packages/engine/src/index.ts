@@ -44,9 +44,12 @@ export function analyze(files: SourceFile[], options: AnalyzeOptions = {}): Scan
     }
   }
   const found = collector.findings();
+  const reported = focus === undefined ? found : found.filter((f) => f.file === focus);
+  const { unknownRules, ...sorted } = suppress(reported, project.sources);
+  skipped.push(...unknownRules);
   return {
     version: 1,
-    ...suppress(focus === undefined ? found : found.filter((f) => f.file === focus), project.sources),
+    ...sorted,
     skipped,
     scannedFiles,
     durationMs: Date.now() - started,

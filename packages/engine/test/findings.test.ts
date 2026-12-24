@@ -29,6 +29,80 @@ describe("suppression", () => {
   });
 });
 
+describe("reach of a suppression", () => {
+  const MARK = "// sca-ignore sql-injection: admin-only tool";
+  const reasons = (body: string) => scan(body).suppressed.map((x) => x.reason);
+
+  it.each([
+    ["a marker for another rule", `${MARK}\n// sca-ignore xss: no\n${SINK}`],
+    ["the rest of its reason", `${MARK}\n// which nobody else can open\n${SINK}`],
+    ["a block comment", `${MARK}\n/*\n * about the query\n */\n${SINK}`],
+  ])("passes over %s", (_name, body) => {
+    expect(reasons(body)).toEqual(["admin-only tool"]);
+  });
+
+  it.each([
+    ["past a blank line", `${MARK}\n// more\n\n${SINK}`],
+    ["past a line of code", `${MARK}\nconst a = 1;\n${SINK}`],
+    ["past code that follows a comment", `${MARK}\n/* a */ const a = 1;\n${SINK}`],
+    ["past code that a comment follows", `${MARK}\nconst a = 1; // a\n${SINK}`],
+    ["further than the line below a trailing marker", `const a = 1; ${MARK}\nconst b = 2;\n${SINK}`],
+  ])("does not reach %s", (_name, body) => {
+    expect(scan(body).findings).toHaveLength(1);
+  });
+
+  it("passes over stacked JSX comments, but not over an element", () => {
+    const view = (between: string) => {
+      const content = `export const A = () => (
+  <div>
+    {/* sca-ignore xss: trusted */}
+    ${between}
+    <p dangerouslySetInnerHTML={{ __html: location.hash }} />
+  </div>
+);
+`;
+      return analyze([f("a.tsx", content)]);
+    };
+    expect(view("{/* sca-ignore weak-crypto: no */}").suppressed).toHaveLength(1);
+    expect(view("<br />").findings).toHaveLength(1);
+  });
+});
+
+describe("a suppression of an unknown rule", () => {
+  const body = `/* about\n   sca-ignore SQL_Injection2: typo\n*/\n${SINK}`;
+
+  it("is listed as skipped, with its line, and the file still counts as scanned", () => {
+    const result = scan(body);
+    const line =
+      handler(body)
+        .content.split("\n")
+        .findIndex((l) => l.includes("sca-ignore")) + 1;
+    expect(result.skipped).toEqual([
+      { file: "app.ts", reason: `unknown rule in sca-ignore on line ${line}: SQL_Injection2` },
+    ]);
+    expect(result.scannedFiles).toEqual(["app.ts"]);
+    expect(result.findings).toHaveLength(1);
+  });
+
+  it("is listed once, whatever else the comment is near, and without a reason too", () => {
+    expect(scan(`// sca-ignore constructor:\n${SINK}`).skipped).toHaveLength(1);
+  });
+
+  it("is not listed for a known rule or inside a string", () => {
+    expect(scan(`// sca-ignore xss: fine\n${SINK}`).skipped).toEqual([]);
+    expect(scan(`const s = "// sca-ignore nope: x";\n${SINK}`).skipped).toEqual([]);
+  });
+
+  it("is listed the same when another file is in focus", () => {
+    const files = [
+      f("a.ts", "// sca-ignore nope: x\nexport const a = 1;\n"),
+      f("b.ts", "eval(location.hash);\n"),
+    ];
+    expect(analyze(files, { focus: "b.ts" }).skipped).toEqual(analyze(files).skipped);
+    expect(analyze(files).skipped).toHaveLength(1);
+  });
+});
+
 describe("resolvedSince", () => {
   const before = scan(SINK);
   const resolved = (after: ReturnType<typeof analyze>) => resolvedSince(after, before).map((x) => x.ruleId);
