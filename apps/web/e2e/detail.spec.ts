@@ -8,7 +8,7 @@ test("the path steps of a cross-file finding open each file", async ({ page, con
   await scan(page);
   await page.getByRole("list", { name: "Findings" }).getByRole("button").first().click();
   const steps = page.getByRole("list", { name: "Path" }).getByRole("button");
-  const current = page.getByRole("list", { name: "Files" }).locator('[aria-current="true"]');
+  const current = page.getByRole("list", { name: "Files" }).locator('[aria-current="true"] [data-path]');
   for (const step of [steps.first(), steps.last()]) {
     await step.click();
     const file = (await step.locator("span").innerText()).split(":")[0]!;

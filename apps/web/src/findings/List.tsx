@@ -1,7 +1,6 @@
 import type { Finding, ScanResult, Severity } from "@sca/engine";
 import { useState } from "react";
-
-export const SEVERITIES: Severity[] = ["critical", "high", "medium", "low"];
+import { arrange, type Least, NO_FILTERS, nothingScanned, SEVERITIES } from "./view.ts";
 
 interface Props {
   result: ScanResult | undefined;
@@ -36,25 +35,19 @@ function Item({
 }
 
 export function List({ result, resolved, stale, selected, onSelect }: Props) {
-  const [hidden, setHidden] = useState<ReadonlySet<Severity>>(new Set());
-  const [type, setType] = useState("");
+  const [filters, setFilters] = useState(NO_FILTERS);
   if (!result) return <p className="text-(--dim)">Press Scan to check the code.</p>;
 
   const types = [...new Map(result.findings.map((f) => [f.ruleId, f.title]))];
-  const shownType = types.some(([id]) => id === type) ? type : "";
-  const shown = result.findings
-    .filter((f) => !hidden.has(f.severity) && (!shownType || f.ruleId === shownType))
-    .sort(
-      (a, b) =>
-        SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) ||
-        a.file.localeCompare(b.file) ||
-        a.line - b.line,
-    );
+  const type = types.some(([id]) => id === filters.type) ? filters.type : "";
+  const { hidden, confidence } = filters;
+  const shown = arrange(result.findings, { hidden, type, confidence });
   const toggle = (severity: Severity) => {
     const next = new Set(hidden);
     if (!next.delete(severity)) next.add(severity);
-    setHidden(next);
+    setFilters({ ...filters, hidden: next });
   };
+  const unchecked = nothingScanned(result);
   const item = { selected, onSelect };
 
   return (
@@ -75,7 +68,12 @@ export function List({ result, resolved, stale, selected, onSelect }: Props) {
               {severity} {result.findings.filter((f) => f.severity === severity).length}
             </button>
           ))}
-          <select aria-label="Type" value={shownType} onChange={(e) => setType(e.target.value)}>
+          <select
+            aria-label="Type"
+            className="max-w-full"
+            value={type}
+            onChange={(e) => setFilters({ ...filters, type: e.target.value })}
+          >
             <option value="">All types</option>
             {types.map(([id, title]) => (
               <option key={id} value={id}>
@@ -83,6 +81,23 @@ export function List({ result, resolved, stale, selected, onSelect }: Props) {
               </option>
             ))}
           </select>
+          <select
+            aria-label="Confidence"
+            value={confidence}
+            onChange={(e) => setFilters({ ...filters, confidence: e.target.value as Least })}
+          >
+            <option value="all">All confidence</option>
+            <option value="medium">Medium and high</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+      )}
+      {result.findings.length > 0 && shown.length === 0 && (
+        <div className="flex flex-col items-start gap-1">
+          <p className="m-0 text-(--dim)">All findings are hidden by the filters.</p>
+          <button type="button" className="button" onClick={() => setFilters(NO_FILTERS)}>
+            Clear filters
+          </button>
         </div>
       )}
       <ul aria-label="Findings">
@@ -95,7 +110,19 @@ export function List({ result, resolved, stale, selected, onSelect }: Props) {
           />
         ))}
       </ul>
-      {result.findings.length === 0 && (
+      {unchecked && (
+        <div className="text-(--dim)">
+          <p className="m-0">No file was scanned.</p>
+          <ul className="text-xs break-all">
+            {unchecked.reasons.slice(0, 5).map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+          {unchecked.reasons.length > 5 && <p className="m-0 text-xs">More under Skipped files.</p>}
+          {unchecked.language && <p className="m-0">Change Language to scan them.</p>}
+        </div>
+      )}
+      {!unchecked && result.findings.length === 0 && (
         <p className="text-(--dim)">
           No findings. Libraries are recognised by their import or require; a snippet without it gives no
           findings.

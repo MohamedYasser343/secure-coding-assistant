@@ -31,6 +31,7 @@ test("an exported report works as the baseline after a reload", async ({ page })
   // never scanned: exporting scans first
   await openMenu(page);
   const json = await save(page, "Export JSON");
+  await openMenu(page);
   const html = await save(page, "Export HTML");
   expect(html).toContain("SQL");
   expect(html).not.toContain("<script");

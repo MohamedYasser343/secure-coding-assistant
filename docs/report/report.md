@@ -101,11 +101,11 @@ Each rule has a text saying why the problem is dangerous, an example attack, the
 
 ## 7. Web application and command line
 
-The developer chooses a language (JavaScript, TypeScript or automatic), then uploads files, a folder or a zip, pastes code, or loads one of the built-in vulnerable examples.
+The developer chooses a language (JavaScript, TypeScript or automatic), then uploads files, a folder or a zip, pastes code, or loads one of the built-in vulnerable examples. Files, a folder or a zip can also be dropped on the page. Opening a project scans it. Picking more files adds them to the open project, while a folder or a zip replaces it. Edited code can be downloaded, and the app asks before discarding edits.
 
 ![The start page.](figures/start.png)
 
-A finding shows its severity, confidence, file and line, the steps from source to sink (each opens its file), why it is dangerous, an example attack and a secure replacement. Lists can be filtered by severity and type.
+A finding shows its severity, confidence, file and line, the steps from source to sink (each opens its file), why it is dangerous, an example attack and a secure replacement. Lists can be filtered by severity, confidence and type.
 
 ![A SQL injection whose input and query are in different files.](figures/finding.png)
 

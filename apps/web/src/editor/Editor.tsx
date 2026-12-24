@@ -79,7 +79,8 @@ export function Editor({ project, revision, files, file, findings, reveal, theme
     let model = monaco.editor.getModel(uriOf(project, file));
     if (!model) {
       const created = monaco.editor.createModel(content, languageOf(file), uriOf(project, file));
-      created.onDidChangeContent(() => changed.current(file, created.getValue()));
+      // a flush is the app writing the file in, not the user editing it
+      created.onDidChangeContent(({ isFlush }) => isFlush || changed.current(file, created.getValue()));
       model = created;
     }
     editor.current!.setModel(model);
