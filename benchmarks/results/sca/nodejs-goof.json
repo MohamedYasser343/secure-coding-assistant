@@ -1,0 +1,110 @@
+{
+  "tool": "sca",
+  "tag": "eval-v1",
+  "toolCommit": "3ca005e38a4de1b6f56086f33fbe94e794ca8772",
+  "project": "nodejs-goof",
+  "sha": "add14ba59e98240d9e00a235dd7d42cd61ae9912",
+  "durationMs": 312,
+  "scannedFiles": 10,
+  "skipped": [],
+  "suppressed": 0,
+  "findings": [
+    {
+      "ruleId": "hardcoded-secret",
+      "severity": "high",
+      "confidence": "high",
+      "file": "app.js",
+      "line": 43,
+      "path": [
+        {
+          "file": "app.js",
+          "line": 43
+        }
+      ]
+    },
+    {
+      "ruleId": "hardcoded-secret",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "app.js",
+      "line": 83,
+      "path": [
+        {
+          "file": "app.js",
+          "line": 83
+        }
+      ]
+    },
+    {
+      "ruleId": "open-redirect",
+      "severity": "medium",
+      "confidence": "medium",
+      "file": "routes/index.js",
+      "line": 74,
+      "path": [
+        {
+          "file": "routes/index.js",
+          "line": 54
+        },
+        {
+          "file": "routes/index.js",
+          "line": 57
+        },
+        {
+          "file": "routes/index.js",
+          "line": 67
+        },
+        {
+          "file": "routes/index.js",
+          "line": 74
+        }
+      ]
+    },
+    {
+      "ruleId": "command-injection",
+      "severity": "critical",
+      "confidence": "low",
+      "file": "routes/index.js",
+      "line": 174,
+      "path": [
+        {
+          "file": "routes/index.js",
+          "line": 168
+        },
+        {
+          "file": "routes/index.js",
+          "line": 171
+        },
+        {
+          "file": "routes/index.js",
+          "line": 174
+        }
+      ]
+    },
+    {
+      "ruleId": "weak-crypto",
+      "severity": "medium",
+      "confidence": "high",
+      "file": "routes/index.js",
+      "line": 330,
+      "path": [
+        {
+          "file": "routes/index.js",
+          "line": 330
+        }
+      ]
+    }
+  ],
+  "scanned": [
+    "app.js",
+    "entity/Users.js",
+    "mongoose-db.js",
+    "public/js/ga.js",
+    "routes/index.js",
+    "routes/users.js",
+    "service/adminService.js",
+    "tests/authentication.component.spec.js",
+    "typeorm-db.js",
+    "utils.js"
+  ]
+}

@@ -1,0 +1,689 @@
+{
+  "tool": "sca",
+  "tag": "eval-v1",
+  "toolCommit": "3ca005e38a4de1b6f56086f33fbe94e794ca8772",
+  "project": "dvws-node",
+  "sha": "4221c04f132960a0ccca4bf5aa5f3a9f53172778",
+  "durationMs": 549,
+  "scannedFiles": 72,
+  "skipped": [],
+  "suppressed": 0,
+  "findings": [
+    {
+      "ruleId": "hardcoded-secret",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "scripts/seed-database.js",
+      "line": 103,
+      "path": [
+        {
+          "file": "scripts/seed-database.js",
+          "line": 103
+        }
+      ]
+    },
+    {
+      "ruleId": "hardcoded-secret",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "scripts/seed-database.js",
+      "line": 127,
+      "path": [
+        {
+          "file": "scripts/seed-database.js",
+          "line": 127
+        }
+      ]
+    },
+    {
+      "ruleId": "prototype-pollution",
+      "severity": "high",
+      "confidence": "low",
+      "file": "src/controllers/files.js",
+      "line": 19,
+      "path": [
+        {
+          "file": "src/controllers/files.js",
+          "line": 50
+        },
+        {
+          "file": "src/controllers/files.js",
+          "line": 51
+        },
+        {
+          "file": "src/controllers/files.js",
+          "line": 15
+        },
+        {
+          "file": "src/controllers/files.js",
+          "line": 19
+        }
+      ]
+    },
+    {
+      "ruleId": "prototype-pollution",
+      "severity": "high",
+      "confidence": "low",
+      "file": "src/controllers/files.js",
+      "line": 51,
+      "path": [
+        {
+          "file": "src/controllers/files.js",
+          "line": 50
+        },
+        {
+          "file": "src/controllers/files.js",
+          "line": 51
+        }
+      ]
+    },
+    {
+      "ruleId": "path-traversal",
+      "severity": "high",
+      "confidence": "low",
+      "file": "src/controllers/files.js",
+      "line": 94,
+      "path": [
+        {
+          "file": "src/controllers/files.js",
+          "line": 91
+        },
+        {
+          "file": "src/controllers/files.js",
+          "line": 92
+        },
+        {
+          "file": "src/controllers/files.js",
+          "line": 93
+        },
+        {
+          "file": "src/controllers/files.js",
+          "line": 94
+        }
+      ]
+    },
+    {
+      "ruleId": "path-traversal",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "src/controllers/files.js",
+      "line": 94,
+      "path": [
+        {
+          "file": "src/controllers/files.js",
+          "line": 93
+        },
+        {
+          "file": "src/controllers/files.js",
+          "line": 94
+        }
+      ]
+    },
+    {
+      "ruleId": "path-traversal",
+      "severity": "high",
+      "confidence": "low",
+      "file": "src/controllers/files.js",
+      "line": 108,
+      "path": [
+        {
+          "file": "src/controllers/files.js",
+          "line": 101
+        },
+        {
+          "file": "src/controllers/files.js",
+          "line": 102
+        },
+        {
+          "file": "src/controllers/files.js",
+          "line": 105
+        },
+        {
+          "file": "src/controllers/files.js",
+          "line": 108
+        }
+      ]
+    },
+    {
+      "ruleId": "path-traversal",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "src/controllers/integrations.js",
+      "line": 66,
+      "path": [
+        {
+          "file": "src/controllers/integrations.js",
+          "line": 130
+        },
+        {
+          "file": "src/controllers/integrations.js",
+          "line": 134
+        },
+        {
+          "file": "src/controllers/integrations.js",
+          "line": 28
+        },
+        {
+          "file": "src/controllers/integrations.js",
+          "line": 58
+        },
+        {
+          "file": "src/controllers/integrations.js",
+          "line": 66
+        }
+      ]
+    },
+    {
+      "ruleId": "path-traversal",
+      "severity": "high",
+      "confidence": "medium",
+      "file": "src/controllers/integrations.js",
+      "line": 139,
+      "path": [
+        {
+          "file": "src/controllers/integrations.js",
+          "line": 130
+        },
+        {
+          "file": "src/controllers/integrations.js",
+          "line": 137
+        },
+        {
+          "file": "src/controllers/integrations.js",
+          "line": 139
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "low",
+      "file": "src/controllers/notes.js",
+      "line": 49,
+      "path": [
+        {
+          "file": "src/controllers/notes.js",
+          "line": 44
+        },
+        {
+          "file": "src/controllers/notes.js",
+          "line": 45
+        },
+        {
+          "file": "src/controllers/notes.js",
+          "line": 48
+        },
+        {
+          "file": "src/controllers/notes.js",
+          "line": 49
+        }
+      ]
+    },
+    {
+      "ruleId": "command-injection",
+      "severity": "critical",
+      "confidence": "medium",
+      "file": "src/controllers/notes.js",
+      "line": 69,
+      "path": [
+        {
+          "file": "src/controllers/notes.js",
+          "line": 69
+        },
+        {
+          "file": "src/controllers/notes.js",
+          "line": 69
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "low",
+      "file": "src/controllers/notes.js",
+      "line": 95,
+      "path": [
+        {
+          "file": "src/controllers/notes.js",
+          "line": 79
+        },
+        {
+          "file": "src/controllers/notes.js",
+          "line": 80
+        },
+        {
+          "file": "src/controllers/notes.js",
+          "line": 89
+        },
+        {
+          "file": "src/controllers/notes.js",
+          "line": 95
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "low",
+      "file": "src/controllers/notes.js",
+      "line": 167,
+      "path": [
+        {
+          "file": "src/controllers/notes.js",
+          "line": 161
+        },
+        {
+          "file": "src/controllers/notes.js",
+          "line": 164
+        },
+        {
+          "file": "src/controllers/notes.js",
+          "line": 166
+        },
+        {
+          "file": "src/controllers/notes.js",
+          "line": 167
+        }
+      ]
+    },
+    {
+      "ruleId": "sql-injection",
+      "severity": "critical",
+      "confidence": "low",
+      "file": "src/controllers/passphrase.js",
+      "line": 45,
+      "path": [
+        {
+          "file": "src/controllers/passphrase.js",
+          "line": 38
+        },
+        {
+          "file": "src/controllers/passphrase.js",
+          "line": 39
+        },
+        {
+          "file": "src/controllers/passphrase.js",
+          "line": 44
+        },
+        {
+          "file": "src/controllers/passphrase.js",
+          "line": 45
+        }
+      ]
+    },
+    {
+      "ruleId": "sql-injection",
+      "severity": "critical",
+      "confidence": "medium",
+      "file": "src/controllers/passphrase.js",
+      "line": 45,
+      "path": [
+        {
+          "file": "src/controllers/passphrase.js",
+          "line": 44
+        },
+        {
+          "file": "src/controllers/passphrase.js",
+          "line": 45
+        }
+      ]
+    },
+    {
+      "ruleId": "sql-injection",
+      "severity": "critical",
+      "confidence": "medium",
+      "file": "src/controllers/passphrase.js",
+      "line": 45,
+      "path": [
+        {
+          "file": "src/controllers/passphrase.js",
+          "line": 44
+        },
+        {
+          "file": "src/controllers/passphrase.js",
+          "line": 45
+        }
+      ]
+    },
+    {
+      "ruleId": "sql-injection",
+      "severity": "critical",
+      "confidence": "medium",
+      "file": "src/controllers/passphrase.js",
+      "line": 58,
+      "path": [
+        {
+          "file": "src/controllers/passphrase.js",
+          "line": 59
+        },
+        {
+          "file": "src/controllers/passphrase.js",
+          "line": 58
+        }
+      ]
+    },
+    {
+      "ruleId": "insecure-deserialization",
+      "severity": "critical",
+      "confidence": "low",
+      "file": "src/controllers/passphrase.js",
+      "line": 96,
+      "path": [
+        {
+          "file": "src/controllers/passphrase.js",
+          "line": 95
+        },
+        {
+          "file": "src/controllers/passphrase.js",
+          "line": 96
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "low",
+      "file": "src/controllers/users.js",
+      "line": 126,
+      "path": [
+        {
+          "file": "src/controllers/users.js",
+          "line": 111
+        },
+        {
+          "file": "src/controllers/users.js",
+          "line": 120
+        },
+        {
+          "file": "src/controllers/users.js",
+          "line": 125
+        },
+        {
+          "file": "src/controllers/users.js",
+          "line": 126
+        }
+      ]
+    },
+    {
+      "ruleId": "xss",
+      "severity": "high",
+      "confidence": "low",
+      "file": "src/controllers/users.js",
+      "line": 131,
+      "path": [
+        {
+          "file": "src/controllers/users.js",
+          "line": 111
+        },
+        {
+          "file": "src/controllers/users.js",
+          "line": 120
+        },
+        {
+          "file": "src/controllers/users.js",
+          "line": 130
+        },
+        {
+          "file": "src/controllers/users.js",
+          "line": 131
+        }
+      ]
+    },
+    {
+      "ruleId": "open-redirect",
+      "severity": "medium",
+      "confidence": "medium",
+      "file": "src/controllers/users.js",
+      "line": 138,
+      "path": [
+        {
+          "file": "src/controllers/users.js",
+          "line": 138
+        },
+        {
+          "file": "src/controllers/users.js",
+          "line": 138
+        }
+      ]
+    },
+    {
+      "ruleId": "ssrf",
+      "severity": "high",
+      "confidence": "low",
+      "file": "src/middleware/auth.js",
+      "line": 13,
+      "path": [
+        {
+          "file": "src/middleware/auth.js",
+          "line": 39
+        },
+        {
+          "file": "src/middleware/auth.js",
+          "line": 47
+        },
+        {
+          "file": "src/middleware/auth.js",
+          "line": 6
+        },
+        {
+          "file": "src/middleware/auth.js",
+          "line": 7
+        },
+        {
+          "file": "src/middleware/auth.js",
+          "line": 11
+        },
+        {
+          "file": "src/middleware/auth.js",
+          "line": 13
+        }
+      ]
+    },
+    {
+      "ruleId": "path-traversal",
+      "severity": "high",
+      "confidence": "low",
+      "file": "src/middleware/auth.js",
+      "line": 28,
+      "path": [
+        {
+          "file": "src/middleware/auth.js",
+          "line": 39
+        },
+        {
+          "file": "src/middleware/auth.js",
+          "line": 47
+        },
+        {
+          "file": "src/middleware/auth.js",
+          "line": 6
+        },
+        {
+          "file": "src/middleware/auth.js",
+          "line": 7
+        },
+        {
+          "file": "src/middleware/auth.js",
+          "line": 27
+        },
+        {
+          "file": "src/middleware/auth.js",
+          "line": 28
+        }
+      ]
+    },
+    {
+      "ruleId": "code-injection",
+      "severity": "critical",
+      "confidence": "medium",
+      "file": "src/routes/notes.js",
+      "line": 25,
+      "path": [
+        {
+          "file": "src/routes/notes.js",
+          "line": 22
+        },
+        {
+          "file": "src/routes/notes.js",
+          "line": 25
+        }
+      ]
+    },
+    {
+      "ruleId": "path-traversal",
+      "severity": "high",
+      "confidence": "low",
+      "file": "src/utils/vulnerable-xml.js",
+      "line": 64,
+      "path": [
+        {
+          "file": "src/controllers/notes.js",
+          "line": 204
+        },
+        {
+          "file": "src/controllers/notes.js",
+          "line": 219
+        },
+        {
+          "file": "src/utils/vulnerable-xml.js",
+          "line": 7
+        },
+        {
+          "file": "src/utils/vulnerable-xml.js",
+          "line": 35
+        },
+        {
+          "file": "src/utils/vulnerable-xml.js",
+          "line": 38
+        },
+        {
+          "file": "src/utils/vulnerable-xml.js",
+          "line": 57
+        },
+        {
+          "file": "src/utils/vulnerable-xml.js",
+          "line": 62
+        },
+        {
+          "file": "src/utils/vulnerable-xml.js",
+          "line": 64
+        }
+      ]
+    },
+    {
+      "ruleId": "path-traversal",
+      "severity": "high",
+      "confidence": "low",
+      "file": "src/utils/vulnerable-xml.js",
+      "line": 64,
+      "path": [
+        {
+          "file": "src/services/soap/user-service.js",
+          "line": 36
+        },
+        {
+          "file": "src/services/soap/user-service.js",
+          "line": 36
+        },
+        {
+          "file": "src/utils/vulnerable-xml.js",
+          "line": 7
+        },
+        {
+          "file": "src/utils/vulnerable-xml.js",
+          "line": 35
+        },
+        {
+          "file": "src/utils/vulnerable-xml.js",
+          "line": 38
+        },
+        {
+          "file": "src/utils/vulnerable-xml.js",
+          "line": 57
+        },
+        {
+          "file": "src/utils/vulnerable-xml.js",
+          "line": 62
+        },
+        {
+          "file": "src/utils/vulnerable-xml.js",
+          "line": 64
+        }
+      ]
+    }
+  ],
+  "scanned": [
+    "docs/openapi/swagger-source.js",
+    "frontend/postcss.config.js",
+    "frontend/src/lib/api/client.ts",
+    "frontend/src/lib/index.ts",
+    "frontend/src/lib/stores/auth.ts",
+    "frontend/src/lib/stores/notifications.ts",
+    "frontend/src/lib/types/index.ts",
+    "frontend/src/lib/utils/errorHandler.ts",
+    "frontend/src/lib/utils/passgen.js",
+    "frontend/src/routes/(app)/+layout.ts",
+    "frontend/src/routes/+layout.ts",
+    "frontend/tailwind.config.js",
+    "frontend/vite.config.ts",
+    "scripts/generate-openapi.js",
+    "scripts/seed-database.js",
+    "scripts/solve-promotion-timing.js",
+    "src/controllers/files.js",
+    "src/controllers/integrations.js",
+    "src/controllers/notes.js",
+    "src/controllers/passphrase.js",
+    "src/controllers/support-tickets.js",
+    "src/controllers/users.js",
+    "src/graphql/schema.js",
+    "src/middleware/auth.js",
+    "src/middleware/rate-limiter.js",
+    "src/models/activity-event.js",
+    "src/models/auto-increment.js",
+    "src/models/db.js",
+    "src/models/note.js",
+    "src/models/notification.js",
+    "src/models/passphrase.js",
+    "src/models/resource-store-order.js",
+    "src/models/resource-store-promotion.js",
+    "src/models/resource-store-wallet.js",
+    "src/models/support-ticket.js",
+    "src/models/user.js",
+    "src/routes/files.js",
+    "src/routes/index.js",
+    "src/routes/integrations.js",
+    "src/routes/notes.js",
+    "src/routes/passphrase.js",
+    "src/routes/resource-store.js",
+    "src/routes/support-tickets.js",
+    "src/routes/users.js",
+    "src/server.js",
+    "src/services/account-directory.js",
+    "src/services/activity-events.js",
+    "src/services/monthly-report-cache.js",
+    "src/services/notifications.js",
+    "src/services/operational-config.js",
+    "src/services/soap/user-service.js",
+    "src/services/uuid-v1.js",
+    "src/services/websocket-notifications.js",
+    "src/services/xml-rpc/server.js",
+    "src/utils/vulnerable-xml.js",
+    "test/api-protocol-vulnerabilities.test.js",
+    "test/browser-challenges.test.js",
+    "test/capital-challenges.test.js",
+    "test/dvws.test.js",
+    "test/graphql-batch-rate-limit.test.js",
+    "test/helpers/base-url.js",
+    "test/inspired-challenges.test.js",
+    "test/jwt-key-lab.test.js",
+    "test/openapi.test.js",
+    "test/pp.test.js",
+    "test/promotion-timing.test.js",
+    "test/resource-store.test.js",
+    "test/support-tickets.test.js",
+    "test/vulnerabilities.test.js",
+    "test/xml-profile-export.test.js",
+    "test/xpath-promotion.test.js",
+    "test/xxe-parser.test.js"
+  ]
+}
