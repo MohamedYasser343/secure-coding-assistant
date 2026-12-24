@@ -83,6 +83,30 @@ interface Frame {
   exits: { answer: ts.Expression | undefined; state: State }[];
 }
 
+const isAsync = (fn: ts.Node) =>
+  ts.canHaveModifiers(fn) &&
+  !!ts.getModifiers(fn)?.some((modifier) => modifier.kind === ts.SyntaxKind.AsyncKeyword);
+
+/**
+ * Whether what `fn` proves has been proven where `call` stands. An async function has only
+ * started until it is awaited, here or by the caller of the async function that returns it.
+ */
+function settled(fn: ts.Node, call: ts.Node): boolean {
+  if (!isAsync(fn)) return true;
+  let node = call;
+  while (
+    ts.isParenthesizedExpression(node.parent) ||
+    ts.isAsExpression(node.parent) ||
+    ts.isNonNullExpression(node.parent) ||
+    ts.isSatisfiesExpression(node.parent)
+  )
+    node = node.parent;
+  const { parent } = node;
+  if (ts.isAwaitExpression(parent)) return true;
+  if (ts.isArrowFunction(parent)) return parent.body === node && isAsync(parent);
+  return ts.isReturnStatement(parent) && isAsync(ts.findAncestor(parent, ts.isFunctionLike)!);
+}
+
 export function createInterpreter(context: Context) {
   const { origins, limits } = context;
 
@@ -503,6 +527,8 @@ export function createInterpreter(context: Context) {
   function filtered(callback: ts.Expression, receiver: Flow[]): Flow[] {
     const value = unwrap(callback);
     if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) {
+      // a promise is truthy, so an async predicate keeps everything
+      if (isAsync(value)) return receiver;
       const [parameter] = value.parameters;
       const only = ts.isBlock(value.body) ? value.body.statements : undefined;
       const test = !ts.isBlock(value.body)
@@ -522,7 +548,7 @@ export function createInterpreter(context: Context) {
     const fn = localFunction(value);
     const proven = (fn && summarize(fn))?.guards.filter((guard) => guard.param === 0) ?? [];
     const rules = proven.flatMap((guard) => guard.rules);
-    if (!rules.length) return receiver;
+    if (!rules.length || isAsync(fn!)) return receiver;
     return receiver.map((flow) => ({ ...flow, cleared: new Set([...flow.cleared, ...rules]) }));
   }
 
@@ -543,13 +569,13 @@ export function createInterpreter(context: Context) {
       return receiver.map((flow) => ({ ...flow, cleared: new Set([...flow.cleared, ...escapes]) }));
     const fn = localFunction(callback);
     const summary = fn && summarize(fn);
-    if (summary) return applySummary(summary, node, given, []);
+    if (summary) return applySummary(summary, fn!, node, given, []);
     return degrade(receiver, "low");
   }
 
   context.helperGuard = (node): GuardEffect => {
     const fn = localFunction(node.expression);
-    const summary = fn && summarize(fn);
+    const summary = fn && settled(fn, node) ? summarize(fn) : undefined;
     const whenTrue = (summary?.guards ?? []).flatMap(({ param, rules }): Clear[] => {
       const target = node.arguments[param];
       return target ? [{ target, rules }] : [];
@@ -558,7 +584,13 @@ export function createInterpreter(context: Context) {
   };
 
   /** Applies a callee's summary to the arguments of one call, and returns what comes back. */
-  function applySummary(summary: Summary, node: ts.Node, args: Flow[][], nodes: ts.Expression[]): Flow[] {
+  function applySummary(
+    summary: Summary,
+    fn: ts.FunctionLikeDeclaration,
+    node: ts.Node,
+    args: Flow[][],
+    nodes: ts.Expression[],
+  ): Flow[] {
     for (const sink of summary.sinks) {
       // `put(k, "fixed")` settles it; anything less certain keeps the finding
       const written = sink.also?.every((other) => {
@@ -583,7 +615,7 @@ export function createInterpreter(context: Context) {
     }
     // `assertAllowed(x);` proves something by returning at all
     clear(
-      summary.guards.flatMap(({ param, rules, holdsWhen }): Clear[] => {
+      (settled(fn, node) ? summary.guards : []).flatMap(({ param, rules, holdsWhen }): Clear[] => {
         const target = nodes[param];
         return target && holdsWhen === "no-throw" ? [{ target, rules }] : [];
       }),
@@ -654,7 +686,7 @@ export function createInterpreter(context: Context) {
     const local = ts.isCallExpression(node) ? localFunction(callee) : localConstructor(callee);
     const summary = local && summarize(local);
     if (summary) {
-      const result = applySummary(summary, node, args, nodes);
+      const result = applySummary(summary, local!, node, args, nodes);
       // an instance keeps whatever it was built from
       return ts.isNewExpression(node) ? degrade(union(...args), "low") : result;
     }
