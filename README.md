@@ -10,6 +10,9 @@ pnpm install
 pnpm build
 ```
 
+An explanation of the internals in Arabic is in
+[docs/explainer/project-explained-ar.pdf](docs/explainer/project-explained-ar.pdf).
+
 ## Command line
 
 ```sh
