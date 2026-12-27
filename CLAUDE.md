@@ -132,6 +132,12 @@ node docs/report/build.ts    # report.docx and report.pdf; needs LibreOffice (so
 node docs/slides/build.ts    # presentation.pptx; needs zip
 ```
 
+`docs/explainer/` is an Arabic explanation of the internals. It is written by hand against the code, so a change it describes needs `explainer.html` updated and the PDF printed again:
+
+```sh
+google-chrome --headless --no-pdf-header-footer --print-to-pdf=docs/explainer/project-explained-ar.pdf docs/explainer/explainer.html
+```
+
 The images in `docs/report/figures/` come from `node apps/web/scripts/figures.ts`, after `pnpm build`.
 
 Evaluation figures in `report.md` are written as `{{table:name}}` or `{{cell:table:row:column}}`, filled from `benchmarks/results`. A percentage or `3/4`-style count typed by hand stops the build.

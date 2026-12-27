@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Secure Coding Assistant: الشرح الداخلي</title>
+<style>
+@page { size: A4; margin: 16mm 15mm 18mm; @bottom-center { content: counter(page); font: 9pt "Noto Sans Arabic", sans-serif; color: #64748b; } }
+@page :first { @bottom-center { content: none; } }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font: 11pt/1.75 "Noto Sans Arabic", "DejaVu Sans", sans-serif; color: #17202a; }
+h1 { font-size: 26pt; margin: 0 0 4mm; line-height: 1.4; }
+h2 { font-size: 16pt; margin: 8mm 0 3mm; padding-bottom: 1.5mm; border-bottom: 2.5px solid #1d4ed8; color: #1e3a8a; break-after: avoid; }
+h3 { font-size: 12.5pt; margin: 5mm 0 1.5mm; color: #1d4ed8; break-after: avoid; }
+p { margin: 0 0 2.5mm; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 3mm; padding-inline-start: 6mm; }
+li { margin-bottom: 1mm; }
+code { direction: ltr; unicode-bidi: isolate; font: 0.86em "DejaVu Sans Mono", monospace; background: #eef2f7; border-radius: 3px; padding: 0 3px; }
+pre { direction: ltr; unicode-bidi: isolate; text-align: left; font: 8.6pt/1.55 "DejaVu Sans Mono", monospace; background: #0f172a; color: #e2e8f0; border-radius: 6px; padding: 3mm 4mm; margin: 1.5mm 0 3.5mm; white-space: pre-wrap; break-inside: avoid; }
+pre span[dir="rtl"] { font-family: "Noto Sans Arabic", sans-serif; }
+pre code { background: none; padding: 0; font-size: 1em; }
+.en { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.file { font-size: 9pt; color: #64748b; margin: -1mm 0 2mm; }
+.idea { background: #eff6ff; border-inline-start: 4px solid #1d4ed8; border-radius: 4px; padding: 2.5mm 4mm; margin: 0 0 3.5mm; break-inside: avoid; }
+.warn { background: #fff7ed; border-inline-start: 4px solid #ea580c; border-radius: 4px; padding: 2.5mm 4mm; margin: 0 0 3.5mm; break-inside: avoid; }
+table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 9.6pt; line-height: 1.6; }
+th, td { border: 1px solid #cbd5e1; padding: 1.3mm 2.5mm; text-align: start; vertical-align: top; }
+th { background: #e2e8f0; }
+tr { break-inside: avoid; }
+table.tight { font-size: 8.8pt; line-height: 1.45; } table.tight td, table.tight th { padding: .8mm 2mm; }
+thead { display: table-header-group; }
+td.n { direction: ltr; text-align: center; white-space: nowrap; }
+.flow { margin: 2mm 0 4mm; break-inside: avoid; }
+.box { border: 1.5px solid #1d4ed8; background: #f8fafc; border-radius: 6px; padding: 1.8mm 4mm; text-align: center; }
+.box b { color: #1e3a8a; }
+.box small { display: block; color: #475569; font-size: 9pt; line-height: 1.6; }
+.down { text-align: center; color: #1d4ed8; font-size: 12pt; line-height: 1.2; margin: 0.5mm 0; }
+.two { display: flex; gap: 4mm; } .two > * { flex: 1; min-width: 0; }
+.cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; break-after: page; }
+.cover .sub { font-size: 14pt; color: #475569; }
+.cover .names { margin-top: 14mm; font-size: 11pt; }
+.toc { columns: 2; column-gap: 8mm; margin-top: 14mm; font-size: 10.5pt; border-top: 1px solid #cbd5e1; padding-top: 4mm; }
+figure { margin: 3mm 0; break-inside: avoid; }
+figure img { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; }
+figcaption { font-size: 9pt; color: #64748b; text-align: center; }
+.page { break-before: page; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1><span class="en">Secure Coding Assistant</span></h1>
+  <div class="sub">شرح المشروع كله من جوّه، ببساطة</div>
+  <p class="sub">مشروع مادة <span class="en">CSC412 Software Security</span></p>
+  <div class="names">
+    <span class="en">Mohamed Yasser · Mai Emad · Ahmed Mohamed</span><br>
+    <span class="en">E-JUST</span><br>
+    <small>الشرح مكتوب بمساعدة AI (Claude) من قراءة الكود، على commit <code>ba2a17f</code>.</small>
+  </div>
+  <div class="toc">
+    1. المشروع بيعمل إيه<br>
+    2. الصورة الكبيرة<br>
+    3. المثال اللي هنمشي عليه<br>
+    4. رحلة الـ scan<br>
+    5. تحميل الملفات (virtual program)<br>
+    6. <span class="en">originOf</span>: الحاجة دي إيه؟<br>
+    7. الـ rules<br>
+    8. الـ taint analysis<br>
+    9. الـ sanitizers والـ guards<br>
+    10. الـ summaries: التتبع بين الملفات<br>
+    11. الـ confidence<br>
+    12. تجهيز النتيجة<br>
+    13. تطبيق الويب<br>
+    14. الـ CLI والتقارير<br>
+    15. حماية الأداة نفسها<br>
+    16. الاختبارات<br>
+    17. التقييم<br>
+    18. الحدود وقاموس المصطلحات
+  </div>
+</div>
+
+<h2>1. المشروع بيعمل إيه</h2>
+<div class="idea">أداة بتقرا كود JavaScript أو TypeScript <b>من غير ما تشغّله</b>، وتطلّع الثغرات الأمنية فيه، وتوريك البيانات وصلت للمكان الخطير إزاي، وتصلّحها إزاي. ده اسمه <b>static analysis</b>.</div>
+<ul>
+  <li>بتغطي <b>11 نوع ثغرة</b>.</li>
+  <li>ليها واجهتين: <b>web app</b> شغال كله جوه المتصفح، و<b>CLI</b> ينفع يوقّف الـ CI.</li>
+  <li>بتتبع البيانات بين الملفات، مش جوه function واحدة بس.</li>
+  <li>مش بتستخدم LLM في الكشف أو الشرح: نفس الكود يطلّع نفس النتيجة.</li>
+</ul>
+<p>ومش بتعمل: لغات تانية، فحص الـ dependencies نفسها، تشغيل الكود، أو تعديل الكود أوتوماتيك.</p>
+
+<h2>2. الصورة الكبيرة</h2>
+<p>المشروع <b>pnpm workspace</b> فيه مكتبتين وتطبيقين. كل الذكاء في الـ engine، والباقي بيقرا ملفات ويعرض نتيجة.</p>
+<div class="flow">
+  <div class="two">
+    <div class="box"><b><code>apps/web</code></b><small>React + Monaco editor<br>الـ engine شغال في Web Worker</small></div>
+    <div class="box"><b><code>apps/cli</code></b><small>Node<br>بيقرا فولدر من الجهاز</small></div>
+  </div>
+  <div class="down">▼</div>
+  <div class="box"><b><code>packages/report</code></b><small>يحوّل النتيجة لـ JSON أو صفحة HTML، ويتأكد من أي تقرير مستورد</small></div>
+  <div class="down">▼</div>
+  <div class="box"><b><code>packages/engine</code></b><small>ملفات تدخل، <code>ScanResult</code> يطلع. من غير أي DOM أو Node APIs</small></div>
+</div>
+<p class="file">الـ web والـ CLI بيستخدموا <code>report</code> و<code>engine</code>، والـ <code>report</code> بيعتمد على <code>engine</code>.</p>
+<p>علشان الـ engine مش معتمد على المتصفح ولا على Node، <b>نفس الكود بالظبط</b> بيشتغل في الاتنين، وفيه اختبار بيقارن إن النتيجتين متطابقين.</p>
+<table>
+<thead><tr><th>فولدر جوه <code>engine/src</code></th><th>مسؤوليته</th></tr></thead>
+<tr><td><code>index.ts</code></td><td>الدخلة: function واحدة اسمها <code>analyze</code></td></tr>
+<tr><td><code>project/</code></td><td>الـ virtual file system، والـ TypeScript program، وفهم الأسامي (<code>origin.ts</code>)</td></tr>
+<tr><td><code>taint/</code></td><td>الـ sources، تتبع البيانات، الـ guards، الـ summaries</td></tr>
+<tr><td><code>rules/</code></td><td>ملف لكل نوع ثغرة + <code>registry.ts</code></td></tr>
+<tr><td><code>findings/</code></td><td>تجميع النتايج، الـ fingerprint، الـ suppression، المقارنة</td></tr>
+</table>
+
+<h2>3. المثال اللي هنمشي عليه</h2>
+<p>ثلاث ملفات صغيرة (موجودة في <code>fixtures/sql-injection/cross-file/vulnerable</code>):</p>
+<p class="file"><code>routes/users.ts</code></p>
+<pre>import express from "express";
+import { findUser } from "../services/users";
+
+export const router = express.Router();
+
+router.get("/users", async (req, res) => {
+  res.json(await findUser(String(req.query.name)));      // input <span dir="rtl" style="unicode-bidi:isolate">من المستخدم</span>
+});</pre>
+<p class="file"><code>services/users.ts</code></p>
+<pre>import { run } from "../db";
+
+export function findUser(name: string) {
+  return run(`SELECT * FROM users WHERE name = '${name}'`);  // <span dir="rtl" style="unicode-bidi:isolate">لزق في الـ SQL</span>
+}</pre>
+<p class="file"><code>db.ts</code></p>
+<pre>import { Pool } from "pg";
+
+const pool = new Pool();
+
+export const run = (sql: string) => pool.query(sql);        // <span dir="rtl" style="unicode-bidi:isolate">المكان الخطير</pre></span>
+<p>مفيش ملف لوحده باين فيه المشكلة. ده خرج الـ CLI الحقيقي عليهم:</p>
+<pre>critical  sql-injection  db.ts:5:37  (high confidence)
+    routes/users.ts:7  req.query.name
+    routes/users.ts:7  findUser(String(req.query.name))
+    services/users.ts:3  name: string
+    services/users.ts:4  run(`SELECT * FROM users WHERE name = '${name}'`)
+    db.ts:5  sql: string
+    db.ts:5  pool.query(sql)
+    fix: Send the SQL text and the values separately with a parameterised query. ...
+
+1 finding(s), 3 file(s) scanned, 0 skipped</pre>
+<p>والنسخة المصلّحة بتبعت القيمة لوحدها، فبيطلع <b>0 findings</b>:</p>
+<pre>// db.ts
+export const run = (sql: string, values: unknown[]) => pool.query(sql, values);
+// services/users.ts
+return run("SELECT * FROM users WHERE name = $1", [name]);</pre>
+<figure>
+  <img src="../report/figures/finding.png" alt="">
+  <figcaption>نفس المثال في الـ web app: الـ path من الـ source للـ sink على اليمين</figcaption>
+</figure>
+
+<h2>4. رحلة الـ scan</h2>
+<p>الـ function <code>analyze(files, options)</code> بتاخد قايمة <code>{ path, content }</code> وترجّع <code>ScanResult</code>:</p>
+<div class="flow">
+  <div class="box"><b>① تحميل الملفات</b><small><code>project/virtual.ts</code>: فلترة + TypeScript program في الـ memory</small></div>
+  <div class="down">▼</div>
+  <div class="box"><b>② pattern scan على كل ملف</b><small><code>findings/patterns.ts</code>: الأسرار المكتوبة في الكود والتشفير الضعيف</small></div>
+  <div class="down">▼</div>
+  <div class="box"><b>③ taint analysis على كل ملف</b><small><code>taint/interpret.ts</code>: تتبع input المستخدم لحد الأماكن الخطيرة</small></div>
+  <div class="down">▼</div>
+  <div class="box"><b>④ تجميع وتنضيف</b><small><code>collector.ts</code>: منع التكرار وإخفاء الأسرار · <code>suppress.ts</code>: تعليقات <code>sca-ignore</code></small></div>
+  <div class="down">▼</div>
+  <div class="box"><b><code>ScanResult</code></b><small><code>findings, suppressed, skipped, scannedFiles, durationMs</code></small></div>
+</div>
+<div class="idea">قاعدة مهمة: ملف بايظ <b>ما بيوقّعش الـ scan</b>. لو ملف مش بيتقري أو التحليل وقع فيه، بيتحط في <code>skipped</code> مع السبب ونكمل.</div>
+
+<h2>5. تحميل الملفات (virtual program)</h2>
+<p>الأداة بتستخدم <b>TypeScript Compiler API</b> (version مثبّتة 6.0.3) علشان تاخد منه حاجتين: الـ <b>AST</b> (شجرة الكود) والـ <b>type checker</b> (علشان تعرف كل اسم متعرّف فين). كل ده في الـ memory من غير disk.</p>
+<p>قبل أو أثناء الـ parsing، ملفات بتتشال وتتسجل في <code>skipped</code>:</p>
+<table>
+<thead><tr><th>الحالة</th><th>التفصيلة</th></tr></thead>
+<tr><td>dependencies أو build output</td><td><code>node_modules</code>, <code>dist</code>, <code>build</code>, <code>out</code>, <code>coverage</code>, <code>.next</code></td></tr>
+<tr><td>كبير</td><td>أكتر من 1 MB للملف، أو أكتر من 3000 ملف كود</td></tr>
+<tr><td>binary أو minified</td><td>فيه byte صفر، أو اسمه <code>.min.js</code>، أو سطوره طويلة جدًا</td></tr>
+<tr><td>متعشّش زيادة</td><td>عمق الشجرة أكتر من 1000 (كان هيوقّع الـ stack)</td></tr>
+<tr><td>syntax error</td><td>الـ compiler مش عارف يقراه</td></tr>
+</table>
+<p>والـ imports النسبية والـ aliases بتاعة أقرب <code>tsconfig.json</code> أو <code>jsconfig.json</code> بتتحل، فالأداة تعرف إن <code>findUser</code> في ملف هي نفسها اللي متعرّفة في ملف تاني. الـ <code>package.json</code> بيتقري كداتا علشان نعرف version مكتبة زي <code>js-yaml</code>.</p>
+
+<h2>6. <span class="en">originOf</span>: الحاجة دي إيه؟</h2>
+<div class="idea">قبل ما نقول إن سطر خطير، لازم نعرف <code>pool.query</code> دي بتاعة مين. الـ function <code>originOf</code> في <code>project/origin.ts</code> بترجّع نص شكله <code class="en">module:chain</code>.</div>
+<pre>import { Pool } from "pg";
+const pool = new Pool();
+pool.query(sql)                 // originOf  ->  "pg:Pool.query"
+
+const { exec: run } = require("node:child_process");
+run(cmd)                        // originOf  ->  "child_process:exec"
+
+eval(x)                         // originOf  ->  "global:eval"</pre>
+<p>بتمشي ورا الـ <code>import</code> و<code>require</code> والـ destructuring والـ re-exports، وبتفهم الـ classes، والـ factory functions، و<code>util.promisify</code>. وبتشيل <code>node:</code> وتعتبر <code>fs/promises</code> هي <code>fs</code>.</p>
+<p>ده مهم لأن <code>node_modules</code> <b>مش موجودة</b>: الأداة تعرف المكتبة من <b>اسم الـ import</b> بس. ولو عندك function اسمها <code>exec</code> من كتابتك، مش هتتلخبط مع بتاعة <code>child_process</code>.</p>
+
+<h2>7. الـ rules</h2>
+<p>كل rule عبارة عن <b>object</b> بيوصف الثغرة، مش كود تحليل خاص بيها. وهي نوعين:</p>
+<ul>
+  <li><b>taint</b> (9 rules): قايمة <b>sinks</b> (أماكن خطيرة) + <b>sanitizers</b> (حاجات بتنضّف).</li>
+  <li><b>pattern</b> (2 rules): function بتبص على السطر نفسه من غير تتبع.</li>
+</ul>
+<pre>export const sqlInjection: Rule = {
+  id: "sql-injection",
+  owasp: "A05:2025 Injection",
+  detect: { kind: "taint",
+    sinks: [ { kind: "call", callee: "pg:Pool.query", args: [0], cwe: 89,
+               severity: "critical" }, /* ... */ ],
+    sanitizers: [] },
+  explain: { why, attack, fix, secureExample },   // <span dir="rtl" style="unicode-bidi:isolate">نفس النص في الـ CLI والويب والتقرير</span>
+};</pre>
+<p><code>args: [0]</code> معناها إن <b>أول argument بس</b> خطير. علشان كده النسخة المصلّحة (القيمة في الـ argument التاني) ما بتطلّعش حاجة.</p>
+<p>أشكال الـ sink أربعة: <code>call</code> (نداء function)، <code>property-write</code> (زي <code>el.innerHTML = x</code>)، <code>jsx-attribute</code> (زي <code>dangerouslySetInnerHTML</code>)، و<code>computed-write</code> (زي <code>obj[a][b] = x</code>). وممكن الـ sink يكون عليه شرط <code>when</code>.</p>
+<table class="tight">
+<thead><tr><th>الثغرة</th><th>CWE</th><th>الخطورة</th><th>بتدوّر على إيه</th></tr></thead>
+<tr><td><span class="en">SQL Injection</span></td><td class="n">89</td><td>critical</td><td>raw queries في <code>pg</code>, <code>mysql</code>, <code>mysql2</code>, <code>sequelize</code>, <code>prisma</code>, <code>knex</code></td></tr>
+<tr><td><span class="en">Command Injection</span></td><td class="n">78</td><td>critical</td><td><code>exec</code>، و<code>spawn</code>/<code>execFile</code> لما يبقى فيه shell أو الـ input هو اسم البرنامج</td></tr>
+<tr><td><span class="en">Code Injection</span></td><td class="n">94</td><td>critical</td><td><code>eval</code>, <code>Function</code>, <code>vm</code>, و<code>setTimeout</code> بنص</td></tr>
+<tr><td><span class="en">Insecure Deserialization</span></td><td class="n">502</td><td>critical</td><td><code>node-serialize</code>، و<code>js-yaml</code> <code>load</code> قبل version 4</td></tr>
+<tr><td><span class="en">XSS</span></td><td class="n">79</td><td>high</td><td><code>innerHTML</code>, <code>document.write</code>, React, Angular, <code>res.send</code> بـ HTML</td></tr>
+<tr><td><span class="en">Path Traversal</span></td><td class="n">22</td><td>high</td><td><code>fs.*</code>, <code>res.sendFile</code>, <code>res.download</code></td></tr>
+<tr><td><span class="en">SSRF</span></td><td class="n">918</td><td>high</td><td><code>fetch</code>, <code>axios</code>, <code>got</code>, <code>http.request</code> لما الـ input يختار الـ host</td></tr>
+<tr><td><span class="en">Open Redirect</span></td><td class="n">601</td><td>medium</td><td><code>res.redirect</code>، وتغيير <code>location</code></td></tr>
+<tr><td><span class="en">Prototype Pollution</span></td><td class="n">1321</td><td>high</td><td>كتابة على key من الـ input، أو merge recursive من غير فحص</td></tr>
+<tr><td><span class="en">Hardcoded Secret</span> (pattern)</td><td class="n">798</td><td>high</td><td>صيغ مفاتيح معروفة، قيم تحت أسامي زي <code>password</code>، مفاتيح الـ JWT والـ session</td></tr>
+<tr><td><span class="en">Weak Cryptography</span> (pattern)</td><td class="n">327, 916, 338</td><td>medium</td><td>DES/RC4/ECB، hash سريع للباسوورد، <code>Math.random</code> لتوكن</td></tr>
+</table>
+
+<h2>8. الـ taint analysis (قلب المشروع)</h2>
+<div class="idea">تخيّل إن أي داتا من المستخدم عليها <b>صبغة</b>. بنمشي ورا الصبغة: لو وصلت لمكان خطير من غير ما تتغسل، دي ثغرة.<br><span class="en"><b>source → flow → sink</b></span></div>
+<h3>الـ sources: الصبغة بتبدأ منين</h3>
+<ul>
+  <li>Express: <code>req.body</code>, <code>query</code>, <code>params</code>, <code>headers</code>, <code>cookies</code>, <code>url</code>، والجزء اللي الـ client بيتحكم فيه من ملف مرفوع.</li>
+  <li>المتصفح: <code>location</code>, <code>document.cookie</code>, <code>referrer</code>، وداتا رسايل <code>message</code>.</li>
+  <li>Angular route parameters، و<code>process.argv</code>.</li>
+</ul>
+<h3>الـ State: إيه اللي مصبوغ دلوقتي</h3>
+<p>الـ interpreter بيمشي على الكود سطر سطر (من غير تشغيل)، وماسك <code>Map</code> من كل متغير للـ flows اللي فيه:</p>
+<pre>interface Flow {
+  source;       // <span dir="rtl" style="unicode-bidi:isolate">جاي منين: input خارجي، أو parameter رقم كذا</span>
+  cleared;      // <span dir="rtl" style="unicode-bidi:isolate">الـ rules اللي القيمة بقت آمنة ليها</span>
+  confidence;   // high | medium | low
+  steps;        // <span dir="rtl" style="unicode-bidi:isolate">الخطوات اللي هتتعرض كـ path</span>
+}
+type State = Map&lt;string, Flow[]&gt;;   // <span dir="rtl" style="unicode-bidi:isolate">المفتاح هو اسم المتغير أو الخاصية</pre></span>
+<pre>const a = req.query.x;          // a: <span dir="rtl" style="unicode-bidi:isolate">مصبوغ</span>
+const b = "id=" + a;            // b: <span dir="rtl" style="unicode-bidi:isolate">مصبوغ (الدمج بينقل الصبغة)</span>
+const n = Number(a);            // n: <span dir="rtl" style="unicode-bidi:isolate">نضيف (رقم مستحيل يشيل هجوم)</span>
+const t = mystery(a);           // t: <span dir="rtl" style="unicode-bidi:isolate">مصبوغ بس confidence = low</span>
+pool.query(b);                  // finding</pre>
+<h3>الفروع والـ loops</h3>
+<p>عند <code>if</code> بنمشي في الفرعين، كل واحد بنسخة من الـ State، وبعدين <b>نجمعهم</b> (join): لو المتغير مصبوغ في أي فرع، يفضل مصبوغ. والفرع اللي بيخرج (<code>return</code> أو <code>throw</code>) ما بيدخلش في الجمع.</p>
+<pre>let v = req.query.x;
+if (flag) v = "safe";
+use(v);                  // <span dir="rtl" style="unicode-bidi:isolate">لسه مصبوغ: فيه طريق ما عدّاش على التنضيف</pre></span>
+<p>الـ loop بيتلف عليه لحد ما الـ State تثبت، وبحد أقصى 5 لفّات. وكمان فيه معالجة لـ <code>switch</code> و<code>try/catch</code> و<code>break</code> و<code>continue</code> وcallbacks زي <code>map</code> و<code>filter</code> و<code>then</code>.</p>
+<div class="warn">حاجتين منفصلين: النتيجة اللي راجعة من sink معروف (زي نتيجة query) <b>مش بتورث</b> صبغة نص الـ query، وده بيقلل الإنذارات الكدّابة. وكمان الداتا اللي طالعة من database، أو راجعة من الـ server للمتصفح، <b>مش source</b> أصلًا، علشان كده بنفوّت الـ stored XSS.</div>
+
+<h2>9. الـ sanitizers والـ guards</h2>
+<p>في طريقتين القيمة تبقى آمنة، والاتنين بيضيفوا للـ flow علامة <code>cleared</code> <b>للـ rules اللي بيحموا منها فعلًا بس</b>.</p>
+<p>وعلشان كده <code>if (!ok) return</code> بيشتغل: الفرع اللي بيخرج مش داخل في الـ join، فاللي بيكمل هو القيمة المتأكدين منها بس.</p>
+<h3>الـ Sanitizer: function بتنضّف القيمة</h3>
+<pre>el.innerHTML = DOMPurify.sanitize(x);   // <span dir="rtl" style="unicode-bidi:isolate">آمن من XSS</span>
+exec(DOMPurify.sanitize(x));            // <span dir="rtl" style="unicode-bidi:isolate">لسه command injection!</span>
+fs.readFile(path.basename(x), cb);      // <span dir="rtl" style="unicode-bidi:isolate">آمن من path traversal</pre></span>
+<h3>الـ Guard: شرط بيقرر القيمة تعدّي ولا لأ</h3>
+<pre>const SORT = ["name", "date"];
+if (!SORT.includes(sort)) return res.status(400).end();
+pool.query(`SELECT * FROM t ORDER BY ${sort}`);   // <span dir="rtl" style="unicode-bidi:isolate">آمن: لازم تكون من القايمة</pre></span>
+<table>
+<thead><tr><th>نوع الـ guard</th><th>مثال</th></tr></thead>
+<tr><td>allowlist ثابتة</td><td><code>ALLOWED.includes(x)</code>، <code>x === "admin"</code>، <code>switch</code> على قيم مكتوبة</td></tr>
+<tr><td>فحص النوع</td><td><code>typeof x === "number"</code>، <code>Number.isInteger(x)</code></td></tr>
+<tr><td>regex صارم</td><td><code>/^[a-z0-9]+$/.test(x)</code></td></tr>
+<tr><td>path prefix</td><td><code>path.resolve(...)</code> وبعدين <code>startsWith(ROOT + path.sep)</code></td></tr>
+<tr><td>فحص host</td><td><code>HOSTS.includes(new URL(x).hostname)</code></td></tr>
+<tr><td>مفاتيح خطيرة</td><td>رفض <code>__proto__</code> و<code>constructor</code></td></tr>
+<tr><td>helper function</td><td><code>if (!isValid(x)) return;</code> (الأداة بتبص جوه <code>isValid</code>)</td></tr>
+</table>
+<p>والأداة متشددة هنا عمدًا:</p>
+<ul>
+  <li>الـ regex لازم يبقى anchored بـ <code>^...$</code> وما يسمحش بأي حرف الهجوم محتاجه. مثلًا SQL محتاج quotes أو مسافة، وpath traversal محتاج <code>/</code>.</li>
+  <li>الـ allowlist لو بيتضاف عليها input وقت التشغيل، ما تتحسبش.</li>
+  <li>helper <code>async</code> من غير <code>await</code> ما يثبتش حاجة.</li>
+  <li>فحص متقسّم على أجزاء: (يبدأ بـ <code>/</code> ومش بـ <code>//</code> ومفيهوش <code>\</code>) لازم كل أجزاءه تتحقق.</li>
+</ul>
+
+<h2>10. الـ summaries: التتبع بين الملفات</h2>
+<div class="idea">بدل ما نعيد تحليل الـ function عند كل نداء، بنعمل لها <b>ملخص</b> مرة واحدة: لو دخلها حاجة مصبوغة، هيحصل إيه؟</div>
+<pre>interface Summary {
+  sinks;     // <span dir="rtl" style="unicode-bidi:isolate">أنهي parameter بيوصل لأنهي sink</span>
+  returns;   // <span dir="rtl" style="unicode-bidi:isolate">بترجّع إيه: input، أو parameter من بتوعها</span>
+  guards;    // <span dir="rtl" style="unicode-bidi:isolate">أنهي parameter بتتأكد منه</span>
+}</pre>
+<p>الأداة بتحط "صبغة وهمية" على كل parameter، وتمشي في جسم الـ function وتشوف وصلت فين. على المثال:</p>
+<div class="flow">
+  <div class="box"><b>ملخص <code>run</code></b><small><code class="en">param 0 → pool.query (db.ts:5)</code></small></div>
+  <div class="down">▼</div>
+  <div class="box"><b>ملخص <code>findUser</code></b><small>الـ <code>name</code> داخل template بيروح لـ <code>run</code>، يبقى: <code class="en">param 0 → same sink</code></small></div>
+  <div class="down">▼</div>
+  <div class="box"><b>في الـ route</b><small><code>req.query.name</code> (source حقيقي) داخل <code>findUser</code>، يبقى <b>finding</b> بالـ path كامل</small></div>
+</div>
+<ul>
+  <li>الملخص بيتحسب <b>عند الطلب</b> ويتخزن.</li>
+  <li>في حالة الـ recursion، الـ function بترد باللي معروف لحد دلوقتي، والحساب بيتعاد لحد ما يثبت (3 مرات بالكتير).</li>
+  <li>لو المسار عدّى 6 نداءات، الـ finding ما بيتشالش، بس الثقة بتبقى <code>low</code>.</li>
+</ul>
+
+<h2>11. الـ confidence: إحنا متأكدين قد إيه؟</h2>
+<table>
+<thead><tr><th>المستوى</th><th>امتى</th></tr></thead>
+<tr><td><b>high</b></td><td>source مؤكد: handler متسجل على route في Express، أو parameter نوعه <code>Request</code> من Express، أو <code>location</code> في المتصفح</td></tr>
+<tr><td><b>medium</b></td><td>افتراض: parameter اسمه <code>req</code> أو <code>request</code> بس</td></tr>
+<tr><td><b>low</b></td><td>الداتا عدّت على function مش شايفينها، أو المسار أعمق من 6، أو شرط <code>when</code> مش عارف يقرر</td></tr>
+</table>
+<p>الـ findings الـ <code>low</code> بتتعرض لكن <b>عمرها ما تفشّل الـ CLI</b>. وفي الـ pattern rules: المفتاح المعروف الصيغة <code>high</code>، والقيمة المخمّنة من اسمها <code>medium</code>.</p>
+
+<h2>12. تجهيز النتيجة</h2>
+<h3>منع التكرار (<code>collector.ts</code>)</h3>
+<p>لو نفس الـ rule وصل لنفس الـ sink من نفس الـ source بأكتر من طريق، بيتعرض مرة واحدة بأعلى confidence.</p>
+<h3>إخفاء الأسرار</h3>
+<p>أي secret بيتكشف بيتقص لأول 4 حروف + <code>****</code> في <b>كل مكان</b> في النتيجة، حتى جوه الـ path بتاع finding تاني.</p>
+<h3>الـ fingerprint: هوية الـ finding</h3>
+<pre>// FNV-1a 32-bit
+hash(rule + file + enclosing name + sink text + occurrence)</pre>
+<p><b>من غير رقم السطر</b> عمدًا: لو ضفت سطور فوق، الـ finding يفضل هو هو. وده اللي بيخلّي ميزة <b>resolved</b> تشتغل.</p>
+<h3>إمتى نقول finding اتصلّح؟ (<code>baseline.ts</code>)</h3>
+<p>لازم كله يتحقق: الـ fingerprint اختفى، وملفات الـ path كلها اتفحصت (مش محذوفة أو skipped)، ومش مجرد suppressed، ومفيش finding <b>جديد من نفس الـ rule في نفس الملف</b> (ممكن تكون نفس المشكلة اتكتبت بشكل تاني).</p>
+<h3>الـ suppression</h3>
+<pre>// sca-ignore sql-injection: <span dir="rtl" style="unicode-bidi:isolate">القيمة جاية من config داخلي</span>
+pool.query(sql);</pre>
+<p>لازم سبب، وإلا التعليق مالوش أي تأثير. بيغطي سطره وأول سطر كود بعده، والـ finding بيظهر في قايمة <code>suppressed</code> مش بيختفي.</p>
+
+<h2>13. تطبيق الويب</h2>
+<p>موقع static من غير أي server. "رفع الملفات" معناه إن المتصفح بيقراها محليًا: ملفات، فولدر، zip، لصق كود، أو مثال جاهز.</p>
+<div class="flow">
+  <div class="box"><b>UI thread</b><small><code>App.tsx</code> + Monaco: عرض وتعديل</small></div>
+  <div class="down">▲▼ <span style="font-size:9pt">postMessage</span></div>
+  <div class="box"><b>Web Worker</b><small><code>engine.worker.ts</code>: الـ compiler والـ engine هنا بس، فالشاشة ما تهنّجش</small></div>
+</div>
+<ul>
+  <li><b>job واحد في المرة</b> (<code>worker/client.ts</code>). و<code>analyze</code> ما ينفعش يتقاطع من النص، فالـ Cancel أو الـ timeout (120 ثانية) <b>بيقتلوا الـ worker</b> ويعملوا واحد جديد.</li>
+  <li>فك الـ zip ليه worker منفصل.</li>
+  <li>سكريبت <code>check-bundle.ts</code> بيفشّل الـ build لو الـ TypeScript compiler اتسرب لكود الـ UI.</li>
+</ul>
+<h3>الفحص وإنت بتكتب (live check)</h3>
+<ol>
+  <li>تستنى 400ms بعد آخر حرف.</li>
+  <li>لو الـ scan الكامل سريع (أقل من 500ms) بيتعمل scan كامل.</li>
+  <li>لو أبطأ، وإنت معدّل ملف كود واحد، بيتعمل <b>focused scan</b>: الملف ده <b>+ كل اللي بيعمل له import</b> (مباشر أو غير مباشر). والملفات اللي مش modules بيتاخد معاها اللي بيستخدم الـ globals بتاعتها.</li>
+  <li>الملفات بتتعمل لها parse مرة واحدة وتتخزن (cache)، واللي اتغيّر بس بيتعاد.</li>
+  <li>لو فيه فحص live مستني وجه أحدث منه، القديم بيتشال.</li>
+</ol>
+<p>وفيه اختبار (<code>focus.test.ts</code>) بيتأكد إن الـ focused scan بيقول عن الملف <b>نفس</b> اللي الـ full scan بيقوله. ولو الملف نصه مكتوب وفيه syntax error، النتايج القديمة بتفضل معروضة.</p>
+<p>وفي <code>state/results.ts</code>: الـ Scan اللي بتضغطه هو اللي بيبني الـ baseline، أما الـ live check فعمره ما يضيف عليه. علشان كده التصليح يبان <b>resolved</b> ويفضل كده. وممكن تقارن بتقرير JSON قديم تستورده.</p>
+
+<h2>14. الـ CLI والتقارير</h2>
+<pre>pnpm build
+node apps/cli/dist/main.js scan &lt;directory&gt; [--format text|json|html]
+                                        [--fail-on critical|high|medium|low]</pre>
+<table>
+<thead><tr><th>Exit code</th><th>معناه</th></tr></thead>
+<tr><td class="n">0</td><td>مفيش حاجة عند مستوى <code>--fail-on</code> أو أعلى (الافتراضي <code>high</code>)</td></tr>
+<tr><td class="n">1</td><td>فيه findings: الـ CI يفشل</td></tr>
+<tr><td class="n">2</td><td>غلط في الاستخدام أو القراية، أو مفيش ملف اتفحص</td></tr>
+</table>
+<p>الـ CLI ما بيدخلش <code>node_modules</code> ولا <code>.git</code> وما بيتبعش symbolic links. والـ HTML report ملف واحد من غير scripts.</p>
+
+<h2>15. حماية الأداة نفسها</h2>
+<div class="idea">أداة بتقرا كود مش موثوق لازم ما تتأذيش منه. أسماء الملفات والكود والتقارير المستوردة كلها <b>untrusted</b>.</div>
+<table>
+<thead><tr><th>الخطر</th><th>الحماية</th></tr></thead>
+<tr><td>الكود المفحوص يشتغل</td><td>بيتعمل له parse بس، عمره ما يتنفّذ أو يتعمل له import</td></tr>
+<tr><td>الكود يتسرب بره الجهاز</td><td>CSP فيه <code>connect-src 'none'</code>: الصفحة ممنوعة تبعت أي حاجة</td></tr>
+<tr><td>zip bomb</td><td>حد 20 MB مضغوط و100 MB بعد الفك و100:1، بعدّ الـ bytes <b>اللي طلعت فعلًا</b> مش اللي الملف بيدّعيها</td></tr>
+<tr><td>XSS من اسم ملف أو كود</td><td>الـ HTML report بيعمل escape لكل قيمة</td></tr>
+<tr><td>تقرير JSON متلعّب فيه</td><td><code>parseJson</code> بيتأكد من كل field</td></tr>
+<tr><td>حروف تتحكم في الـ terminal</td><td>الـ CLI بيبدّل الـ control characters</td></tr>
+<tr><td>كود يعلّق أو يوقّع الأداة</td><td>حدود للحجم والعمق، وtimeout بيقتل الـ worker</td></tr>
+</table>
+<div class="warn">الـ <code>&lt;meta&gt;</code> tag بتاع الـ CSP <b>ما بيغطيش الـ worker</b>. أي host للموقع لازم يبعت نفس الـ CSP كـ <b>HTTP header</b> (موجود في <code>README.md</code>).</div>
+
+<h2>16. الاختبارات</h2>
+<ul>
+  <li><b>Fixtures:</b> 29 زوج <code class="en">vulnerable / fixed</code> في <code>fixtures/</code>. الـ vulnerable لازم يطلّع الـ rule بتاعه، والـ fixed لازم ما يطلّعش <b>أي حاجة</b>. ونفسهم هم الأمثلة اللي جوه الويب.</li>
+  <li><b>Unit tests (vitest):</b> التتبع بين الملفات، الـ guards، الحدود، الكود البايظ والعدائي، الـ CLI، التقارير.</li>
+  <li><b>E2E (Playwright):</b> على الـ production build علشان الـ CSP يتختبر، ومنها إن نتيجة المتصفح = نتيجة Node.</li>
+</ul>
+<pre>pnpm test &amp;&amp; pnpm typecheck &amp;&amp; pnpm lint &amp;&amp; pnpm build
+pnpm --filter @sca/web e2e</pre>
+
+<h2>17. التقييم</h2>
+<p>الأداة اتقارنت بـ <b>Semgrep CE</b> على مشاريع open source (معظمها معمول vulnerable عن قصد)، كل واحد مثبّت على commit. الأرقام دي لنسخة الـ engine المتجمدة بالـ tag <code>eval-v1</code>، <b>مش</b> للكود الحالي اللي اتحسّن بعدها ومتقيّمش.</p>
+<ul>
+  <li><b>development set:</b> اتستخدم أثناء بناء الأداة. <b>held-out set:</b> ما اتستخدمش في الضبط.</li>
+  <li><b>Precision:</b> من اللي الأداة قالته، كام طلع صح. <b>Recall:</b> من الثغرات المعروفة، كام لقيناه.</li>
+</ul>
+<table style="break-inside:avoid">
+<thead><tr><th>المجموعة</th><th>الأداة</th><th>Precision</th><th>Recall</th></tr></thead>
+<tr><td>development</td><td>أداتنا</td><td class="n">25/37 (68%)</td><td class="n">14/50 (28%)</td></tr>
+<tr><td>development</td><td>Semgrep CE</td><td class="n">31/90 (34%)</td><td class="n">18/50 (36%)</td></tr>
+<tr><td>held-out</td><td>أداتنا</td><td class="n">21/28 (75%)</td><td class="n">18/49 (37%)</td></tr>
+<tr><td>held-out</td><td>Semgrep CE</td><td class="n">18/53 (34%)</td><td class="n">14/49 (29%)</td></tr>
+</table>
+<p>الكلام بأمانة:</p>
+<ul>
+  <li>الـ <b>recall ضعيف</b> للأداتين. وأضعف حاجة عندنا XSS: 1/15 في development و0/13 في held-out.</li>
+  <li>على OpenUserJS (التطبيق الوحيد في held-out اللي مش معمول vulnerable عن قصد) لقينا <b>0 من 11</b>.</li>
+  <li>فرق الـ precision جاي جزء كبير منه من ruleset واحد في Semgrep (<code>p/nodejsscan</code>). من غيره Semgrep بيبقى 66% و67%.</li>
+  <li>في 3 حالات من GitHub advisories حقيقية، ما اكتشفناش ولا واحدة.</li>
+</ul>
+<div class="warn">قايمة الثغرات المعروفة (ground truth) والحكم على النتايج كتبهم <b>AI</b> (نفس اللي ساعد في بناء الأداة)، و<b>مفيش إنسان راجعهم</b>.</div>
+
+<h2>18. الحدود وقاموس المصطلحات</h2>
+<p><b>الأداة ممكن تفوّت:</b> الـ HTML templates، الـ stored XSS، arguments الـ exported functions والـ MCP tools، المكتبات اللي مالهاش rules، الـ dynamic JavaScript (computed calls، reflection، كود جوه string)، وأخطاء المنطق والصلاحيات. <b>تقرير نضيف مش دليل إن الكود آمن.</b></p>
+<table>
+<thead><tr><th>المصطلح</th><th>يعني إيه</th></tr></thead>
+<tr><td>AST</td><td>الكود متحوّل لشجرة، علشان البرنامج يفهم تركيبه</td></tr>
+<tr><td>Source / Sink</td><td>مكان دخول input المستخدم / المكان اللي لو وصله يبقى خطر</td></tr>
+<tr><td>Taint</td><td>علامة "الداتا دي جاية من المستخدم"</td></tr>
+<tr><td>Sanitizer / Guard</td><td>function بتنضّف / شرط بيمنع القيمة الخطيرة</td></tr>
+<tr><td>Summary</td><td>ملخص سلوك function علشان نستخدمه عند كل نداء</td></tr>
+<tr><td>Finding</td><td>ثغرة اتكشفت، بمكانها والـ path والشرح</td></tr>
+<tr><td>Fingerprint</td><td>هوية ثابتة للـ finding</td></tr>
+<tr><td>False positive / negative</td><td>إنذار كدّاب / ثغرة فاتتنا</td></tr>
+<tr><td>CWE / OWASP</td><td>تصنيفات عالمية لأنواع الثغرات</td></tr>
+<tr><td>CSP</td><td>قواعد المتصفح بيلتزم بيها: الصفحة مسموح لها تعمل إيه</td></tr>
+</table>
+
+</body>
+</html>
